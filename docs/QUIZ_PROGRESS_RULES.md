@@ -2,7 +2,7 @@
 
 Rule version: `nd-quiz-recall-1`
 
-This is a pure, owner-bound projection component for the N5 vocabulary quiz. It is not a persistence layer, a server receipt API or a Progress screen. The existing learner route remains in-memory and does not call this projection by default.
+This is a pure, owner-bound projection component for the N5 vocabulary quiz. It is not a persistence layer, server receipt API or data-backed dashboard. The `/progress` route currently shows an honest no-history state and does not consume this projection; the quiz route remains in-memory.
 
 ## Owner and event boundary
 
@@ -36,7 +36,7 @@ The milestone is named recall evidence, not mastery. It never writes SRS `MASTER
 
 ## Limits and verification
 
-The current increment supplies an immutable attempt factory and pure projection only. It does not save events, restore them after restart, synchronize devices, call Auth/Supabase, populate server receipts, expose a UI or prove hosted owner/RLS behavior. No default save-success state is enabled.
+The current increment supplies an immutable attempt factory and pure projection only. It does not save events, restore them after restart, synchronize devices, call Auth/Supabase, populate server receipts or feed a data-backed Progress UI. The `/progress` route is deliberately an explicit no-history state until captured-session durable attempts and server-authoritative owner history are integrated. No default save-success state is enabled.
 
 Run:
 

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/home/presentation/home_screen.dart';
 import '../features/kanji/presentation/kanji_capture_screen.dart';
+import '../features/quiz/presentation/progress_screen.dart';
 import '../features/quiz/presentation/vocabulary_quiz_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/study/presentation/study_screen.dart';
@@ -34,10 +35,6 @@ const previewRoutes = <String, ({String title, String description})>{
     title: 'Hội thoại AI',
     description: 'Luyện hội thoại theo tình huống.',
   ),
-  '/progress': (
-    title: 'Tiến độ học tập',
-    description: 'Theo dõi thói quen và điểm cần ôn lại.',
-  ),
   '/auth': (
     title: 'Tài khoản',
     description: 'Đăng nhập và đồng bộ sẽ có khi tích hợp Supabase.',
@@ -56,6 +53,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/study',
             builder: (context, state) => const StudyScreen(),
+          ),
+          GoRoute(
+            path: '/progress',
+            builder: (context, state) => const ProgressScreen(),
           ),
           GoRoute(
             path: '/quiz',

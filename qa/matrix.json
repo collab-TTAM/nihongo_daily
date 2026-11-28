@@ -491,9 +491,34 @@
           "contains": "requires spaced correct observations and resets on a wrong answer"
         }
       ],
-      "issues": [13, 18],
+      "issues": [
+        13,
+        18
+      ],
       "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/vocabulary_quiz_progress_test.dart",
-      "limitation": "Pure local projection only; no durable attempt store, Auth/session repository, server receipts/sync, certified mastery, SRS MASTERED, study credit or Progress UI. N4 content remains unavailable in the separate Pro lane."
+      "limitation": "Pure owner-bound projection only; no durable attempt store, Auth/session repository, server receipts/sync or data-backed dashboard. The /progress route is an explicit no-history state. N4 content remains unavailable in the separate Pro lane."
+    },
+    {
+      "id": "quiz-progress-empty-state",
+      "status": "automated-baseline",
+      "scope": "Honest no-history Progress route, no fabricated counters/mastery, navigation to the N5 quiz and narrow large-text layout",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/app_test.dart",
+          "contains": "progress explains missing saved history and opens the quiz"
+        },
+        {
+          "path": "apps/flutter_app/test/app_test.dart",
+          "contains": "progress empty state remains usable at 320px and 200 percent text"
+        }
+      ],
+      "issues": [
+        13,
+        18
+      ],
+      "reproduce": "cd apps/flutter_app && flutter test test/app_test.dart --plain-name progress",
+      "limitation": "UI availability only; no durable attempts, captured-session owner history, server-authoritative mastery or weak-point data."
     }
   ],
   "findings": [

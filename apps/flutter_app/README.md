@@ -2,7 +2,8 @@
 
 This is an explicitly labeled UI preview, not Personal Alpha. No login, real
 curriculum study flow, integrated SRS review, real grading, progress persistence, network adapter or live
-AI/voice is implemented. N5/N4 selections and theme preferences last only for the
+AI/voice is implemented. The `/progress` route now shows an explicit no-history
+state; it does not fabricate counters or mastery. N5/N4 selections and theme preferences last only for the
 current process. The seven-block allocation previews the frozen 120-minute
 default; every block is shown as unavailable and cannot record study completion.
 
