@@ -225,38 +225,31 @@ void main() {
     });
   }
 
-  testWidgets(
-    'progress explains missing saved history and opens the quiz',
-    (tester) async {
-      final container = await mountApp(tester, size: const Size(375, 812));
-      await tester.pumpAndSettle();
-      container.read(routerProvider).go('/progress');
-      await tester.pumpAndSettle();
+  testWidgets('progress explains missing saved history and opens the quiz', (
+    tester,
+  ) async {
+    final container = await mountApp(tester, size: const Size(375, 812));
+    await tester.pumpAndSettle();
+    container.read(routerProvider).go('/progress');
+    await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('progress-no-history')), findsOneWidget);
-      expect(find.text('Chưa có lịch sử học tập được lưu'), findsOneWidget);
-      expect(
-        find.textContaining('không hiển thị điểm số'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('0/0'), findsNothing);
+    expect(find.byKey(const Key('progress-no-history')), findsOneWidget);
+    expect(find.text('Chưa có lịch sử học tập được lưu'), findsOneWidget);
+    expect(find.textContaining('không hiển thị điểm số'), findsOneWidget);
+    expect(find.textContaining('0/0'), findsNothing);
 
-      await tester.tap(find.byKey(const Key('progress-quiz-cta')));
-      await tester.pumpAndSettle();
-      expect(find.text('Kiểm tra nhanh'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    await tester.tap(find.byKey(const Key('progress-quiz-cta')));
+    await tester.pumpAndSettle();
+    expect(find.text('Kiểm tra nhanh'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'progress empty state remains usable at 320px and 200 percent text',
     (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      final container = await mountApp(
-        tester,
-        size: const Size(320, 640),
-      );
+      final container = await mountApp(tester, size: const Size(320, 640));
       await tester.pumpAndSettle();
       container.read(routerProvider).go('/progress');
       await tester.pumpAndSettle();
