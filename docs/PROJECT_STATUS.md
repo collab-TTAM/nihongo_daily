@@ -498,3 +498,11 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Changed paths: `apps/flutter_app/lib/features/quiz/presentation/progress_screen.dart`, `apps/flutter_app/lib/app/router.dart`, `apps/flutter_app/test/app_test.dart`, `apps/flutter_app/README.md`, `docs/QUIZ_PROGRESS_RULES.md`, `qa/matrix.json`, `docs/PROJECT_STATUS.md`.
 - This is UI availability evidence only; it does not consume the pure owner-bound projection, persist attempts, call Auth/Supabase, grant study credit or claim mastery. Durable captured-session attempts, server-authoritative receipts/history and hosted owner/RLS remain outstanding.
 - Cloud authoring has no pinned Flutter/Dart SDK. No local format/analyze/test/build is claimed; require exact-head Actions for strict Dart format, analyze, full Flutter tests, Web/Windows release builds and retained SQL/AI/QA jobs. Keep PR #43 Draft and Issue #13 open. No N4/Pro content, Auth/provider, API/schema/RLS, dependencies, default save behavior, hosted secrets, merge, deployment or release changed.
+
+
+## Issue #13 — exact-head formatter diagnostic — 2026-11-28T19:16Z
+
+- Run `core-20261128T1905Z-pr13-progress-ui-empty-state`; branch `automation/issue-13-n5-vocabulary-quiz`; source HEAD `2eba44d4e0b6dc098a7c68f01a2ceff3a2857a70`.
+- Exact-head Actions [46180203960](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46180203960), attempt 1, matched this HEAD. Repo-sanity 13/13, database 8/8 and AI boundary 12/12 succeeded. Flutter strict formatter failed because it would change only `test/app_test.dart`; analyze, full tests, wire checks and Web build were skipped. Windows was still at Flutter SDK setup when inspected. This is not a full CI pass.
+- Added a temporary, read-only `dart format --output=show` + unified-diff step restricted to this PR head. The strict `dart format --output=none --set-exit-if-changed .` gate remains unchanged and still follows the diagnostic. The diagnostic must be removed after applying the exact pinned formatter output.
+- Next: inspect the formatter diff, apply only those whitespace changes, remove the temporary step, separately review the diff and require fresh exact-head full CI. No local Flutter/Dart SDK; no local format/analyze/test/build claim.
