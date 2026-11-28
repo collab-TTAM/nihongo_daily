@@ -8,6 +8,7 @@ import 'package:nihongo_daily/app/router.dart';
 import 'package:nihongo_daily/features/home/application/study_preview_provider.dart';
 import 'package:nihongo_daily/features/home/data/demo_study_preview_repository.dart';
 import 'package:nihongo_daily/features/home/domain/study_preview.dart';
+import 'package:nihongo_daily/features/quiz/application/vocabulary_quiz_provider.dart';
 import 'package:nihongo_daily/features/settings/application/preview_preferences.dart';
 
 class TestPreviewRepository implements StudyPreviewRepository {
@@ -267,6 +268,12 @@ void main() {
     final container = await mountApp(tester);
     await tester.pumpAndSettle();
     container.read(routerProvider).go('/quiz');
+    await tester.pump();
+    await tester.runAsync(() async {
+      await container.read(
+        vocabularyQuizRoundProvider((level: 'N5', batchIndex: 0)).future,
+      );
+    });
     await tester.pumpAndSettle();
     expect(find.text('Kiểm tra nhanh'), findsOneWidget);
     expect(find.byKey(const Key('quiz-level')), findsOneWidget);
