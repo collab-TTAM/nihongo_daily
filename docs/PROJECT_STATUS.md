@@ -506,3 +506,10 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Exact-head Actions [46180203960](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46180203960), attempt 1, matched this HEAD. Repo-sanity 13/13, database 8/8 and AI boundary 12/12 succeeded. Flutter strict formatter failed because it would change only `test/app_test.dart`; analyze, full tests, wire checks and Web build were skipped. Windows was still at Flutter SDK setup when inspected. This is not a full CI pass.
 - Added a temporary, read-only `dart format --output=show` + unified-diff step restricted to this PR head. The strict `dart format --output=none --set-exit-if-changed .` gate remains unchanged and still follows the diagnostic. The diagnostic must be removed after applying the exact pinned formatter output.
 - Next: inspect the formatter diff, apply only those whitespace changes, remove the temporary step, separately review the diff and require fresh exact-head full CI. No local Flutter/Dart SDK; no local format/analyze/test/build claim.
+
+
+## Issue #13 — diagnostic workflow YAML correction — 2026-11-28T19:19Z
+
+- Exact-head Actions [46180444701](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46180444701) targeted `044d1afe563fd02377ab269206d39bf8c1788d8c` but failed before job creation; GitHub returned zero jobs. Review found the temporary diagnostic step name contained an unquoted colon, invalidating the workflow YAML. No tests/jobs ran and no pass is inferred.
+- Quoted only the temporary step name. The diagnostic remains read-only and PR-specific; the strict formatter gate is still present and unchanged.
+- Next: require a new exact-head run; inspect the diagnostic diff and all latest-attempt jobs/steps. Remove the temporary diagnostic after applying only the formatter output.
