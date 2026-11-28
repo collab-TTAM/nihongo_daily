@@ -238,7 +238,10 @@ void main() {
     expect(find.textContaining('không hiển thị điểm số'), findsOneWidget);
     expect(find.textContaining('0/0'), findsNothing);
 
-    await tester.tap(find.byKey(const Key('progress-quiz-cta')));
+    final quizCta = find.byKey(const Key('progress-quiz-cta'));
+    await tester.ensureVisible(quizCta);
+    await tester.pumpAndSettle();
+    await tester.tap(quizCta);
     await tester.pumpAndSettle();
     expect(find.text('Kiểm tra nhanh'), findsOneWidget);
     expect(tester.takeException(), isNull);
