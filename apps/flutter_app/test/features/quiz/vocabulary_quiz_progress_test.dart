@@ -156,10 +156,7 @@ void main() {
         answerItemIds: {first.sourceId},
         selectedByItem: {first.sourceId: _wrongOption(first)},
       );
-      final replayed = _derive(
-        round,
-        history: [_owned(wrong), _owned(wrong)],
-      );
+      final replayed = _derive(round, history: [_owned(wrong), _owned(wrong)]);
 
       expect(replayed.attemptCount, 1);
       expect(replayed.answerCount, 1);
@@ -173,33 +170,20 @@ void main() {
         answerItemIds: {first.sourceId},
       );
       expect(
-        () => _derive(
-          round,
-          history: [_owned(wrong), _owned(conflicting)],
-        ),
+        () => _derive(round, history: [_owned(wrong), _owned(conflicting)]),
         throwsA(isA<VocabularyQuizHistoryConflict>()),
       );
     },
   );
 
   test('rejects cross-owner history before publishing any projection', () {
-    final attempt = _attempt(
-      round: round,
-      event: 4,
-      completedAt: start,
-    );
+    final attempt = _attempt(round: round, event: 4, completedAt: start);
 
     expect(
-      () => _derive(
-        round,
-        history: [_owned(attempt, ownerId: _otherOwner)],
-      ),
+      () => _derive(round, history: [_owned(attempt, ownerId: _otherOwner)]),
       throwsFormatException,
     );
-    expect(
-      () => _derive(round, ownerId: 'not-a-uuid'),
-      throwsFormatException,
-    );
+    expect(() => _derive(round, ownerId: 'not-a-uuid'), throwsFormatException);
   });
 
   test('ignores historical answers with a stale version or choice order', () {
@@ -278,51 +262,46 @@ void main() {
     },
   );
 
-  test(
-    'requires spaced correct observations and resets on a wrong answer',
-    () {
-      final attempts = [
-        for (var index = 0; index < 4; index++)
-          _owned(
-            _attempt(
-              round: round,
-              event: 10 + index,
-              completedAt: start.add(
-                Duration(hours: [0, 1, 24, 48][index]),
-              ),
-              answerItemIds: {first.sourceId},
-            ),
+  test('requires spaced correct observations and resets on a wrong answer', () {
+    final attempts = [
+      for (var index = 0; index < 4; index++)
+        _owned(
+          _attempt(
+            round: round,
+            event: 10 + index,
+            completedAt: start.add(Duration(hours: [0, 1, 24, 48][index])),
+            answerItemIds: {first.sourceId},
           ),
-      ];
-      final reached = _derive(round, history: attempts);
+        ),
+    ];
+    final reached = _derive(round, history: attempts);
 
-      expect(reached.items.single.recallEvidence.countedCorrect, 3);
-      expect(reached.items.single.recallEvidence.milestoneReached, isTrue);
-      expect(reached.recallMilestoneCurrentItemCount, 1);
-      expect(
-        reached.items.single.recallEvidence.lastCountedAt,
-        start.add(const Duration(hours: 48)),
-      );
+    expect(reached.items.single.recallEvidence.countedCorrect, 3);
+    expect(reached.items.single.recallEvidence.milestoneReached, isTrue);
+    expect(reached.recallMilestoneCurrentItemCount, 1);
+    expect(
+      reached.items.single.recallEvidence.lastCountedAt,
+      start.add(const Duration(hours: 48)),
+    );
 
-      final reset = _derive(
-        round,
-        history: [
-          ...attempts,
-          _owned(
-            _attempt(
-              round: round,
-              event: 14,
-              completedAt: start.add(const Duration(hours: 49)),
-              answerItemIds: {first.sourceId},
-              selectedByItem: {first.sourceId: _wrongOption(first)},
-            ),
+    final reset = _derive(
+      round,
+      history: [
+        ...attempts,
+        _owned(
+          _attempt(
+            round: round,
+            event: 14,
+            completedAt: start.add(const Duration(hours: 49)),
+            answerItemIds: {first.sourceId},
+            selectedByItem: {first.sourceId: _wrongOption(first)},
           ),
-        ],
-      );
-      expect(reset.items.single.recallEvidence.countedCorrect, 0);
-      expect(reset.items.single.recallEvidence.milestoneReached, isFalse);
-    },
-  );
+        ),
+      ],
+    );
+    expect(reset.items.single.recallEvidence.countedCorrect, 0);
+    expect(reset.items.single.recallEvidence.milestoneReached, isFalse);
+  });
 
   test('equal-time observations use event UUID order deterministically', () {
     final wrongFirst = _attempt(
@@ -346,65 +325,101 @@ void main() {
     expect(progress.items.single.lastAnswerCorrect, isTrue);
     expect(progress.items.single.recallEvidence.countedCorrect, 1);
     expect(progress.needsReview, isEmpty);
+
+    final correctFirst = _attempt(
+      round: round,
+      event: 22,
+      completedAt: start,
+      answerItemIds: {first.sourceId},
+    );
+    final wrongSecond = _attempt(
+      round: round,
+      event: 23,
+      completedAt: start,
+      answerItemIds: {first.sourceId},
+      selectedByItem: {first.sourceId: _wrongOption(first)},
+    );
+    final reset = _derive(
+      round,
+      history: [_owned(wrongSecond), _owned(correctFirst)],
+    );
+    expect(reset.items.single.lastAnswerCorrect, isFalse);
+    expect(reset.items.single.recallEvidence.countedCorrect, 0);
+    expect(reset.needsReview.single.itemId, first.sourceId);
   });
 
-  test(
-    'rejects malformed event timestamps, duplicate answers and choices',
-    () {
-      final nonUtc = VocabularyQuizAttempt(
-        eventId: _eventId(30),
-        level: 'N5',
-        completedAt: DateTime(2026, 11, 1, 8),
-        answers: [
-          VocabularyQuizAttemptAnswer(
-            itemId: first.sourceId,
-            contentVersion: first.contentVersion,
-            choiceIds: first.options.map((option) => option.id).toList(),
-            selectedOptionId: first.correctOptionId,
-          ),
-        ],
-      );
-      expect(
-        () => _derive(round, history: [_owned(nonUtc)]),
-        throwsFormatException,
-      );
+  test('rejects malformed event timestamps, duplicate answers and choices', () {
+    final nonUtc = VocabularyQuizAttempt(
+      eventId: _eventId(30),
+      level: 'N5',
+      completedAt: DateTime(2026, 11, 1, 8),
+      answers: [
+        VocabularyQuizAttemptAnswer(
+          itemId: first.sourceId,
+          contentVersion: first.contentVersion,
+          choiceIds: first.options.map((option) => option.id).toList(),
+          selectedOptionId: first.correctOptionId,
+        ),
+      ],
+    );
+    expect(
+      () => _derive(round, history: [_owned(nonUtc)]),
+      throwsFormatException,
+    );
 
-      final answer = VocabularyQuizAttemptAnswer(
-        itemId: first.sourceId,
-        contentVersion: first.contentVersion,
-        choiceIds: first.options.map((option) => option.id).toList(),
-        selectedOptionId: first.correctOptionId,
-      );
-      final duplicate = VocabularyQuizAttempt(
-        eventId: _eventId(31),
-        level: 'N5',
-        completedAt: start,
-        answers: [answer, answer],
-      );
-      expect(
-        () => _derive(round, history: [_owned(duplicate)]),
-        throwsFormatException,
-      );
+    final invalidIdentity = VocabularyQuizAttempt(
+      eventId: 'not-a-uuid',
+      level: 'N5',
+      completedAt: start,
+      answers: [
+        VocabularyQuizAttemptAnswer(
+          itemId: first.sourceId,
+          contentVersion: first.contentVersion,
+          choiceIds: first.options.map((option) => option.id).toList(),
+          selectedOptionId: first.correctOptionId,
+        ),
+      ],
+    );
+    expect(
+      () => _derive(round, history: [_owned(invalidIdentity)]),
+      throwsFormatException,
+    );
 
-      final invalidChoices = VocabularyQuizAttempt(
-        eventId: _eventId(32),
-        level: 'N5',
-        completedAt: start,
-        answers: [
-          VocabularyQuizAttemptAnswer(
-            itemId: first.sourceId,
-            contentVersion: first.contentVersion,
-            choiceIds: [first.correctOptionId, first.correctOptionId, 'x', 'y'],
-            selectedOptionId: first.correctOptionId,
-          ),
-        ],
-      );
-      expect(
-        () => _derive(round, history: [_owned(invalidChoices)]),
-        throwsFormatException,
-      );
-    },
-  );
+    final answer = VocabularyQuizAttemptAnswer(
+      itemId: first.sourceId,
+      contentVersion: first.contentVersion,
+      choiceIds: first.options.map((option) => option.id).toList(),
+      selectedOptionId: first.correctOptionId,
+    );
+    final duplicate = VocabularyQuizAttempt(
+      eventId: _eventId(31),
+      level: 'N5',
+      completedAt: start,
+      answers: [answer, answer],
+    );
+    expect(
+      () => _derive(round, history: [_owned(duplicate)]),
+      throwsFormatException,
+    );
+
+    final invalidChoices = VocabularyQuizAttempt(
+      eventId: _eventId(32),
+      level: 'N5',
+      completedAt: start,
+      answers: [
+        VocabularyQuizAttemptAnswer(
+          itemId: first.sourceId,
+          contentVersion: first.contentVersion,
+          choiceIds: [first.correctOptionId, first.correctOptionId, 'x', 'y'],
+          selectedOptionId: first.correctOptionId,
+        ),
+      ],
+    );
+    expect(
+      () => _derive(round, history: [_owned(invalidChoices)]),
+      throwsFormatException,
+    );
+  });
 
   test(
     'counts only the current content key and keeps result lists immutable',
@@ -419,10 +434,7 @@ void main() {
 
       expect(progress.correctCount, 1);
       expect(progress.practicedCurrentItemCount, 1);
-      expect(
-        progress.unpracticedCurrentItemCount,
-        round.questions.length - 1,
-      );
+      expect(progress.unpracticedCurrentItemCount, round.questions.length - 1);
       expect(() => progress.items.clear(), throwsUnsupportedError);
       expect(() => progress.needsReview.clear(), throwsUnsupportedError);
     },

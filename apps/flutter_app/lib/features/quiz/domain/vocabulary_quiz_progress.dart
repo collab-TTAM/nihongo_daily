@@ -115,8 +115,7 @@ final class QuizRecallEvidence {
       return QuizRecallEvidence._(0, null, completedAt);
     }
     final countedAt = lastCountedAt;
-    if (countedAt != null &&
-        completedAt.difference(countedAt) < minimumGap) {
+    if (countedAt != null && completedAt.difference(countedAt) < minimumGap) {
       return QuizRecallEvidence._(countedCorrect, countedAt, completedAt);
     }
     return QuizRecallEvidence._(
@@ -215,8 +214,7 @@ void _validateAttempt(VocabularyQuizAttempt attempt) {
 }
 
 void _validateCurrentQuestion(String level, VocabularyQuizQuestion question) {
-  final expectedId =
-      '$level:${question.sourceId}:v${question.contentVersion}';
+  final expectedId = '$level:${question.sourceId}:v${question.contentVersion}';
   final choiceIds = question.options.map((option) => option.id).toList();
   if (question.sourceId.trim().isEmpty ||
       question.sourceId != question.sourceId.trim() ||
@@ -232,10 +230,7 @@ void _validateCurrentQuestion(String level, VocabularyQuizQuestion question) {
   }
 }
 
-bool _sameChoiceIds(
-  List<String> reported,
-  List<VocabularyQuizOption> current,
-) {
+bool _sameChoiceIds(List<String> reported, List<VocabularyQuizOption> current) {
   if (reported.length != current.length) return false;
   for (var index = 0; index < reported.length; index++) {
     if (reported[index] != current[index].id) return false;
@@ -315,10 +310,9 @@ VocabularyQuizProgress deriveVocabularyQuizProgress({
     unique[record.attempt.eventId] = record.attempt;
   }
 
-  final events = unique.values
-      .where((attempt) => attempt.level == level)
-      .toList()
-    ..sort(_compareAttempts);
+  final events =
+      unique.values.where((attempt) => attempt.level == level).toList()
+        ..sort(_compareAttempts);
   final progressByItem = <String, VocabularyQuizItemProgress>{};
   var answerCount = 0;
   var correctCount = 0;
@@ -334,16 +328,15 @@ VocabularyQuizProgress deriveVocabularyQuizProgress({
 
       final correct = answer.selectedOptionId == question.correctOptionId;
       final previous = progressByItem[answer.itemId];
-      final evidence = (previous?.recallEvidence ??
-              const QuizRecallEvidence.empty())
-          .observe(correct: correct, completedAt: event.completedAt);
+      final evidence =
+          (previous?.recallEvidence ?? const QuizRecallEvidence.empty())
+              .observe(correct: correct, completedAt: event.completedAt);
       answerCount++;
       if (correct) correctCount++;
       progressByItem[answer.itemId] = VocabularyQuizItemProgress(
         question: question,
         answerCount: (previous?.answerCount ?? 0) + 1,
-        incorrectCount:
-            (previous?.incorrectCount ?? 0) + (correct ? 0 : 1),
+        incorrectCount: (previous?.incorrectCount ?? 0) + (correct ? 0 : 1),
         lastAnswerCorrect: correct,
         lastCompletedAt: event.completedAt,
         recallEvidence: evidence,

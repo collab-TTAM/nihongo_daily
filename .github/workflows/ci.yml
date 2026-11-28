@@ -99,14 +99,7 @@ jobs:
           flutter-version: '3.35.4'
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - id: dart_format
-        run: dart format --output=none --set-exit-if-changed .
-      # Temporary failure-only diagnostic; the strict formatter gate above remains unchanged.
-      - name: Emit pinned formatter diff for quiz progress
-        if: failure() && steps.dart_format.outcome == 'failure'
-        run: |
-          dart format lib/features/quiz/domain/vocabulary_quiz_progress.dart test/features/quiz/vocabulary_quiz_progress_test.dart
-          git diff --no-ext-diff --unified=3 -- lib/features/quiz/domain/vocabulary_quiz_progress.dart test/features/quiz/vocabulary_quiz_progress_test.dart || true
+      - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze
       - run: flutter test
       - name: Verify pure SRS golden cases and emit actual wire payloads
