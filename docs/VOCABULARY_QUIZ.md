@@ -13,7 +13,7 @@ The `/quiz` route now presents a deterministic vocabulary-reading round using th
 
 ## Deliberate limits
 
-This is an in-memory learner-facing increment only. It does not persist quiz attempts, update user-owned counters, derive mastery or weak points, mutate SRS, set MASTERED, create a study session, award plan minutes, or write progress. Leaving/reloading the route discards the local result.
+The learner route remains in-memory and does not persist attempts or write user-owned counters. A separate pure `VocabularyQuizProgress` projection can consume caller-supplied owner-bound snapshots and derive current-content practiced/needs-review counts plus a transparent local spaced-recall milestone. Correctness is recomputed from the current answer key; conflicting event reuse and cross-owner history fail closed. No repository/provider/UI currently supplies this history, so leaving or reloading the route still discards the round. The milestone is not certified mastery, SRS `MASTERED`, study credit, Daily Plan minutes, server sync or a Progress write.
 
 The current main branch has only the original N5 seed. N4 stays unavailable until the Pro-owned content lane is reviewed and integrated; no N5 fallback is allowed. The N5 seed has not received independent teacher/native-speaker review, so the UI does not claim linguistic approval or complete JLPT coverage. Missing audio remains outside this quiz.
 

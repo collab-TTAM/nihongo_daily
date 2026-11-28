@@ -475,6 +475,25 @@
       ],
       "reproduce": "In apps/flutter_app: flutter test test/features/quiz/vocabulary_quiz_repository_test.dart; flutter test test/features/quiz/vocabulary_quiz_screen_test.dart",
       "limitation": "N4 remains unavailable until the Pro-owned content is reviewed and integrated; quiz answers are in-memory only and do not establish durable attempts, mastery, weak points or study credit."
+    },
+    {
+      "id": "quiz-progress-projection",
+      "status": "automated-baseline",
+      "scope": "Pure owner-bound vocabulary attempt projection with exact replay/conflict, current content provenance, deterministic spaced-recall milestone and needs-review; no persistence or server sync",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_progress_test.dart",
+          "contains": "deduplicates exact owner-bound event replay and rejects conflicting reuse"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_progress_test.dart",
+          "contains": "requires spaced correct observations and resets on a wrong answer"
+        }
+      ],
+      "issues": [13, 18],
+      "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/vocabulary_quiz_progress_test.dart",
+      "limitation": "Pure local projection only; no durable attempt store, Auth/session repository, server receipts/sync, certified mastery, SRS MASTERED, study credit or Progress UI. N4 content remains unavailable in the separate Pro lane."
     }
   ],
   "findings": [
