@@ -27,8 +27,8 @@ create index vocabulary_quiz_attempt_events_owner_level_time
 alter table public.vocabulary_quiz_attempt_events enable row level security;
 revoke all on table public.vocabulary_quiz_attempt_events
   from public, anon, authenticated, service_role;
-grant select, insert, update, delete on table public.vocabulary_quiz_attempt_events
-  to service_role;
+-- Only the SECURITY DEFINER RPC owner can write validated quiz events.
+-- service_role receives no direct table access; this ledger has no service-role bypass path.
 grant select (client_event_id, jlpt_level, completed_at, answer_count, correct_count, created_at)
   on table public.vocabulary_quiz_attempt_events to authenticated;
 

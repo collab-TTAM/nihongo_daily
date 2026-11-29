@@ -42,11 +42,12 @@ content, so later retirement does not rewrite history. A changed request under
 the same owner/event ID returns SYNC_CONFLICT. Different users may use the same
 event UUID without sharing receipts.
 
-The ledger is append-only, unique on (user_id, client_event_id), RLS-scoped to
-the owner and has no direct authenticated insert/update/delete grant. Authenticated
-readers can select only summary columns; raw request and per-answer derived rows
-remain unavailable to direct table reads. A future progress RPC must return only
-validated owner-bound history and curriculum references.
+The ledger is append-only, unique on (user_id, client_event_id), and RLS-scoped to
+the owner. Neither authenticated nor service_role receives direct table write
+privileges; only the fixed-search_path RPC owner inserts validated events.
+Authenticated readers can select only summary columns; raw request and per-answer
+derived rows remain unavailable to direct table reads. A future progress RPC must
+return only validated owner-bound history and curriculum references.
 
 ## Verification
 

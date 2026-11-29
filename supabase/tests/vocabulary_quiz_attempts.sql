@@ -229,6 +229,7 @@ select quiz_attempt_test.assert_true(
 );
 select quiz_attempt_test.assert_true(
   not has_table_privilege('authenticated','public.vocabulary_quiz_attempt_events','INSERT')
+  and not has_table_privilege('service_role','public.vocabulary_quiz_attempt_events','INSERT')
   and not has_function_privilege('anon','public.submit_vocabulary_quiz_attempt(jsonb)','EXECUTE'),
   'clients cannot insert rows directly and anon cannot execute the RPC'
 );
