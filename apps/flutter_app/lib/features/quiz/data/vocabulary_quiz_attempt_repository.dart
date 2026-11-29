@@ -254,7 +254,7 @@ final class CapturedVocabularyQuizAttemptRepository
       }
 
       final next = page.nextCursor!;
-      final cursorKey = '\${next.completedAtWire}|\${next.eventId}';
+      final cursorKey = '${next.completedAtWire}|${next.eventId}';
       if (!seenCursors.add(cursorKey)) {
         throw const FormatException('Repeated quiz history cursor');
       }

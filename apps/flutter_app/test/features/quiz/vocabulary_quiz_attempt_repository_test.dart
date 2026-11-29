@@ -16,7 +16,7 @@ const _expressions = ['私', '学生', '先生', '友達'];
 const _readings = ['わたし', 'がくせい', 'せんせい', 'ともだち'];
 
 String _eventId(int value) =>
-    '10000000-0000-4000-8000-\${value.toString().padLeft(12, '0')}';
+    '10000000-0000-4000-8000-${value.toString().padLeft(12, '0')}';
 
 VocabularyQuizRound _round() => const VocabularyQuizBuilder().build(
   level: 'N5',
