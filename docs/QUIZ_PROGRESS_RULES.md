@@ -47,13 +47,15 @@ The milestone is named recall evidence, not mastery. It never writes SRS `MASTER
 
 ## Limits and verification
 
-The current Flutter increment supplies an immutable attempt factory, strict
-versioned local JSON codec and pure projection. The database separately exposes
-a read-only owner-history RPC, but Flutter does not call it yet. Attempts are not
-restored after restart, synchronized across devices or connected to Auth/Supabase;
-the `/progress` route remains an explicit no-history state until the captured
-ready-session repository, durable queue and UI integration are delivered. No
-default save-success state is enabled.
+The Flutter increment supplies an immutable attempt factory, strict local JSON
+codec, pure projection, captured-session submit/history adapter and N5 quiz
+submit UI. A completed round is sent only when a caller injects a current
+ready-session capability; the app default remains null. The server receipt is
+validated before the UI shows saved success. A retryable failure retains the
+same event ID and payload only while the route remains mounted. There is no
+durable client queue or process-restart recovery. The `/progress` route remains
+an explicit no-history state and does not yet consume the owner-history RPC or
+this projection. No default Auth or save-success simulation is enabled.
 
 Run:
 

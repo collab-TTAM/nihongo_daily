@@ -173,9 +173,9 @@ void main() {
     },
   );
 
-  testWidgets('submits one complete attempt and shows only the server receipt', (
-    tester,
-  ) async {
+  testWidgets(
+    'submits one complete attempt and shows only the server receipt',
+    (tester) async {
     final requests = <Map<String, Object?>>[];
     final readySession = CapturedReadyQuizSession(
       ownerId: _ownerId,
@@ -222,9 +222,9 @@ void main() {
     expect(find.byKey(const Key('quiz-save-retry')), findsNothing);
   });
 
-  testWidgets('explicit retry reuses the exact event ID and request payload', (
-    tester,
-  ) async {
+  testWidgets(
+    'explicit retry reuses the exact event ID and request payload',
+    (tester) async {
     final requests = <Map<String, Object?>>[];
     final readySession = CapturedReadyQuizSession(
       ownerId: _ownerId,
@@ -267,9 +267,9 @@ void main() {
     expect(find.byKey(const Key('quiz-saved-receipt')), findsOneWidget);
   });
 
-  testWidgets('late receipt after account generation change is discarded', (
-    tester,
-  ) async {
+  testWidgets(
+    'late receipt after account generation change is discarded',
+    (tester) async {
     final response = Completer<Object?>();
     var current = true;
     Map<String, Object?>? capturedRequest;
