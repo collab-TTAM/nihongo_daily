@@ -367,6 +367,22 @@ void main() {
       throwsFormatException,
     );
 
+    for (final outOfRange in [
+      DateTime.utc(1999, 12, 31, 23, 59),
+      DateTime.utc(2101, 1, 1),
+    ]) {
+      final attempt = _attempt(
+        round: round,
+        event: 301,
+        completedAt: outOfRange,
+        answerItemIds: {first.sourceId},
+      );
+      expect(
+        () => _derive(round, history: [_owned(attempt)]),
+        throwsFormatException,
+      );
+    }
+
     final invalidIdentity = VocabularyQuizAttempt(
       eventId: 'not-a-uuid',
       level: 'N5',

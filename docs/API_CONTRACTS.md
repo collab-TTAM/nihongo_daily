@@ -12,6 +12,7 @@ Every endpoint authenticates using Supabase Auth and derives the user from verif
 | --- | --- | --- |
 | get_daily_plan | Supabase RPC | get_daily_plan_request / get_daily_plan_response |
 | submit_review | Supabase RPC | submit_review_request / submit_review_response |
+| submit_vocabulary_quiz_attempt | Supabase RPC | nd-quiz-attempt-1 / nd-quiz-attempt-result-1 |
 | evaluate_kanji | Edge Function | evaluate_kanji_request / evaluate_kanji_response |
 | tutor_explain | Edge Function | tutor_explain_request / tutor_explain_response |
 | correct_sentence | Edge Function | correct_sentence_request / correct_sentence_response |
@@ -41,6 +42,30 @@ Reject inconsistent rating/is_correct. response_ms is an integer 0–3,600,000. 
 `(user_id, client_event_id)` identifies a review. Verify item_type/item_id in the selected active curriculum table, bind/create the user's unique learning item, then atomically append the event and update scheduling state. Replay identical fields returns the stored original response without incrementing counters; changed fields under the same ID return SYNC_CONFLICT. Retain the event instant on retry. New events older than last_review_at return SYNC_CONFLICT; future events beyond five minutes from server time return VALIDATION_FAILURE. Check duplicates before stale-time rejection. These remain backend acceptance criteria for #22; storage/RLS is delivered by #3 and the pure scheduler by #4. They are not implemented transactions yet.
 
 SRS states remain NEW, LEARNING, REVIEW, MASTERED, RELEARNING. MASTERED is reserved and not emitted by the initial scheduler; mastery is derived separately for progress. Reviewed responses have next_review_at and review_count >= 1. NEW items may have null database review dates.
+
+## Vocabulary quiz attempts
+
+The additive submit_vocabulary_quiz_attempt RPC accepts the exact owner-free
+nd-quiz-attempt-1 snapshot produced by the vocabulary quiz domain: event UUID,
+N5/N4 level, canonical UTC completion instant and one to ten answers. Each answer
+contains the original vocabulary UUID/content version, four ordered canonical
+reading strings and the selected reading. Unknown fields and client-supplied
+scores/correctness are not accepted.
+
+The server derives the caller from verified auth.uid(), requires the owned
+profile, validates active same-level/current-version Kanji-containing vocabulary
+and confirms that all four reading choices exist in that published level. It
+derives per-answer correctness from the current database reading and returns an
+integer correct_count/answer_count receipt. No percentage, mastery, SRS state,
+study credit or Daily Plan mutation is inferred.
+
+The event UUID is scoped to the authenticated owner. An identical replay returns
+the immutable original receipt before rechecking retired content; changed input
+returns SYNC_CONFLICT. Older offline completion times are accepted within the
+reviewed 2000–2100 range; future times beyond five minutes are rejected. The table
+is append-only, has owner RLS, exposes only summary columns to authenticated
+readers, and denies direct client writes. The app's current /quiz route is not
+wired to this RPC; no save-success UI or default Auth/runtime activation exists.
 
 ## Kanji and AI
 

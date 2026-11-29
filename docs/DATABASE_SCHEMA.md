@@ -18,6 +18,7 @@ learning_item_type: VOCABULARY | KANJI | GRAMMAR
 - study_sessions(id, user_id, session_type, started_at, ended_at, planned_minutes, actual_minutes, jlpt_level, metadata)
 - daily_plans(id, user_id, plan_date, target_minutes, plan_json, completed_minutes, generated_at, updated_at)
 - quiz_attempts(id, user_id, quiz_type, item_type, item_id, question_json, answer_json, is_correct, score, duration_ms, occurred_at)
+- vocabulary_quiz_attempt_events(id, user_id, client_event_id, jlpt_level, completed_at, answer_count, correct_count, request_json, answer_results_json, response_json, created_at)
 - kanji_attempts(id, user_id, kanji_id, stroke_payload, score_total, score_shape, score_order, score_direction, score_balance)
 - conversation_scenarios(id, jlpt_level, title_vi, title_ja, description_vi, system_context, target_grammar, target_vocabulary, difficulty, content_version, is_active)
 - conversation_sessions(id, user_id, scenario_id, jlpt_level, started_at, ended_at, summary_json, score_json)
@@ -36,6 +37,16 @@ The initial storage migration is supabase/migrations/20261013151000_initial_sche
 - Unique `(user_id, plan_date)` on plans, `(conversation_session_id, sequence_no)` on messages and `(user_id, snapshot_date, jlpt_level)` on snapshots. Index user + next_review_at and session + sequence_no.
 - Add operation_receipts(id, user_id, operation, client_event_id, request_json, response_json, created_at), unique by `(user_id, operation, client_event_id)`. Conversation mutation receipts are immutable client-side. Pending/completed transitions must prevent duplicate provider calls; #7 implements this with fault tests.
 - Foreign keys cover examples/parents, sessions/scenarios, attempts/content and user records. Retire curriculum with is_active=false to preserve history. Migrations are append-only.
+
+## Vocabulary quiz attempt receipts
+
+The additive vocabulary_quiz_attempt_events ledger is unique by (user_id,
+client_event_id), append-only and RLS-scoped. Only the authenticated
+submit_vocabulary_quiz_attempt RPC inserts; it derives user_id from auth.uid()
+and validates active current-version content before deriving correctness.
+Authenticated readers receive summary columns only. Raw request and per-answer
+results remain private for a future validated progress projection. No SRS or
+MASTERED state is updated.
 
 ## RLS and write boundaries
 

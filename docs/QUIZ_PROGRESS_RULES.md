@@ -57,3 +57,26 @@ The exact PR-head GitHub Actions run must still verify formatting, analysis, the
 ## Codec verification
 
 The codec regression suite covers complete-round round-trip, owner omission, strict format version/field sets, canonical UTC timestamps, ordered choice integrity, selected-option membership and the one-round ten-answer limit. Run the existing command above; the full exact-head CI remains required.
+
+
+## Server attempt receipt boundary — nd-quiz-attempt-result-1
+
+The additive submit_vocabulary_quiz_attempt RPC now accepts the exact owner-free
+nd-quiz-attempt-1 snapshot. It derives user ownership from auth.uid(), requires an
+owned profile, validates one to ten unique items, active same-level/current-version
+Kanji-containing vocabulary and four distinct canonical reading choices that
+exist in the published level. It derives correctness from the database reading;
+the client cannot submit score or is_correct fields.
+
+The append-only event receipt is unique by (user_id, client_event_id). An exact
+replay returns the original response before current-content checks, including
+after content retirement. Reusing an event ID with changed content returns
+SYNC_CONFLICT. The response contains integer correct_count and answer_count only.
+No SRS counters, MASTERED state, study minutes or Daily Plan fields are updated.
+
+This is a server-side SQL component, not a configured app save path. The current
+/quiz screen remains process-local, /progress remains the explicit no-history
+state, and no default Auth/runtime or save-success behavior is enabled. The
+captured-session Dart adapter, durable client queue and hosted learner proof
+remain separate work. SQL role fixtures/native PostgreSQL concurrency are not
+signed-JWT or hosted Supabase evidence.

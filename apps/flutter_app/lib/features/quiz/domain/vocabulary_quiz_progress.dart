@@ -270,6 +270,8 @@ void _validateAttempt(VocabularyQuizAttempt attempt) {
   _validateUuid(attempt.eventId);
   if ((attempt.level != 'N5' && attempt.level != 'N4') ||
       !attempt.completedAt.isUtc ||
+      attempt.completedAt.year < 2000 ||
+      attempt.completedAt.year > 2100 ||
       attempt.answers.isEmpty ||
       attempt.answers.length > VocabularyQuizBuilder.maxQuestionsPerRound) {
     throw const FormatException('Invalid vocabulary quiz attempt');
