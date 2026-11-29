@@ -457,12 +457,12 @@
     {
       "id": "quiz-ui",
       "status": "automated-baseline",
-      "scope": "N5 vocabulary reading route, explicit N4 unavailability, Vietnamese feedback, local-only score and narrow-layout recovery",
+      "scope": "N5 vocabulary reading route, explicit N4 unavailability, Vietnamese feedback, provisional score and narrow-layout recovery",
       "ci_job": "flutter",
       "anchors": [
         {
           "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_screen_test.dart",
-          "contains": "answers the first question and shows Vietnamese feedback without saving progress"
+          "contains": "answers the first question and keeps the default no-session result local"
         },
         {
           "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_repository_test.dart",
@@ -474,7 +474,33 @@
         18
       ],
       "reproduce": "In apps/flutter_app: flutter test test/features/quiz/vocabulary_quiz_repository_test.dart; flutter test test/features/quiz/vocabulary_quiz_screen_test.dart",
-      "limitation": "N4 remains unavailable until the Pro-owned content is reviewed and integrated; quiz answers are in-memory only and do not establish durable attempts, mastery, weak points or study credit."
+      "limitation": "N4 remains unavailable until the Pro-owned content is reviewed and integrated; the app default has no session provider, /progress remains no-history, and this case does not prove durable attempts, mastery or study credit."
+    },
+    {
+      "id": "quiz-submit-ui",
+      "status": "automated-baseline",
+      "scope": "Captured-session N5 quiz submission, strict server receipt, same-payload idempotent retry, no-session default and late-generation rejection",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_screen_test.dart",
+          "contains": "submits one complete attempt and shows only the server receipt"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_screen_test.dart",
+          "contains": "explicit retry reuses the exact event ID and request payload"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_screen_test.dart",
+          "contains": "late receipt after account generation change is discarded"
+        }
+      ],
+      "issues": [
+        13,
+        18
+      ],
+      "reproduce": "In apps/flutter_app: flutter test test/features/quiz/vocabulary_quiz_screen_test.dart",
+      "limitation": "Widget tests inject a CapturedReadyQuizSession/RPC fixture; they do not prove hosted JWT/PostgREST/RLS, a default Auth provider, durable process-restart retry or the /progress dashboard."
     },
     {
       "id": "quiz-progress-projection",
