@@ -101,6 +101,18 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - id: strict-dart-format
         run: dart format --output=none --set-exit-if-changed .
+      - name: Show exact Dart formatter output when the strict gate fails
+        if: always() && steps.strict-dart-format.outcome == 'failure'
+        shell: bash
+        run: |
+          output="$(dart format --output=none --set-exit-if-changed . 2>&1 || true)"
+          printf '%s\n' "$output"
+          mapfile -t files < <(printf '%s\n' "$output" | sed -n 's/^Changed //p')
+          for file in "${files[@]}"; do
+            echo "===== BEGIN FORMATTED: $file ====="
+            dart format --output=show "$file"
+            echo "===== END FORMATTED: $file ====="
+          done
       - run: flutter analyze
       - run: flutter test
       - name: Verify durable quiz journal in Chromium IndexedDB
