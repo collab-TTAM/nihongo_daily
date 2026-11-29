@@ -563,6 +563,49 @@
       ],
       "reproduce": "cd apps/flutter_app && flutter test test/app_test.dart --plain-name progress",
       "limitation": "UI availability only; no durable attempts, captured-session owner history, server-authoritative mastery or weak-point data."
+    },
+    {
+      "id": "quiz-attempt-journal",
+      "status": "automated-baseline",
+      "scope": "Owner-partitioned nd-quiz-journal-1 write-before-dispatch queue, native atomic-file and browser IndexedDB transactions, restart reopen, exact replay/conflict and receipt-only acknowledgement",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_attempt_journal_io_test.dart",
+          "contains": "reopens the same pending attempt after a new journal instance"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_attempt_journal_web_test_impl.dart",
+          "contains": "IndexedDB survives close/reopen and isolates account partitions"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_attempt_repository_test.dart",
+          "contains": "retains the exact immutable attempt when the RPC response is uncertain"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_attempt_repository_test.dart",
+          "contains": "journal write failure prevents the RPC from being dispatched"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_attempt_journal_io_test.dart",
+          "contains": "restores the previous committed state after an interrupted replacement"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_attempt_journal_web_test_impl.dart",
+          "contains": "IndexedDB readwrite transactions preserve concurrent attempts"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_attempt_repository_test.dart",
+          "contains": "local acknowledgement failure retains the same event for safe replay"
+        }
+      ],
+      "issues": [
+        13,
+        15,
+        18
+      ],
+      "reproduce": "In apps/flutter_app with Flutter 3.35.4: flutter test test/features/quiz/vocabulary_quiz_attempt_journal_io_test.dart test/features/quiz/vocabulary_quiz_attempt_repository_test.dart; flutter test --platform chrome test/features/quiz/vocabulary_quiz_attempt_journal_web_test.dart. On Windows 2022 run flutter test test/features/quiz/vocabulary_quiz_attempt_journal_io_test.dart.",
+      "limitation": "Local owner-scoped retry persistence only. The /quiz pending-replay UI, hosted signed-JWT/PostgREST acceptance, multi-device reconciliation and real learner journey remain incomplete; the default captured-session provider remains null."
     }
   ],
   "findings": [

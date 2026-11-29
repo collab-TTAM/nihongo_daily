@@ -1,4 +1,5 @@
 import '../domain/vocabulary_quiz_progress.dart';
+import 'vocabulary_quiz_attempt_journal.dart';
 
 typedef CapturedQuizRpc =
     Future<Object?> Function(
@@ -142,10 +143,35 @@ final class VocabularyQuizHistorySnapshot {
   }
 }
 
+final class VocabularyQuizPendingAttemptSnapshot {
+  VocabularyQuizPendingAttemptSnapshot._({
+    required this.ownerId,
+    required this.generation,
+    required List<OwnedVocabularyQuizAttempt> records,
+    required bool Function() isCurrent,
+  }) : records = List.unmodifiable(records),
+       _isCurrent = isCurrent;
+
+  final String ownerId;
+  final int generation;
+  final List<OwnedVocabularyQuizAttempt> records;
+  final bool Function() _isCurrent;
+
+  bool get isCurrent {
+    try {
+      return _isCurrent();
+    } catch (_) {
+      return false;
+    }
+  }
+}
+
 abstract interface class VocabularyQuizAttemptRepository {
   Future<OwnedVocabularyQuizAttemptReceipt> submit(
     VocabularyQuizAttempt attempt,
   );
+
+  Future<VocabularyQuizPendingAttemptSnapshot> loadPendingAttempts();
 
   Future<VocabularyQuizHistorySnapshot> loadAllHistory(String level);
 }
@@ -158,13 +184,16 @@ final class CapturedVocabularyQuizAttemptRepository
     implements VocabularyQuizAttemptRepository {
   CapturedVocabularyQuizAttemptRepository({
     required CapturedReadyQuizSession? Function() captureSession,
-  }) : _captureSession = captureSession;
+    required VocabularyQuizAttemptJournal journal,
+  }) : _captureSession = captureSession,
+       _journal = journal;
 
   static const _pageSize = 100;
   static const _maxPages = 100;
   static const _maxRecords = 10000;
 
   final CapturedReadyQuizSession? Function() _captureSession;
+  final VocabularyQuizAttemptJournal _journal;
 
   @override
   Future<OwnedVocabularyQuizAttemptReceipt> submit(
@@ -172,12 +201,27 @@ final class CapturedVocabularyQuizAttemptRepository
   ) async {
     final request = attempt.toJson();
     final session = _capture();
+    try {
+      await _journal.enqueue(session.ownerId, attempt);
+    } on VocabularyQuizJournalFailure catch (error) {
+      throw _journalFailure(error);
+    }
+    _requireCurrent(session);
+
     final raw = await _invoke(session, 'submit_vocabulary_quiz_attempt', {
       'p_request': request,
     });
     final response = _readObject(raw);
     _throwRpcFailure(response);
     final receipt = _parseReceipt(response, attempt);
+    _requireCurrent(session);
+
+    try {
+      await _journal.acknowledge(session.ownerId, attempt.eventId);
+    } on VocabularyQuizJournalFailure catch (error) {
+      throw _journalFailure(error, afterReceipt: true);
+    }
+    _requireCurrent(session);
 
     return OwnedVocabularyQuizAttemptReceipt._(
       ownerId: session.ownerId,
@@ -185,6 +229,62 @@ final class CapturedVocabularyQuizAttemptRepository
       receipt: receipt,
       isCurrent: () => session.isCurrent,
     );
+  }
+
+  @override
+  Future<VocabularyQuizPendingAttemptSnapshot> loadPendingAttempts() async {
+    final session = _capture();
+    try {
+      final attempts = await _journal.loadPending(session.ownerId);
+      _requireCurrent(session);
+      return VocabularyQuizPendingAttemptSnapshot._(
+        ownerId: session.ownerId,
+        generation: session.generation,
+        records: [
+          for (final attempt in attempts)
+            OwnedVocabularyQuizAttempt(ownerId: session.ownerId, attempt: attempt),
+        ],
+        isCurrent: () => session.isCurrent,
+      );
+    } on VocabularyQuizJournalFailure catch (error) {
+      throw _journalFailure(error);
+    }
+  }
+
+  VocabularyQuizRepositoryFailure _journalFailure(
+    VocabularyQuizJournalFailure error, {
+    bool afterReceipt = false,
+  }) {
+    switch (error.code) {
+      case VocabularyQuizJournalError.conflict:
+        return const VocabularyQuizRepositoryFailure(
+          code: 'SYNC_CONFLICT',
+          messageVi: 'Mã lượt kiểm tra đã tồn tại với dữ liệu khác. Bản chờ được giữ nguyên.',
+          retryable: false,
+        );
+      case VocabularyQuizJournalError.full:
+        return const VocabularyQuizRepositoryFailure(
+          code: 'LOCAL_STORAGE_FULL',
+          messageVi: 'Hàng đợi kiểm tra trên thiết bị đã đầy. Chưa gửi lượt mới.',
+          retryable: false,
+        );
+      case VocabularyQuizJournalError.corrupt:
+        return VocabularyQuizRepositoryFailure(
+          code: 'LOCAL_STORAGE_UNAVAILABLE',
+          messageVi: afterReceipt
+              ? 'Máy chủ đã xác nhận nhưng hàng đợi trên thiết bị chưa thể cập nhật.'
+              : 'Không thể đọc dữ liệu kiểm tra đã lưu trên thiết bị.',
+          retryable: true,
+        );
+      case VocabularyQuizJournalError.unavailable:
+        return VocabularyQuizRepositoryFailure(
+          code: 'LOCAL_STORAGE_UNAVAILABLE',
+          messageVi: afterReceipt
+              ? 'Máy chủ đã xác nhận nhưng hàng đợi trên thiết bị chưa thể cập nhật.'
+              : 'Không thể lưu kết quả kiểm tra an toàn trên thiết bị.',
+          retryable: true,
+        );
+    }
   }
 
   @override

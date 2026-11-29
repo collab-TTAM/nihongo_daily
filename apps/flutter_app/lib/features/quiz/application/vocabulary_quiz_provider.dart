@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/vocabulary_quiz_attempt_journal.dart';
+import '../data/vocabulary_quiz_attempt_journal_factory.dart';
 import '../data/vocabulary_quiz_attempt_repository.dart';
 import '../data/vocabulary_quiz_repository.dart';
 import '../domain/vocabulary_quiz.dart';
@@ -16,13 +19,34 @@ final capturedReadyQuizSessionProvider = Provider<CapturedReadyQuizSession?>(
   (ref) => null,
 );
 
+final vocabularyQuizAttemptJournalProvider =
+    Provider<VocabularyQuizAttemptJournal>((ref) {
+      final journal = createVocabularyQuizAttemptJournal();
+      ref.onDispose(() {
+        unawaited(journal.close().catchError((_) {}));
+      });
+      return journal;
+    });
+
 final vocabularyQuizAttemptRepositoryFactoryProvider =
     Provider<VocabularyQuizAttemptRepositoryFactory>(
-      (ref) =>
-          (session) => CapturedVocabularyQuizAttemptRepository(
-            captureSession: () => session,
-          ),
+      (ref) {
+        final journal = ref.watch(vocabularyQuizAttemptJournalProvider);
+        return (session) => CapturedVocabularyQuizAttemptRepository(
+          captureSession: () => session,
+          journal: journal,
+        );
+      },
     );
+
+final vocabularyQuizPendingAttemptsProvider =
+    FutureProvider.autoDispose<VocabularyQuizPendingAttemptSnapshot?>((ref) async {
+      final session = ref.watch(capturedReadyQuizSessionProvider);
+      if (session == null || !session.isCurrent) return null;
+      final factory = ref.watch(vocabularyQuizAttemptRepositoryFactoryProvider);
+      final snapshot = await factory(session).loadPendingAttempts();
+      return snapshot.isCurrent ? snapshot : null;
+    });
 
 final vocabularyQuizAttemptIdGeneratorProvider = Provider<String Function()>(
   (ref) => _newUuidV4,

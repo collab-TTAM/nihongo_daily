@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nihongo_daily/features/quiz/application/vocabulary_quiz_provider.dart';
+import 'package:nihongo_daily/features/quiz/data/vocabulary_quiz_attempt_journal.dart';
 import 'package:nihongo_daily/features/quiz/data/vocabulary_quiz_attempt_repository.dart';
 import 'package:nihongo_daily/features/quiz/data/vocabulary_quiz_repository.dart';
 import 'package:nihongo_daily/features/quiz/domain/vocabulary_quiz.dart';
@@ -51,6 +52,28 @@ const _entries = [
   ),
 ];
 
+
+final class _MemoryQuizAttemptJournal implements VocabularyQuizAttemptJournal {
+  final records = <String, Map<String, VocabularyQuizAttempt>>{};
+
+  @override
+  Future<void> enqueue(String ownerId, VocabularyQuizAttempt attempt) async {
+    records.putIfAbsent(ownerId, () => {})[attempt.eventId] = attempt;
+  }
+
+  @override
+  Future<List<VocabularyQuizAttempt>> loadPending(String ownerId) async =>
+      List.unmodifiable(records[ownerId]?.values ?? const <VocabularyQuizAttempt>[]);
+
+  @override
+  Future<void> acknowledge(String ownerId, String eventId) async {
+    records[ownerId]?.remove(eventId);
+  }
+
+  @override
+  Future<void> close() async {}
+}
+
 class _MemoryQuizRepository implements VocabularyQuizRepository {
   _MemoryQuizRepository(this.loader);
 
@@ -90,9 +113,18 @@ Future<ProviderContainer> _mount(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 
+  final journal = _MemoryQuizAttemptJournal();
+  final attemptFactory = (CapturedReadyQuizSession session) =>
+      CapturedVocabularyQuizAttemptRepository(
+        captureSession: () => session,
+        journal: journal,
+      );
   final container = ProviderContainer(
     overrides: [
       vocabularyQuizRepositoryProvider.overrideWithValue(repository),
+      vocabularyQuizAttemptRepositoryFactoryProvider.overrideWithValue(
+        attemptFactory,
+      ),
       if (readySession != null)
         capturedReadyQuizSessionProvider.overrideWithValue(readySession),
       if (eventIdGenerator != null)

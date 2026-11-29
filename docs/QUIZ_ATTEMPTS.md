@@ -121,3 +121,41 @@ There is no hosted signed-JWT/PostgREST learner evidence or physical
 multi-device acceptance. PR #37's caller-owned Auth/vault work remains Draft
 pending protected hosted acceptance; no credentials were read and no hosted
 workflow was dispatched.
+
+
+## Durable local quiz-attempt journal — Draft PR #43
+
+The owner-derived captured-session adapter now writes the immutable `nd-quiz-attempt-1`
+payload to a versioned `nd-quiz-journal-1` local journal **before** calling the submit
+RPC. The journal partitions records by the caller's captured owner ID outside the
+request payload; the RPC still derives identity only from `auth.uid()`. Access and
+refresh tokens, project URL/key, client score and client correctness are never stored.
+
+Native storage uses a process-shared file lock and a flushed same-directory temporary
+file with backup/restore rename. Web storage uses an IndexedDB read/modify/write
+transaction, serializing concurrent tabs. Both stores bound pending attempts to 100
+per owner / 500 total and reject changed payloads under an existing owner/event ID.
+No pending record is evicted automatically.
+
+The repository retains an attempt after an uncertain transport response or invalid
+receipt. It removes the record only after a strictly validated server receipt and
+a still-current captured session. If local acknowledgement fails after the server
+has committed, replaying the same event ID/payload obtains the original server
+receipt and can safely acknowledge the local record. A storage write failure blocks
+RPC dispatch. `loadPendingAttempts()` exposes only the captured owner's records
+inside an owner/generation-bound snapshot.
+
+Automated coverage includes native file reopen/restart, owner isolation, exact
+replay, changed-input conflict, acknowledgement, corrupt-state fail-closed,
+storage failure, concurrent journal instances and interrupted-backup recovery;
+Chrome runs real IndexedDB close/reopen, owner-isolation, conflict and concurrent
+readwrite tests. Repository tests cover write-before-dispatch, uncertain response
+retention, receipt-only acknowledgement, acknowledgement-failure replay and A/B
+late-response isolation. These are local storage/adapter
+tests, not hosted learner Auth, PostgREST/RLS, multi-device sync or production
+acceptance.
+
+The /quiz pending-replay UI is not yet wired to the pending snapshot provider.
+The default captured-session provider remains null; no fake Auth or save-success
+state is enabled. The next increment is a manual owner-bound recovery panel, then
+server-history/Progress integration.

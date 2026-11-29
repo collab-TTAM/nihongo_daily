@@ -96,3 +96,15 @@ recovery. The /progress route is still the explicit no-history state and does
 not yet consume the owner-history RPC/projection. SQL role fixtures/native
 PostgreSQL concurrency and fixture session callbacks are not signed-JWT or
 hosted Supabase learner evidence.
+
+
+## Durable attempt queue boundary
+
+The immutable `nd-quiz-attempt-1` snapshot is now stored in a separate
+`nd-quiz-journal-1` owner-partitioned local queue before the captured-session
+submit RPC. Native file transactions and browser IndexedDB transactions preserve
+the exact event ID and request payload across route/process restart. Acknowledgement
+occurs only after a valid server receipt; uncertain responses remain pending.
+The owner ID is local partition metadata, never a request field or learner input.
+This queue is not multi-device sync, does not grant mastery/SRS credit, and is not
+yet exposed through a /quiz recovery panel or /progress dashboard.

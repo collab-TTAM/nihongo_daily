@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nihongo_daily/features/quiz/data/vocabulary_quiz_attempt_journal.dart';
 import 'package:nihongo_daily/features/quiz/data/vocabulary_quiz_attempt_repository.dart';
 import 'package:nihongo_daily/features/quiz/domain/vocabulary_quiz.dart';
 import 'package:nihongo_daily/features/quiz/domain/vocabulary_quiz_progress.dart';
@@ -49,6 +51,48 @@ VocabularyQuizAttempt _attempt() {
       ),
     ],
   );
+}
+
+
+final class _MemoryQuizAttemptJournal implements VocabularyQuizAttemptJournal {
+  final records = <String, Map<String, VocabularyQuizAttempt>>{};
+  bool failEnqueue = false;
+  bool failAcknowledge = false;
+
+  @override
+  Future<void> enqueue(String ownerId, VocabularyQuizAttempt attempt) async {
+    if (failEnqueue) {
+      throw const VocabularyQuizJournalFailure(
+        VocabularyQuizJournalError.unavailable,
+      );
+    }
+    final ownerRecords = records.putIfAbsent(ownerId, () => {});
+    final existing = ownerRecords[attempt.eventId];
+    if (existing != null &&
+        jsonEncode(existing.toJson()) != jsonEncode(attempt.toJson())) {
+      throw const VocabularyQuizJournalFailure(
+        VocabularyQuizJournalError.conflict,
+      );
+    }
+    ownerRecords[attempt.eventId] = attempt;
+  }
+
+  @override
+  Future<List<VocabularyQuizAttempt>> loadPending(String ownerId) async =>
+      List.unmodifiable(records[ownerId]?.values ?? const <VocabularyQuizAttempt>[]);
+
+  @override
+  Future<void> acknowledge(String ownerId, String eventId) async {
+    if (failAcknowledge) {
+      throw const VocabularyQuizJournalFailure(
+        VocabularyQuizJournalError.unavailable,
+      );
+    }
+    records[ownerId]?.remove(eventId);
+  }
+
+  @override
+  Future<void> close() async {}
 }
 
 Map<String, Object?> _receipt(VocabularyQuizAttempt attempt) => {
@@ -123,6 +167,7 @@ void main() {
     final attempt = _attempt();
     final calls = <({String name, Map<String, Object?> parameters})>[];
     final repository = CapturedVocabularyQuizAttemptRepository(
+      journal: _MemoryQuizAttemptJournal(),
       captureSession: () => _session(
         rpc: (name, parameters) async {
           calls.add((name: name, parameters: parameters));
@@ -149,6 +194,7 @@ void main() {
   test('submit rejects a mismatched server receipt', () async {
     final attempt = _attempt();
     final repository = CapturedVocabularyQuizAttemptRepository(
+      journal: _MemoryQuizAttemptJournal(),
       captureSession: () => _session(
         rpc: (_, __) async => {..._receipt(attempt), 'event_id': _eventId(2)},
       ),
@@ -162,6 +208,7 @@ void main() {
 
   test('server errors are mapped to fixed safe Vietnamese messages', () async {
     final repository = CapturedVocabularyQuizAttemptRepository(
+      journal: _MemoryQuizAttemptJournal(),
       captureSession: () => _session(
         rpc: (_, __) async => {
           'code': 'SYNC_CONFLICT',
@@ -192,6 +239,7 @@ void main() {
 
   test('transport exceptions never escape with their raw details', () async {
     final repository = CapturedVocabularyQuizAttemptRepository(
+      journal: _MemoryQuizAttemptJournal(),
       captureSession: () => _session(
         rpc: (_, __) async => throw StateError('refresh_token=private-value'),
       ),
@@ -219,6 +267,7 @@ void main() {
       final started = Completer<void>();
       var current = true;
       final repository = CapturedVocabularyQuizAttemptRepository(
+        journal: _MemoryQuizAttemptJournal(),
         captureSession: () => _session(
           current: (_, __) => current,
           rpc: (_, __) {
@@ -256,6 +305,7 @@ void main() {
       );
       final calls = <Map<String, Object?>>[];
       final repository = CapturedVocabularyQuizAttemptRepository(
+        journal: _MemoryQuizAttemptJournal(),
         captureSession: () => _session(
           rpc: (name, parameters) async {
             expect(name, 'get_vocabulary_quiz_attempt_history');
@@ -305,6 +355,7 @@ void main() {
         correct: false,
       )..['correct_count'] = 1;
       final repository = CapturedVocabularyQuizAttemptRepository(
+        journal: _MemoryQuizAttemptJournal(),
         captureSession: () => _session(
           rpc: (_, __) async => _historyPage([item], hasMore: false),
         ),
@@ -332,6 +383,7 @@ void main() {
         'event_id': _eventId(2),
       };
       final repository = CapturedVocabularyQuizAttemptRepository(
+        journal: _MemoryQuizAttemptJournal(),
         captureSession: () => _session(rpc: (_, __) async => page),
       );
 
@@ -354,6 +406,7 @@ void main() {
       var current = true;
       var calls = 0;
       final repository = CapturedVocabularyQuizAttemptRepository(
+        journal: _MemoryQuizAttemptJournal(),
         captureSession: () => _session(
           current: (_, __) => current,
           rpc: (_, __) async {
@@ -374,6 +427,7 @@ void main() {
 
   test('missing ready session fails closed without calling RPC', () async {
     final repository = CapturedVocabularyQuizAttemptRepository(
+      journal: _MemoryQuizAttemptJournal(),
       captureSession: () => null,
     );
 
@@ -382,4 +436,145 @@ void main() {
       throwsA(isA<VocabularyQuizSessionUnavailable>()),
     );
   });
+  test('retains the exact immutable attempt when the RPC response is uncertain', () async {
+    final attempt = _attempt();
+    final journal = _MemoryQuizAttemptJournal();
+    final session = _session(
+      rpc: (_, __) async => throw StateError('redacted transport failure'),
+    );
+    final repository = CapturedVocabularyQuizAttemptRepository(
+      journal: journal,
+      captureSession: () => session,
+    );
+
+    await expectLater(
+      repository.submit(attempt),
+      throwsA(
+        isA<VocabularyQuizRepositoryFailure>().having(
+          (error) => error.code,
+          'code',
+          'NETWORK_UNAVAILABLE',
+        ),
+      ),
+    );
+
+    final pending = await repository.loadPendingAttempts();
+    expect(pending.isCurrent, isTrue);
+    expect(pending.records, hasLength(1));
+    expect(pending.records.single.ownerId, _owner);
+    expect(pending.records.single.attempt.toJson(), attempt.toJson());
+  });
+
+  test('journal write failure prevents the RPC from being dispatched', () async {
+    final journal = _MemoryQuizAttemptJournal()..failEnqueue = true;
+    var calls = 0;
+    final repository = CapturedVocabularyQuizAttemptRepository(
+      journal: journal,
+      captureSession: () => _session(
+        rpc: (_, __) async {
+          calls++;
+          return _receipt(_attempt());
+        },
+      ),
+    );
+
+    await expectLater(
+      repository.submit(_attempt()),
+      throwsA(
+        isA<VocabularyQuizRepositoryFailure>().having(
+          (error) => error.code,
+          'code',
+          'LOCAL_STORAGE_UNAVAILABLE',
+        ),
+      ),
+    );
+    expect(calls, 0);
+  });
+
+  test('valid receipt acknowledges the local attempt only after validation', () async {
+    final attempt = _attempt();
+    final journal = _MemoryQuizAttemptJournal();
+    final repository = CapturedVocabularyQuizAttemptRepository(
+      journal: journal,
+      captureSession: () => _session(
+        rpc: (_, __) async => _receipt(attempt),
+      ),
+    );
+
+    await repository.submit(attempt);
+
+    expect(await journal.loadPending(_owner), isEmpty);
+  });
+
+  test('local acknowledgement failure retains the same event for safe replay', () async {
+    final attempt = _attempt();
+    final journal = _MemoryQuizAttemptJournal()..failAcknowledge = true;
+    final requests = <Map<String, Object?>>[];
+    final repository = CapturedVocabularyQuizAttemptRepository(
+      journal: journal,
+      captureSession: () => _session(
+        rpc: (_, parameters) async {
+          requests.add(Map<String, Object?>.from(parameters['p_request']! as Map));
+          return _receipt(attempt);
+        },
+      ),
+    );
+
+    await expectLater(
+      repository.submit(attempt),
+      throwsA(
+        isA<VocabularyQuizRepositoryFailure>()
+            .having((error) => error.code, 'code', 'LOCAL_STORAGE_UNAVAILABLE')
+            .having((error) => error.retryable, 'retryable', isTrue),
+      ),
+    );
+    expect(await journal.loadPending(_owner), hasLength(1));
+
+    journal.failAcknowledge = false;
+    final replay = await repository.submit(attempt);
+
+    expect(requests, hasLength(2));
+    expect(requests[0], requests[1]);
+    expect(replay.receipt.eventId, attempt.eventId);
+    expect(await journal.loadPending(_owner), isEmpty);
+  });
+
+  test('late A response leaves a durable A record invisible to account B', () async {
+    final attempt = _attempt();
+    final journal = _MemoryQuizAttemptJournal();
+    var ownerACurrent = true;
+    final repositoryA = CapturedVocabularyQuizAttemptRepository(
+      journal: journal,
+      captureSession: () => _session(
+        ownerId: _owner,
+        current: (owner, generation) =>
+            owner == _owner && generation == 7 && ownerACurrent,
+        rpc: (_, __) async {
+          ownerACurrent = false;
+          return _receipt(attempt);
+        },
+      ),
+    );
+
+    await expectLater(
+      repositoryA.submit(attempt),
+      throwsA(isA<VocabularyQuizSessionChanged>()),
+    );
+
+    final ownerB = '22222222-2222-4222-8222-222222222222';
+    final repositoryB = CapturedVocabularyQuizAttemptRepository(
+      journal: journal,
+      captureSession: () => _session(
+        ownerId: ownerB,
+        generation: 8,
+        rpc: (_, __) async => _receipt(attempt),
+      ),
+    );
+    final pendingB = await repositoryB.loadPendingAttempts();
+
+    expect(await journal.loadPending(_owner), hasLength(1));
+    expect(pendingB.records, isEmpty);
+    expect(pendingB.ownerId, ownerB);
+  });
+
 }
