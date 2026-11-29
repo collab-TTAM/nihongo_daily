@@ -625,3 +625,14 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Changed paths: `supabase/tests/vocabulary_quiz_attempts.sql` and `docs/PROJECT_STATUS.md`. No production migration/RPC/policy/grant, RLS rule, Auth/provider, default save behavior or Pro-owned N4 content changed. Cloud authoring has no PostgreSQL/Flutter SDK; no local SQL/format/analyze/test/build is claimed.
 - Next: inspect every latest-attempt job/step for the new exact HEAD. Use the new database assertion to distinguish RPC validation/error from RLS visibility; fix only the demonstrated root cause. Keep PR #43 Draft and Issue #13 open; no hosted learner acceptance is inferred from TEST ONLY SQL roles.
 
+
+
+## Issue #13 — fix PostgreSQL 17 JSON object key counting — 2026-11-29T09:20Z
+
+- Run `core-20261129T0920Z-pr43-pg17-json-key-count`; branch `automation/issue-13-n5-vocabulary-quiz`; parent HEAD `900c349b89c08879db4c7a70593ea26b73f259bc`; base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
+- Exact-head Actions [46246752767](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46246752767) matched the parent. The diagnostic test proved the TEST ONLY Auth fixture resolves User A, but the first RPC returned safe `INTERNAL_ERROR`. The database failure is inside the RPC before receipt visibility; it is not yet evidence of an RLS isolation defect.
+- Root cause from static SQL/API review: the migration called `jsonb_object_length` twice for strict top-level/per-answer field counts. PostgreSQL 17's JSON processing functions document `jsonb_object_keys` but not `jsonb_object_length`; the RPC's safe exception handler masked the undefined-function error as INTERNAL_ERROR. Reference: https://www.postgresql.org/docs/17/functions-json.html.
+- Replaced both calls with scalar counts over `pg_catalog.jsonb_object_keys(...)`, preserving exact field cardinality and the fixed empty search path. Added a nested answer-object unknown-field regression alongside the existing top-level extra-field test. No error internals are returned to clients.
+- Changed paths: `supabase/migrations/20261129051300_vocabulary_quiz_attempt_events.sql`, `supabase/tests/vocabulary_quiz_attempts.sql`, and `docs/PROJECT_STATUS.md`. RLS policies, column grants, RPC privileges, append-only behavior, owner derivation, replay/conflict semantics and no-SRS/no-study-credit boundaries remain unchanged. No local PostgreSQL/Flutter SDK is available; exact-head CI must execute the new SQL.
+- Next: inspect every latest-attempt job/step for the new exact HEAD. Confirm the first receipt succeeds, owner A/B isolation and concurrency tests pass, then separately review the full PR. Keep PR #43 Draft and Issue #13 open until durable captured-session history, server-authoritative progress and hosted learner acceptance are complete.
+

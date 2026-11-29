@@ -124,7 +124,7 @@ begin
     return v_existing_response;
   end if;
 
-  if jsonb_object_length(p_request) <> 5
+  if (select count(*) from pg_catalog.jsonb_object_keys(p_request)) <> 5
     or not (p_request ?& array['format_version', 'event_id', 'level', 'completed_at', 'answers'])
     or jsonb_typeof(p_request->'format_version') is distinct from 'string'
     or p_request->>'format_version' <> 'nd-quiz-attempt-1'
@@ -187,7 +187,7 @@ begin
     select value from jsonb_array_elements(p_request->'answers') as answers(value)
   loop
     if jsonb_typeof(v_answer) is distinct from 'object'
-      or jsonb_object_length(v_answer) <> 4
+      or (select count(*) from pg_catalog.jsonb_object_keys(v_answer)) <> 4
       or not (v_answer ?& array['item_id', 'content_version', 'choice_ids', 'selected_option_id'])
       or jsonb_typeof(v_answer->'item_id') is distinct from 'string'
       or jsonb_typeof(v_answer->'content_version') is distinct from 'number'

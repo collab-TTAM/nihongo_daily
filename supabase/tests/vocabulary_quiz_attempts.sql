@@ -87,6 +87,11 @@ select 'extra-field', jsonb_set(request_json, '{event_id}', '"a3000000-0000-4000
   || '{"score":100}'::jsonb
 from quiz_attempt_test.requests where label='valid';
 insert into quiz_attempt_test.requests
+select 'nested-extra-field', jsonb_set(
+  jsonb_set(request_json, '{event_id}', '"a3000000-0000-4000-8000-000000000011"'::jsonb),
+  '{answers,0,extra}', '"not-accepted"'::jsonb
+) from quiz_attempt_test.requests where label='valid';
+insert into quiz_attempt_test.requests
 select 'wrong-version', jsonb_set(
   jsonb_set(request_json, '{event_id}', '"a3000000-0000-4000-8000-000000000003"'::jsonb),
   '{answers,0,content_version}', '2'::jsonb
@@ -223,7 +228,7 @@ select quiz_attempt_test.assert_true(
 select quiz_attempt_test.assert_true(
   (select bool_and(response_json->>'code'='VALIDATION_FAILURE')
    from quiz_attempt_test.responses
-   where label in ('fabricated-choice','duplicate-choice','duplicate-item','future','empty','wrong-format','old-date')),
+   where label in ('fabricated-choice','duplicate-choice','duplicate-item','future','empty','wrong-format','old-date','nested-extra-field')),
   'invalid choices, duplicate items, empty/oversized shape and bad time rejected'
 );
 select quiz_attempt_test.assert_true(
@@ -261,7 +266,7 @@ select 'retired-replay', public.submit_vocabulary_quiz_attempt(request_json)
 from quiz_attempt_test.requests where label='valid';
 insert into quiz_attempt_test.responses
 select 'retired-new-event', public.submit_vocabulary_quiz_attempt(
-  jsonb_set(request_json, '{event_id}', '"a3000000-0000-4000-8000-000000000011"'::jsonb)
+  jsonb_set(request_json, '{event_id}', '"a3000000-0000-4000-8000-000000000012"'::jsonb)
 ) from quiz_attempt_test.requests where label='valid';
 reset role;
 select quiz_attempt_test.assert_true(
