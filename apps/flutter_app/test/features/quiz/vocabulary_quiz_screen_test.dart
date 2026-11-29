@@ -232,7 +232,7 @@ void main() {
       ownerId: _ownerId,
       generation: 5,
       isCurrent: (ownerId, generation) =>
-            ownerId == _ownerId && generation == 5,
+          ownerId == _ownerId && generation == 5,
       rpc: (functionName, parameters) async {
         final request = Map<String, Object?>.from(
           parameters['p_request']! as Map,
@@ -280,7 +280,7 @@ void main() {
       ownerId: _ownerId,
       generation: 6,
       isCurrent: (ownerId, generation) =>
-            current && ownerId == _ownerId && generation == 6,
+          current && ownerId == _ownerId && generation == 6,
       rpc: (functionName, parameters) {
         capturedRequest = Map<String, Object?>.from(
           parameters['p_request']! as Map,
