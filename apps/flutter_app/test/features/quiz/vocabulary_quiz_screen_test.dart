@@ -180,7 +180,8 @@ void main() {
       final readySession = CapturedReadyQuizSession(
         ownerId: _ownerId,
         generation: 4,
-        isCurrent: () => true,
+        isCurrent: (ownerId, generation) =>
+            ownerId == _ownerId && generation == 4,
         rpc: (functionName, parameters) async {
           expect(functionName, 'submit_vocabulary_quiz_attempt');
           expect(parameters.keys.toSet(), {'p_request'});
@@ -230,7 +231,8 @@ void main() {
     final readySession = CapturedReadyQuizSession(
       ownerId: _ownerId,
       generation: 5,
-      isCurrent: () => true,
+      isCurrent: (ownerId, generation) =>
+            ownerId == _ownerId && generation == 5,
       rpc: (functionName, parameters) async {
         final request = Map<String, Object?>.from(
           parameters['p_request']! as Map,
@@ -277,7 +279,8 @@ void main() {
     final readySession = CapturedReadyQuizSession(
       ownerId: _ownerId,
       generation: 6,
-      isCurrent: () => current,
+      isCurrent: (ownerId, generation) =>
+            current && ownerId == _ownerId && generation == 6,
       rpc: (functionName, parameters) {
         capturedRequest = Map<String, Object?>.from(
           parameters['p_request']! as Map,
