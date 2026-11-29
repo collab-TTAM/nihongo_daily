@@ -655,4 +655,3 @@ int _compareHistoryOrder(
   final time = left.completedAt.compareTo(right.completedAt);
   return time == 0 ? left.eventId.compareTo(right.eventId) : time;
 }
-Formatted 1 file (1 changed) in 0.39 seconds.
