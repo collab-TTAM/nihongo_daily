@@ -453,10 +453,7 @@ void main() {
     final restored = VocabularyQuizAttempt.fromJson(encoded);
     expect(restored.toJson(), encoded);
     expect(restored.answers, hasLength(round.questions.length));
-    expect(
-      restored.answers.first.choiceIds,
-      attempt.answers.first.choiceIds,
-    );
+    expect(restored.answers.first.choiceIds, attempt.answers.first.choiceIds);
     expect(() => restored.answers.clear(), throwsUnsupportedError);
   });
 
@@ -541,5 +538,4 @@ void main() {
       throwsFormatException,
     );
   });
-
 }

@@ -101,17 +101,6 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - id: strict-dart-format
         run: dart format --output=none --set-exit-if-changed .
-      - name: Diagnose vocabulary quiz attempt formatter output
-        if: failure() && steps.strict-dart-format.outcome == 'failure' && github.event_name == 'pull_request' && github.event.pull_request.number == 43
-        working-directory: apps/flutter_app
-        run: |
-          target=test/features/quiz/vocabulary_quiz_progress_test.dart
-          before="$(mktemp)"
-          cp "$target" "$before"
-          cleanup() { cp "$before" "$target"; rm -f "$before"; }
-          trap cleanup EXIT
-          dart format "$target"
-          diff -u "$before" "$target" || true
       - run: flutter analyze
       - run: flutter test
       - name: Verify pure SRS golden cases and emit actual wire payloads
