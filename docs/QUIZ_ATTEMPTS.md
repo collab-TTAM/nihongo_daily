@@ -74,13 +74,28 @@ Run bash scripts/test_database.sh against a fresh empty disposable PostgreSQL 17
 database. The SQL bootstrap and role claims are TEST ONLY. These checks are not
 signed-JWT/PostgREST or hosted Supabase learner evidence.
 
-## Not yet integrated
+## Captured-session Dart RPC adapter — Draft PR #43
 
-The Flutter /quiz route still does not call either receipt RPC and must not show
-a saved state. There is no captured-session repository, durable client retry
-journal or Progress history adapter in this increment. The /progress route
-remains the honest no-history state. The new SQL history RPC is verified only by
-TEST ONLY PostgreSQL roles; it is not signed-JWT/PostgREST or hosted learner
-evidence. PR #37's caller-owned Auth/vault work is still a Draft component
-pending protected hosted acceptance; no credentials were read and no hosted
-workflow was dispatched.
+CapturedVocabularyQuizAttemptRepository now binds the existing submit and
+read-history RPCs to one caller-owned ready-session capture. The caller supplies
+only the verified owner ID, session generation, a current-generation predicate
+and an RPC callback already bound to that session; this feature never accepts a
+learner-entered URL/key or reads/logs tokens. Owner IDs are not sent in RPC
+parameters because both functions derive ownership from auth.uid().
+
+The adapter validates the immutable submit receipt, reads the bounded keyset
+history sequentially (100 rows per page, at most 100 pages), preserves the exact
+six-digit UTC cursor string returned by PostgreSQL, rejects malformed/duplicate
+pages and attaches each result to the captured owner in memory. Late responses
+after an owner/generation change are discarded. Server correct_option_id and
+is_correct are retained in the typed history projection; progress ignores rows
+whose content version, ordered choices or current correct option no longer
+match.
+
+This is a data-layer component only. The /quiz route does not call the submit
+adapter and must not show a saved state; /progress remains the honest no-history
+state until the captured-session provider and UI are integrated. There is no
+durable client retry journal, process-restart recovery, hosted signed-JWT/
+PostgREST learner evidence or physical multi-device acceptance. PR #37's
+caller-owned Auth/vault work remains Draft pending protected hosted acceptance;
+no credentials were read and no hosted workflow was dispatched.

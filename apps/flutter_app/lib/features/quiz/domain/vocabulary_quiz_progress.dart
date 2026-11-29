@@ -10,12 +10,18 @@ final class VocabularyQuizAttemptAnswer {
     required this.contentVersion,
     required List<String> choiceIds,
     required this.selectedOptionId,
+    this.serverCorrectOptionId,
+    this.serverIsCorrect,
   }) : choiceIds = List.unmodifiable(choiceIds);
 
   final String itemId;
   final int contentVersion;
   final List<String> choiceIds;
   final String selectedOptionId;
+
+  /// Present only in a server-validated history projection, never in a request.
+  final String? serverCorrectOptionId;
+  final bool? serverIsCorrect;
 }
 
 final class VocabularyQuizAttempt {
@@ -278,6 +284,8 @@ void _validateAttempt(VocabularyQuizAttempt attempt) {
   }
   final seenItems = <String>{};
   for (final answer in attempt.answers) {
+    final serverCorrectOptionId = answer.serverCorrectOptionId;
+    final serverIsCorrect = answer.serverIsCorrect;
     if (answer.itemId.trim().isEmpty ||
         answer.itemId != answer.itemId.trim() ||
         answer.itemId.length > 128 ||
@@ -291,7 +299,12 @@ void _validateAttempt(VocabularyQuizAttempt attempt) {
               choiceId.length > 128,
         ) ||
         answer.choiceIds.toSet().length != answer.choiceIds.length ||
-        !answer.choiceIds.contains(answer.selectedOptionId)) {
+        !answer.choiceIds.contains(answer.selectedOptionId) ||
+        ((serverCorrectOptionId == null) != (serverIsCorrect == null)) ||
+        (serverCorrectOptionId != null &&
+            (!answer.choiceIds.contains(serverCorrectOptionId) ||
+                serverIsCorrect !=
+                    (answer.selectedOptionId == serverCorrectOptionId)))) {
       throw const FormatException('Invalid vocabulary quiz answer');
     }
   }
@@ -367,6 +380,8 @@ bool _sameAttempt(VocabularyQuizAttempt left, VocabularyQuizAttempt right) {
     if (a.itemId != b.itemId ||
         a.contentVersion != b.contentVersion ||
         a.selectedOptionId != b.selectedOptionId ||
+        a.serverCorrectOptionId != b.serverCorrectOptionId ||
+        a.serverIsCorrect != b.serverIsCorrect ||
         a.choiceIds.length != b.choiceIds.length) {
       return false;
     }
@@ -438,11 +453,14 @@ VocabularyQuizProgress deriveVocabularyQuizProgress({
       final question = current[answer.itemId];
       if (question == null ||
           question.contentVersion != answer.contentVersion ||
-          !_sameChoiceIds(answer.choiceIds, question.options)) {
+          !_sameChoiceIds(answer.choiceIds, question.options) ||
+          (answer.serverCorrectOptionId != null &&
+              answer.serverCorrectOptionId != question.correctOptionId)) {
         continue;
       }
 
-      final correct = answer.selectedOptionId == question.correctOptionId;
+      final correct =
+          answer.serverIsCorrect ?? answer.selectedOptionId == question.correctOptionId;
       final previous = progressByItem[answer.itemId];
       final evidence =
           (previous?.recallEvidence ?? const QuizRecallEvidence.empty())
