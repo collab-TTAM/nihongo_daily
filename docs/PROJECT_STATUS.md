@@ -763,3 +763,9 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Next exact-head Actions run must execute strict format, analyze, full tests, Chromium IndexedDB, SRS/Kanji checks, Web release build, Windows filesystem journal test and Windows release build. Do not merge until all required jobs and steps on the same latest HEAD succeed.
 
 - Formatter output from run `46318197137` was applied in commit `339c14a1af43bbde667a9597f8804c7cc80395c7`. The next source commit adds the missing model imports to the native/browser journal tests and the screen test helper, then reruns the complete exact-head workflow.
+
+
+## Durable quiz journal analyzer checkpoint — 2026-11-29T22:42Z
+
+- Exact-head Actions [46318497106](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46318497106) on `e3aad31a364a1203bfee85de07877321400e43ba`: repository sanity, AI boundary and database jobs succeeded; Dart strict format passed (51 files, 0 changed). Flutter analyze failed on exactly two findings: unused `vocabulary_quiz.dart` import in the journal file and `prefer_function_declarations_over_variables` for the local repository factory in `vocabulary_quiz_screen_test.dart`. Full Flutter tests, Chromium IndexedDB, SRS/Kanji checks and Web build were skipped. Windows was still in Flutter setup when this correction was prepared; no Windows result is counted from this run.
+- Prepared fixes remove the unused import and declare the local factory as a function. No behavior/assertion changes. The next commit includes these fixes and this checkpoint; exact-head CI must rerun all five jobs.

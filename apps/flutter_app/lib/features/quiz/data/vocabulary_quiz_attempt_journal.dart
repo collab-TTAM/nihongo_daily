@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import '../domain/vocabulary_quiz.dart';
 import '../domain/vocabulary_quiz_progress.dart';
 
 enum VocabularyQuizJournalError { unavailable, corrupt, conflict, full }

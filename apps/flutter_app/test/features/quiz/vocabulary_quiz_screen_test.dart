@@ -116,7 +116,9 @@ Future<ProviderContainer> _mount(
   addTearDown(tester.view.resetDevicePixelRatio);
 
   final journal = _MemoryQuizAttemptJournal();
-  final attemptFactory = (CapturedReadyQuizSession session) =>
+  CapturedVocabularyQuizAttemptRepository attemptFactory(
+    CapturedReadyQuizSession session,
+  ) =>
       CapturedVocabularyQuizAttemptRepository(
         captureSession: () => session,
         journal: journal,
