@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nihongo_daily/features/quiz/data/vocabulary_quiz_attempt_journal.dart';
 import 'package:nihongo_daily/features/quiz/data/vocabulary_quiz_attempt_journal_web.dart';
 import 'package:nihongo_daily/features/quiz/domain/vocabulary_quiz.dart';
+import 'package:nihongo_daily/features/quiz/domain/vocabulary_quiz_progress.dart';
 
 const _ownerA = '11111111-1111-4111-8111-111111111111';
 const _ownerB = '22222222-2222-4222-8222-222222222222';

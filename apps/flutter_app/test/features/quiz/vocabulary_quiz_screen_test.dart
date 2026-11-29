@@ -8,6 +8,7 @@ import 'package:nihongo_daily/features/quiz/data/vocabulary_quiz_attempt_journal
 import 'package:nihongo_daily/features/quiz/data/vocabulary_quiz_attempt_repository.dart';
 import 'package:nihongo_daily/features/quiz/data/vocabulary_quiz_repository.dart';
 import 'package:nihongo_daily/features/quiz/domain/vocabulary_quiz.dart';
+import 'package:nihongo_daily/features/quiz/domain/vocabulary_quiz_progress.dart';
 import 'package:nihongo_daily/features/quiz/presentation/vocabulary_quiz_screen.dart';
 import 'package:nihongo_daily/features/settings/application/preview_preferences.dart';
 
