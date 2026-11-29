@@ -1,16 +1,38 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
 import 'vocabulary_quiz_attempt_journal.dart';
 
-/// Native file transaction store used by Windows/macOS/iOS/Linux. The lock is
-/// process-shared; writes use a flushed same-directory temp plus recoverable
-/// backup rename, so an interrupted replacement keeps either old or new state.
+/// Native file transaction store used by Windows/macOS/iOS/Linux. A per-path
+/// in-process mutex plus an OS file lock serializes read/modify/write. Writes
+/// use a flushed same-directory temp plus recoverable backup rename.
 final class FileQuizJournalTransactions implements QuizJournalTransactions {
   FileQuizJournalTransactions({Directory? root}) : _root = root;
 
   final Directory? _root;
   final Random _random = Random.secure();
+
+  static final Map<String, Future<void>> _processTails = {};
+
+  Future<T> _withProcessLock<T>(
+    String key,
+    Future<T> Function() action,
+  ) async {
+    final previous = _processTails[key] ?? Future<void>.value();
+    final release = Completer<void>();
+    final tail = previous.then((_) => release.future);
+    _processTails[key] = tail;
+    await previous;
+    try {
+      return await action();
+    } finally {
+      release.complete();
+      if (identical(_processTails[key], tail)) {
+        _processTails.remove(key);
+      }
+    }
+  }
 
   Future<Directory> _directory() async {
     final root = _root ?? _defaultRoot();
@@ -46,60 +68,75 @@ final class FileQuizJournalTransactions implements QuizJournalTransactions {
   String _join(List<String> parts) => parts.join(Platform.pathSeparator);
 
   @override
-  Future<T> transact<T>(bool write, QuizJournalTransaction<T> operation) async {
-    RandomAccessFile? lock;
+  Future<T> transact<T>(
+    bool write,
+    QuizJournalTransaction<T> operation,
+  ) async {
     try {
       final directory = await _directory();
-      final state = File(_join([directory.path, 'journal.json']));
-      final backup = File(_join([directory.path, 'journal.backup']));
-      final lockFile = File(_join([directory.path, 'journal.lock']));
-      lock = await lockFile.open(mode: FileMode.append);
-      await lock.lock(FileLock.exclusive);
-      await _recover(state, backup);
-      String? current;
-      if (await state.exists()) {
-        if (await state.length() >
-            TransactionalVocabularyQuizAttemptJournal.maxEncodedBytes) {
-          throw const VocabularyQuizJournalFailure(
-            VocabularyQuizJournalError.corrupt,
-          );
-        }
-        current = await state.readAsString();
-      }
-      String? replacement;
-      var replaced = false;
-      final value = operation(current, (next) {
-        if (!write || replaced) {
+      final path = directory.absolute.path;
+      final key = Platform.isWindows ? path.toLowerCase() : path;
+      return await _withProcessLock(key, () async {
+        RandomAccessFile? lock;
+        try {
+          final state = File(_join([directory.path, 'journal.json']));
+          final backup = File(_join([directory.path, 'journal.backup']));
+          final lockFile = File(_join([directory.path, 'journal.lock']));
+          lock = await lockFile.open(mode: FileMode.append);
+          await lock.lock(FileLock.exclusive);
+          await _recover(state, backup);
+          String? current;
+          if (await state.exists()) {
+            if (await state.length() >
+                TransactionalVocabularyQuizAttemptJournal.maxEncodedBytes) {
+              throw const VocabularyQuizJournalFailure(
+                VocabularyQuizJournalError.corrupt,
+              );
+            }
+            current = await state.readAsString();
+          }
+          String? replacement;
+          var replaced = false;
+          final value = operation(current, (next) {
+            if (!write || replaced) {
+              throw const VocabularyQuizJournalFailure(
+                VocabularyQuizJournalError.unavailable,
+              );
+            }
+            replacement = next;
+            replaced = true;
+          });
+          if (replaced) {
+            await _writeAtomic(state, backup, replacement!);
+          }
+          return value;
+        } on VocabularyQuizJournalFailure {
+          rethrow;
+        } on Object {
           throw const VocabularyQuizJournalFailure(
             VocabularyQuizJournalError.unavailable,
           );
+        } finally {
+          if (lock != null) {
+            try {
+              await lock.unlock();
+            } on Object {
+              // The OS releases the handle lock when the descriptor closes.
+            }
+            try {
+              await lock.close();
+            } on Object {
+              // Do not replace the original safe failure.
+            }
+          }
         }
-        replacement = next;
-        replaced = true;
       });
-      if (replaced) {
-        await _writeAtomic(state, backup, replacement!);
-      }
-      return value;
     } on VocabularyQuizJournalFailure {
       rethrow;
     } on Object {
       throw const VocabularyQuizJournalFailure(
         VocabularyQuizJournalError.unavailable,
       );
-    } finally {
-      if (lock != null) {
-        try {
-          await lock.unlock();
-        } on Object {
-          // The OS releases the handle lock when the descriptor closes.
-        }
-        try {
-          await lock.close();
-        } on Object {
-          // Do not replace the original safe failure.
-        }
-      }
     }
   }
 

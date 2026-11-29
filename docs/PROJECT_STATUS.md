@@ -769,3 +769,10 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 
 - Exact-head Actions [46318497106](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46318497106) on `e3aad31a364a1203bfee85de07877321400e43ba`: repository sanity, AI boundary and database jobs succeeded; Dart strict format passed (51 files, 0 changed). Flutter analyze failed on exactly two findings: unused `vocabulary_quiz.dart` import in the journal file and `prefer_function_declarations_over_variables` for the local repository factory in `vocabulary_quiz_screen_test.dart`. Full Flutter tests, Chromium IndexedDB, SRS/Kanji checks and Web build were skipped. Windows was still in Flutter setup when this correction was prepared; no Windows result is counted from this run.
 - Prepared fixes remove the unused import and declare the local factory as a function. No behavior/assertion changes. The next commit includes these fixes and this checkpoint; exact-head CI must rerun all five jobs.
+
+
+## Native journal same-process concurrency correction — 2026-11-29T22:46Z
+
+- Exact-head run `46318497106` on `e3aad31a364a1203bfee85de07877321400e43ba` exposed that the OS file lock alone did not serialize two journal instances in the same process: the Windows test expected two pending attempts and read one.
+- `FileQuizJournalTransactions` now takes a static per-path asynchronous mutex before the OS file lock. This serializes same-isolate instances and retains the OS lock for other processes. The existing concurrent-update test remains the acceptance check; no test was removed or weakened.
+- Analyzer findings from the same run were corrected in `f8197cf15a50015a485ff23a908441afe56ffb8d`. The mutex and corresponding documentation are prepared for the next commit. No exact-head CI result exists yet for that mutex change.

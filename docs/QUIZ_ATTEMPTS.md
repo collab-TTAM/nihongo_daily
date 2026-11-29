@@ -131,8 +131,8 @@ RPC. The journal partitions records by the caller's captured owner ID outside th
 request payload; the RPC still derives identity only from `auth.uid()`. Access and
 refresh tokens, project URL/key, client score and client correctness are never stored.
 
-Native storage uses a process-shared file lock and a flushed same-directory temporary
-file with backup/restore rename. Web storage uses an IndexedDB read/modify/write
+Native storage uses a per-path in-process async mutex plus an OS file lock, a
+flushed same-directory temporary file and backup/restore rename. Web storage uses an IndexedDB read/modify/write
 transaction, serializing concurrent tabs. Both stores bound pending attempts to 100
 per owner / 500 total and reject changed payloads under an existing owner/event ID.
 No pending record is evicted automatically.
