@@ -19,7 +19,7 @@ route remains an honest no-history state and does not yet consume this projectio
 
 ## Local snapshot format
 
-The immutable attempt has a strict, versioned JSON codec named `nd-quiz-attempt-1`. It records the event UUID, selected level, canonical UTC completion instant and each answer's item ID, content version, ordered four choice IDs and selected option. Unknown/missing fields, noncanonical timestamps, unsupported versions, duplicate items/choices, invalid selections and more than ten answers are rejected. The owner ID is intentionally not serialized; a future store must bind the snapshot to the captured ready account outside this payload.
+The immutable attempt has a strict, versioned JSON codec named `nd-quiz-attempt-1`. It records the event UUID, selected level, canonical UTC completion instant and each answer's item ID, content version, ordered four choice IDs and selected option. Unknown/missing fields, noncanonical timestamps, unsupported versions, duplicate items/choices, invalid selections and more than ten answers are rejected. The owner ID is intentionally not serialized; the captured ready-session repository binds it to the verified account outside this payload.
 
 The codec is only a deterministic serialization boundary. It does not write a file, database, browser store or server receipt, and does not enable a save-success state.
 
