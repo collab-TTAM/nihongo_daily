@@ -118,11 +118,10 @@ Future<ProviderContainer> _mount(
   final journal = _MemoryQuizAttemptJournal();
   CapturedVocabularyQuizAttemptRepository attemptFactory(
     CapturedReadyQuizSession session,
-  ) =>
-      CapturedVocabularyQuizAttemptRepository(
-        captureSession: () => session,
-        journal: journal,
-      );
+  ) => CapturedVocabularyQuizAttemptRepository(
+    captureSession: () => session,
+    journal: journal,
+  );
   final container = ProviderContainer(
     overrides: [
       vocabularyQuizRepositoryProvider.overrideWithValue(repository),

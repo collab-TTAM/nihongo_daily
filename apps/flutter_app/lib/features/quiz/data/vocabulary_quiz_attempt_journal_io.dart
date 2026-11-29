@@ -15,10 +15,7 @@ final class FileQuizJournalTransactions implements QuizJournalTransactions {
 
   static final Map<String, Future<void>> _processTails = {};
 
-  Future<T> _withProcessLock<T>(
-    String key,
-    Future<T> Function() action,
-  ) async {
+  Future<T> _withProcessLock<T>(String key, Future<T> Function() action) async {
     final previous = _processTails[key] ?? Future<void>.value();
     final release = Completer<void>();
     final tail = previous.then((_) => release.future);
@@ -68,10 +65,7 @@ final class FileQuizJournalTransactions implements QuizJournalTransactions {
   String _join(List<String> parts) => parts.join(Platform.pathSeparator);
 
   @override
-  Future<T> transact<T>(
-    bool write,
-    QuizJournalTransaction<T> operation,
-  ) async {
+  Future<T> transact<T>(bool write, QuizJournalTransaction<T> operation) async {
     try {
       final directory = await _directory();
       final path = directory.absolute.path;
@@ -149,6 +143,61 @@ final class FileQuizJournalTransactions implements QuizJournalTransactions {
   }
 
   Future<void> _writeAtomic(File state, File backup, String contents) async {
+    var stage = 'write-temporary';
+    try {
+      final suffix =
+          '${DateTime.now().microsecondsSinceEpoch}-${_random.nextInt(1 << 32)}';
+      final temporary = File('${state.path}.$suffix.tmp');
+      await temporary.writeAsString(contents, flush: true);
+      stage = 'remove-old-backup';
+      if (await backup.exists()) await backup.delete();
+      stage = 'backup-current-state';
+      if (await state.exists()) await state.rename(backup.path);
+      stage = 'promote-temporary';
+      try {
+        await temporary.rename(state.path);
+      } on Object {
+        if (!await state.exists() && await backup.exists()) {
+          await backup.rename(state.path);
+        }
+        rethrow;
+      } finally {
+        if (await temporary.exists()) {
+          try {
+            await temporary.delete();
+          } on Object {
+            // Orphan temp files are ignored by the versioned reader.
+          }
+        }
+      }
+      stage = 'remove-committed-backup';
+      if (await backup.exists()) {
+        try {
+          await backup.delete();
+        } on Object {
+          // The new state is committed; recovery removes this old backup later.
+        }
+      }
+    } on Object catch (error) {
+      _debugFailure(stage, error);
+      rethrow;
+    }
+  }
+
+  void _debugFailure(String stage, Object error) {
+    assert(() {
+      final osErrorCode = error is FileSystemException
+          ? error.osError?.errorCode
+          : null;
+      // ignore: avoid_print
+      print(
+        'Quiz journal native storage failure at $stage '
+        '(${error.runtimeType}; osErrorCode=$osErrorCode).',
+      );
+      return true;
+    }());
+  }
+
     final suffix =
         '${DateTime.now().microsecondsSinceEpoch}-${_random.nextInt(1 << 32)}';
     final temporary = File('${state.path}.$suffix.tmp');

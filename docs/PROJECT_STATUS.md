@@ -776,3 +776,13 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Exact-head run `46318497106` on `e3aad31a364a1203bfee85de07877321400e43ba` exposed that the OS file lock alone did not serialize two journal instances in the same process: the Windows test expected two pending attempts and read one.
 - `FileQuizJournalTransactions` now takes a static per-path asynchronous mutex before the OS file lock. This serializes same-isolate instances and retains the OS lock for other processes. The existing concurrent-update test remains the acceptance check; no test was removed or weakened.
 - Analyzer findings from the same run were corrected in `f8197cf15a50015a485ff23a908441afe56ffb8d`. The mutex and corresponding documentation are prepared for the next commit. No exact-head CI result exists yet for that mutex change.
+
+
+## Durable quiz journal — Windows write-path failure diagnosis — 2026-11-29T23:20Z
+
+- Exact-head Actions [46318824502](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46318824502), attempt 1, matches `d1e5cccb7da1e81ea96d1fa87d65fabf7e07dd17` and completed with two failed jobs. `repo-sanity` (13/13), `database` (8/8) and `ai-boundary` (12/12) succeeded.
+- Flutter failed the strict Dart 3.35.4 formatter on exactly `lib/features/quiz/data/vocabulary_quiz_attempt_journal_io.dart` and `test/features/quiz/vocabulary_quiz_screen_test.dart`; Flutter analyze, full tests, Chromium IndexedDB, SRS/Kanji wire checks and Web release build were skipped.
+- Windows ran the native journal test file: 2 expected-failure cases passed; 5 write-path cases failed with the safe wrapper `VocabularyQuizJournalFailure(unavailable)` at the transaction catch. The Windows release build was skipped. The current wrapper intentionally hides the underlying OS exception, so the exact filesystem cause is not yet known.
+- Applied only the pinned formatter output to those two Dart files. Added debug-assert-only native write-stage diagnostics that report stage, exception type and numeric OS error code; they never print filesystem paths, journal payloads, Auth data or tokens and are absent from release builds. Existing safe user-facing error remains unchanged; all seven Windows journal assertions are retained.
+- No Flutter/Windows SDK is available in the cloud authoring runtime; no local Dart/Flutter format/analyze/test/build result is claimed. Next: inspect the fresh exact-head CI's Windows diagnostic, fix the observed filesystem operation, then require all five jobs and all required steps to succeed before advancing the Quiz UI or merge.
+- No Auth/provider strategy, SQL/RLS, N4/Pro content, default Auth/save-success behavior, hosted secrets/dispatch, production, merge or release changed.
