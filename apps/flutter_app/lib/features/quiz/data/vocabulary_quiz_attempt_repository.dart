@@ -1,15 +1,13 @@
 import '../domain/vocabulary_quiz.dart';
 import '../domain/vocabulary_quiz_progress.dart';
 
-typedef CapturedQuizRpc = Future<Object?> Function(
-  String functionName,
-  Map<String, Object?> parameters,
-);
+typedef CapturedQuizRpc =
+    Future<Object?> Function(
+      String functionName,
+      Map<String, Object?> parameters,
+    );
 
-typedef QuizSessionCurrentCheck = bool Function(
-  String ownerId,
-  int generation,
-);
+typedef QuizSessionCurrentCheck = bool Function(String ownerId, int generation);
 
 /// A short-lived capability supplied by the ready-session owner.
 ///
@@ -175,11 +173,9 @@ final class CapturedVocabularyQuizAttemptRepository
   ) async {
     final request = attempt.toJson();
     final session = _capture();
-    final raw = await _invoke(
-      session,
-      'submit_vocabulary_quiz_attempt',
-      {'p_request': request},
-    );
+    final raw = await _invoke(session, 'submit_vocabulary_quiz_attempt', {
+      'p_request': request,
+    });
     final response = _readObject(raw);
     _throwRpcFailure(response);
     final receipt = _parseReceipt(response, attempt);
@@ -205,16 +201,13 @@ final class CapturedVocabularyQuizAttemptRepository
     _HistoryCursor? cursor;
 
     for (var pageIndex = 0; pageIndex < _maxPages; pageIndex++) {
-      final raw = await _invoke(
-        session,
-        'get_vocabulary_quiz_attempt_history',
-        {
-          'p_level': level,
-          'p_before_completed_at': cursor?.completedAtWire,
-          'p_before_event_id': cursor?.eventId,
-          'p_limit': _pageSize,
-        },
-      );
+      final raw =
+          await _invoke(session, 'get_vocabulary_quiz_attempt_history', {
+            'p_level': level,
+            'p_before_completed_at': cursor?.completedAtWire,
+            'p_before_event_id': cursor?.eventId,
+            'p_limit': _pageSize,
+          });
       final response = _readObject(raw);
       _throwRpcFailure(response);
       final page = _parseHistoryPage(
@@ -458,7 +451,9 @@ final class CapturedVocabularyQuizAttemptRepository
       final choiceIds = rawChoices.cast<String>();
       if (choiceIds.any(
             (choice) =>
-                choice.isEmpty || choice != choice.trim() || choice.length > 128,
+                choice.isEmpty ||
+                choice != choice.trim() ||
+                choice.length > 128,
           ) ||
           choiceIds.toSet().length != 4 ||
           !choiceIds.contains(selectedOptionId) ||
@@ -491,10 +486,7 @@ final class CapturedVocabularyQuizAttemptRepository
     );
     attempt.toJson();
 
-    return OwnedVocabularyQuizAttempt(
-      ownerId: ownerId,
-      attempt: attempt,
-    );
+    return OwnedVocabularyQuizAttempt(ownerId: ownerId, attempt: attempt);
   }
 
   _HistoryCursor _parseCursor(Object? value) {
@@ -663,3 +655,4 @@ int _compareHistoryOrder(
   final time = left.completedAt.compareTo(right.completedAt);
   return time == 0 ? left.eventId.compareTo(right.eventId) : time;
 }
+Formatted 1 file (1 changed) in 0.39 seconds.

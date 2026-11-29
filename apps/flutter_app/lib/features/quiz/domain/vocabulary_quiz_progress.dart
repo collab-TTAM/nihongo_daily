@@ -460,7 +460,8 @@ VocabularyQuizProgress deriveVocabularyQuizProgress({
       }
 
       final correct =
-          answer.serverIsCorrect ?? answer.selectedOptionId == question.correctOptionId;
+          answer.serverIsCorrect ??
+          answer.selectedOptionId == question.correctOptionId;
       final previous = progressByItem[answer.itemId];
       final evidence =
           (previous?.recallEvidence ?? const QuizRecallEvidence.empty())
@@ -500,3 +501,4 @@ VocabularyQuizProgress deriveVocabularyQuizProgress({
     needsReview: needsReview,
   );
 }
+Formatted 1 file (1 changed) in 0.36 seconds.

@@ -68,9 +68,9 @@ Map<String, Object?> _historyItem(
 }) {
   final selected = correct
       ? question.correctOptionId
-      : question.options.firstWhere(
-          (option) => option.id != question.correctOptionId,
-        ).id;
+      : question.options
+            .firstWhere((option) => option.id != question.correctOptionId)
+            .id;
   return {
     'event_id': _eventId(event),
     'level': 'N5',
@@ -212,155 +212,165 @@ void main() {
     );
   });
 
-  test('late submit response is discarded after the captured generation changes',
-      () async {
-    final response = Completer<Object?>();
-    final started = Completer<void>();
-    var current = true;
-    final repository = CapturedVocabularyQuizAttemptRepository(
-      captureSession: () => _session(
-        current: (_, __) => current,
-        rpc: (_, __) {
-          if (!started.isCompleted) started.complete();
-          return response.future;
-        },
-      ),
-    );
+  test(
+    'late submit response is discarded after the captured generation changes',
+    () async {
+      final response = Completer<Object?>();
+      final started = Completer<void>();
+      var current = true;
+      final repository = CapturedVocabularyQuizAttemptRepository(
+        captureSession: () => _session(
+          current: (_, __) => current,
+          rpc: (_, __) {
+            if (!started.isCompleted) started.complete();
+            return response.future;
+          },
+        ),
+      );
 
-    final pending = repository.submit(_attempt());
-    await started.future;
-    current = false;
-    response.complete(_receipt(_attempt()));
+      final pending = repository.submit(_attempt());
+      await started.future;
+      current = false;
+      response.complete(_receipt(_attempt()));
 
-    await expectLater(
-      pending,
-      throwsA(isA<VocabularyQuizSessionChanged>()),
-    );
-  });
+      await expectLater(pending, throwsA(isA<VocabularyQuizSessionChanged>()));
+    },
+  );
 
-  test('history follows exact microsecond keyset cursor and owner scope', () async {
-    final round = _round();
-    final question = round.questions.first;
-    final first = _historyItem(
-      question,
-      event: 1,
-      completedAt: '2026-11-29T05:00:00.000000Z',
-      correct: false,
-    );
-    final second = _historyItem(
-      question,
-      event: 2,
-      completedAt: '2026-11-29T04:00:00.000000Z',
-      correct: true,
-    );
-    final calls = <Map<String, Object?>>[];
-    final repository = CapturedVocabularyQuizAttemptRepository(
-      captureSession: () => _session(
-        rpc: (name, parameters) async {
-          expect(name, 'get_vocabulary_quiz_attempt_history');
-          calls.add(Map.of(parameters));
-          return calls.length == 1
-              ? _historyPage([first], hasMore: true)
-              : _historyPage([second], hasMore: false);
-        },
-      ),
-    );
+  test(
+    'history follows exact microsecond keyset cursor and owner scope',
+    () async {
+      final round = _round();
+      final question = round.questions.first;
+      final first = _historyItem(
+        question,
+        event: 1,
+        completedAt: '2026-11-29T05:00:00.000000Z',
+        correct: false,
+      );
+      final second = _historyItem(
+        question,
+        event: 2,
+        completedAt: '2026-11-29T04:00:00.000000Z',
+        correct: true,
+      );
+      final calls = <Map<String, Object?>>[];
+      final repository = CapturedVocabularyQuizAttemptRepository(
+        captureSession: () => _session(
+          rpc: (name, parameters) async {
+            expect(name, 'get_vocabulary_quiz_attempt_history');
+            calls.add(Map.of(parameters));
+            return calls.length == 1
+                ? _historyPage([first], hasMore: true)
+                : _historyPage([second], hasMore: false);
+          },
+        ),
+      );
 
-    final snapshot = await repository.loadAllHistory('N5');
+      final snapshot = await repository.loadAllHistory('N5');
 
-    expect(calls, hasLength(2));
-    expect(calls.first['p_before_completed_at'], isNull);
-    expect(calls.first['p_before_event_id'], isNull);
-    expect(
-      calls[1]['p_before_completed_at'],
-      '2026-11-29T05:00:00.000000Z',
-    );
-    expect(calls[1]['p_before_event_id'], _eventId(1));
-    expect(snapshot.ownerId, _owner);
-    expect(snapshot.generation, 7);
-    expect(snapshot.records, hasLength(2));
-    expect(snapshot.records.every((record) => record.ownerId == _owner), isTrue);
+      expect(calls, hasLength(2));
+      expect(calls.first['p_before_completed_at'], isNull);
+      expect(calls.first['p_before_event_id'], isNull);
+      expect(calls[1]['p_before_completed_at'], '2026-11-29T05:00:00.000000Z');
+      expect(calls[1]['p_before_event_id'], _eventId(1));
+      expect(snapshot.ownerId, _owner);
+      expect(snapshot.generation, 7);
+      expect(snapshot.records, hasLength(2));
+      expect(
+        snapshot.records.every((record) => record.ownerId == _owner),
+        isTrue,
+      );
 
-    final progress = deriveVocabularyQuizProgress(
-      ownerId: _owner,
-      level: 'N5',
-      currentQuestions: round.questions,
-      history: snapshot.records,
-    );
-    expect(progress.answerCount, 2);
-    expect(progress.correctCount, 1);
-    expect(progress.needsReview.single.itemId, question.sourceId);
-  });
+      final progress = deriveVocabularyQuizProgress(
+        ownerId: _owner,
+        level: 'N5',
+        currentQuestions: round.questions,
+        history: snapshot.records,
+      );
+      expect(progress.answerCount, 2);
+      expect(progress.correctCount, 1);
+      expect(progress.needsReview.single.itemId, question.sourceId);
+    },
+  );
 
-  test('history rejects server totals that disagree with answer results', () async {
-    final question = _round().questions.first;
-    final item = _historyItem(
-      question,
-      event: 1,
-      completedAt: '2026-11-29T05:00:00.000000Z',
-      correct: false,
-    )..['correct_count'] = 1;
-    final repository = CapturedVocabularyQuizAttemptRepository(
-      captureSession: () => _session(
-        rpc: (_, __) async => _historyPage([item], hasMore: false),
-      ),
-    );
+  test(
+    'history rejects server totals that disagree with answer results',
+    () async {
+      final question = _round().questions.first;
+      final item = _historyItem(
+        question,
+        event: 1,
+        completedAt: '2026-11-29T05:00:00.000000Z',
+        correct: false,
+      )..['correct_count'] = 1;
+      final repository = CapturedVocabularyQuizAttemptRepository(
+        captureSession: () => _session(
+          rpc: (_, __) async => _historyPage([item], hasMore: false),
+        ),
+      );
 
-    await expectLater(
-      repository.loadAllHistory('N5'),
-      throwsA(isA<FormatException>()),
-    );
-  });
+      await expectLater(
+        repository.loadAllHistory('N5'),
+        throwsA(isA<FormatException>()),
+      );
+    },
+  );
 
-  test('history rejects a cursor that does not identify the last row', () async {
-    final item = _historyItem(
-      _round().questions.first,
-      event: 1,
-      completedAt: '2026-11-29T05:00:00.000000Z',
-      correct: true,
-    );
-    final page = _historyPage([item], hasMore: true);
-    page['next_cursor'] = {
-      'completed_at': '2026-11-29T04:00:00.000000Z',
-      'event_id': _eventId(2),
-    };
-    final repository = CapturedVocabularyQuizAttemptRepository(
-      captureSession: () => _session(rpc: (_, __) async => page),
-    );
+  test(
+    'history rejects a cursor that does not identify the last row',
+    () async {
+      final item = _historyItem(
+        _round().questions.first,
+        event: 1,
+        completedAt: '2026-11-29T05:00:00.000000Z',
+        correct: true,
+      );
+      final page = _historyPage([item], hasMore: true);
+      page['next_cursor'] = {
+        'completed_at': '2026-11-29T04:00:00.000000Z',
+        'event_id': _eventId(2),
+      };
+      final repository = CapturedVocabularyQuizAttemptRepository(
+        captureSession: () => _session(rpc: (_, __) async => page),
+      );
 
-    await expectLater(
-      repository.loadAllHistory('N5'),
-      throwsA(isA<FormatException>()),
-    );
-  });
+      await expectLater(
+        repository.loadAllHistory('N5'),
+        throwsA(isA<FormatException>()),
+      );
+    },
+  );
 
-  test('account switch during history read prevents a second page request',
-      () async {
-    final item = _historyItem(
-      _round().questions.first,
-      event: 1,
-      completedAt: '2026-11-29T05:00:00.000000Z',
-      correct: true,
-    );
-    var current = true;
-    var calls = 0;
-    final repository = CapturedVocabularyQuizAttemptRepository(
-      captureSession: () => _session(
-        current: (_, __) => current,
-        rpc: (_, __) async {
-          calls++;
-          current = false;
-          return _historyPage([item], hasMore: true);
-        },
-      ),
-    );
+  test(
+    'account switch during history read prevents a second page request',
+    () async {
+      final item = _historyItem(
+        _round().questions.first,
+        event: 1,
+        completedAt: '2026-11-29T05:00:00.000000Z',
+        correct: true,
+      );
+      var current = true;
+      var calls = 0;
+      final repository = CapturedVocabularyQuizAttemptRepository(
+        captureSession: () => _session(
+          current: (_, __) => current,
+          rpc: (_, __) async {
+            calls++;
+            current = false;
+            return _historyPage([item], hasMore: true);
+          },
+        ),
+      );
 
-    await expectLater(
-      repository.loadAllHistory('N5'),
-      throwsA(isA<VocabularyQuizSessionChanged>()),
-    );
-    expect(calls, 1);
-  });
+      await expectLater(
+        repository.loadAllHistory('N5'),
+        throwsA(isA<VocabularyQuizSessionChanged>()),
+      );
+      expect(calls, 1);
+    },
+  );
 
   test('missing ready session fails closed without calling RPC', () async {
     final repository = CapturedVocabularyQuizAttemptRepository(
@@ -373,3 +383,4 @@ void main() {
     );
   });
 }
+Formatted 1 file (1 changed) in 0.34 seconds.
