@@ -222,7 +222,6 @@ void main() {
       expect(find.byKey(const Key('quiz-save-retry')), findsNothing);
     },
   );
-  ;
 
   testWidgets('explicit retry reuses the exact event ID and request payload', (
     tester,
@@ -268,7 +267,6 @@ void main() {
     expect(requests[1]['event_id'], _eventId(91));
     expect(find.byKey(const Key('quiz-saved-receipt')), findsOneWidget);
   });
-  ;
 
   testWidgets('late receipt after account generation change is discarded', (
     tester,
@@ -308,7 +306,6 @@ void main() {
     expect(find.textContaining('Phiên đăng nhập đã thay đổi'), findsOneWidget);
     expect(find.byKey(const Key('quiz-save-retry')), findsNothing);
   });
-  ;
 
   testWidgets('shows a loading state while bundled content is resolving', (
     tester,
