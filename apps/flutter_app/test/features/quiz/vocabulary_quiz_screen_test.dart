@@ -199,10 +199,10 @@ void main() {
         clock: () => DateTime.utc(2026, 11, 29, 16),
       );
       await tester.pumpAndSettle();
-  
+
       await _completeRound(tester);
       await tester.pumpAndSettle();
-  
+
       expect(requests, hasLength(1));
       final request = requests.single;
       expect(request.keys.toSet(), {
@@ -221,93 +221,94 @@ void main() {
       expect(find.byKey(const Key('quiz-saved-receipt')), findsOneWidget);
       expect(find.byKey(const Key('quiz-save-retry')), findsNothing);
     },
-  );;
+  );
+  ;
 
-  testWidgets(
-    'explicit retry reuses the exact event ID and request payload',
-    (tester) async {
-      final requests = <Map<String, Object?>>[];
-      final readySession = CapturedReadyQuizSession(
-        ownerId: _ownerId,
-        generation: 5,
-        isCurrent: () => true,
-        rpc: (functionName, parameters) async {
-          final request = Map<String, Object?>.from(
-            parameters['p_request']! as Map,
-          );
-          requests.add(request);
-          if (requests.length == 1) {
-            throw StateError('private-token-detail');
-          }
-          return _receiptFor(request);
-        },
-      );
-      await _mount(
-        tester,
-        _MemoryQuizRepository((_) async => _entries),
-        readySession: readySession,
-        eventIdGenerator: () => _eventId(91),
-        clock: () => DateTime.utc(2026, 11, 29, 16, 1),
-      );
-      await tester.pumpAndSettle();
-  
-      await _completeRound(tester);
-      await tester.pumpAndSettle();
-  
-      expect(requests, hasLength(1));
-      expect(find.textContaining('Không thể kết nối'), findsOneWidget);
-      expect(find.textContaining('private-token-detail'), findsNothing);
-      expect(find.byKey(const Key('quiz-save-retry')), findsOneWidget);
-  
-      await tester.tap(find.byKey(const Key('quiz-save-retry')));
-      await tester.pumpAndSettle();
-  
-      expect(requests, hasLength(2));
-      expect(requests[1], equals(requests[0]));
-      expect(requests[1]['event_id'], _eventId(91));
-      expect(find.byKey(const Key('quiz-saved-receipt')), findsOneWidget);
-    },
-  );;
+  testWidgets('explicit retry reuses the exact event ID and request payload', (
+    tester,
+  ) async {
+    final requests = <Map<String, Object?>>[];
+    final readySession = CapturedReadyQuizSession(
+      ownerId: _ownerId,
+      generation: 5,
+      isCurrent: () => true,
+      rpc: (functionName, parameters) async {
+        final request = Map<String, Object?>.from(
+          parameters['p_request']! as Map,
+        );
+        requests.add(request);
+        if (requests.length == 1) {
+          throw StateError('private-token-detail');
+        }
+        return _receiptFor(request);
+      },
+    );
+    await _mount(
+      tester,
+      _MemoryQuizRepository((_) async => _entries),
+      readySession: readySession,
+      eventIdGenerator: () => _eventId(91),
+      clock: () => DateTime.utc(2026, 11, 29, 16, 1),
+    );
+    await tester.pumpAndSettle();
 
-  testWidgets(
-    'late receipt after account generation change is discarded',
-    (tester) async {
-      final response = Completer<Object?>();
-      var current = true;
-      Map<String, Object?>? capturedRequest;
-      final readySession = CapturedReadyQuizSession(
-        ownerId: _ownerId,
-        generation: 6,
-        isCurrent: () => current,
-        rpc: (functionName, parameters) {
-          capturedRequest = Map<String, Object?>.from(
-            parameters['p_request']! as Map,
-          );
-          return response.future;
-        },
-      );
-      await _mount(
-        tester,
-        _MemoryQuizRepository((_) async => _entries),
-        readySession: readySession,
-        eventIdGenerator: () => _eventId(92),
-        clock: () => DateTime.utc(2026, 11, 29, 16, 2),
-      );
-      await tester.pumpAndSettle();
-  
-      await _completeRound(tester);
-      await tester.pump();
-  
-      expect(find.byKey(const Key('quiz-save-progress')), findsOneWidget);
-      current = false;
-      response.complete(_receiptFor(capturedRequest!));
-      await tester.pumpAndSettle();
-  
-      expect(find.byKey(const Key('quiz-saved-receipt')), findsNothing);
-      expect(find.textContaining('Phiên đăng nhập đã thay đổi'), findsOneWidget);
-      expect(find.byKey(const Key('quiz-save-retry')), findsNothing);
-    },
-  );;
+    await _completeRound(tester);
+    await tester.pumpAndSettle();
+
+    expect(requests, hasLength(1));
+    expect(find.textContaining('Không thể kết nối'), findsOneWidget);
+    expect(find.textContaining('private-token-detail'), findsNothing);
+    expect(find.byKey(const Key('quiz-save-retry')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('quiz-save-retry')));
+    await tester.pumpAndSettle();
+
+    expect(requests, hasLength(2));
+    expect(requests[1], equals(requests[0]));
+    expect(requests[1]['event_id'], _eventId(91));
+    expect(find.byKey(const Key('quiz-saved-receipt')), findsOneWidget);
+  });
+  ;
+
+  testWidgets('late receipt after account generation change is discarded', (
+    tester,
+  ) async {
+    final response = Completer<Object?>();
+    var current = true;
+    Map<String, Object?>? capturedRequest;
+    final readySession = CapturedReadyQuizSession(
+      ownerId: _ownerId,
+      generation: 6,
+      isCurrent: () => current,
+      rpc: (functionName, parameters) {
+        capturedRequest = Map<String, Object?>.from(
+          parameters['p_request']! as Map,
+        );
+        return response.future;
+      },
+    );
+    await _mount(
+      tester,
+      _MemoryQuizRepository((_) async => _entries),
+      readySession: readySession,
+      eventIdGenerator: () => _eventId(92),
+      clock: () => DateTime.utc(2026, 11, 29, 16, 2),
+    );
+    await tester.pumpAndSettle();
+
+    await _completeRound(tester);
+    await tester.pump();
+
+    expect(find.byKey(const Key('quiz-save-progress')), findsOneWidget);
+    current = false;
+    response.complete(_receiptFor(capturedRequest!));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('quiz-saved-receipt')), findsNothing);
+    expect(find.textContaining('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+    expect(find.byKey(const Key('quiz-save-retry')), findsNothing);
+  });
+  ;
 
   testWidgets('shows a loading state while bundled content is resolving', (
     tester,

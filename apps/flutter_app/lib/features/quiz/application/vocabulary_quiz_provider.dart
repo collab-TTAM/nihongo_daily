@@ -18,9 +18,10 @@ final capturedReadyQuizSessionProvider = Provider<CapturedReadyQuizSession?>(
 
 final vocabularyQuizAttemptRepositoryFactoryProvider =
     Provider<VocabularyQuizAttemptRepositoryFactory>(
-      (ref) => (session) => CapturedVocabularyQuizAttemptRepository(
-        captureSession: () => session,
-      ),
+      (ref) =>
+          (session) => CapturedVocabularyQuizAttemptRepository(
+            captureSession: () => session,
+          ),
     );
 
 final vocabularyQuizAttemptIdGeneratorProvider = Provider<String Function()>(
@@ -28,7 +29,8 @@ final vocabularyQuizAttemptIdGeneratorProvider = Provider<String Function()>(
 );
 
 final vocabularyQuizAttemptClockProvider = Provider<DateTime Function()>(
-  (ref) => () => DateTime.now().toUtc(),
+  (ref) =>
+      () => DateTime.now().toUtc(),
 );
 
 final vocabularyQuizRepositoryProvider = Provider<VocabularyQuizRepository>(

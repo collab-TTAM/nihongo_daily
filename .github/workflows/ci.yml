@@ -100,12 +100,7 @@ jobs:
           cache: true
       - run: flutter pub get --enforce-lockfile
       - id: strict-dart-format
-        run: |
-          dart format --output=none --set-exit-if-changed . || {
-            dart format lib/features/quiz/application/vocabulary_quiz_provider.dart test/features/quiz/vocabulary_quiz_screen_test.dart
-            git diff -- lib/features/quiz/application/vocabulary_quiz_provider.dart test/features/quiz/vocabulary_quiz_screen_test.dart
-            exit 1
-          }
+        run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze
       - run: flutter test
       - name: Verify pure SRS golden cases and emit actual wire payloads
