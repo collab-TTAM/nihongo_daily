@@ -1,4 +1,3 @@
-import '../domain/vocabulary_quiz.dart';
 import '../domain/vocabulary_quiz_progress.dart';
 
 typedef CapturedQuizRpc =
