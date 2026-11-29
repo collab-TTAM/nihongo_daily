@@ -198,37 +198,6 @@ final class FileQuizJournalTransactions implements QuizJournalTransactions {
     }());
   }
 
-    final suffix =
-        '${DateTime.now().microsecondsSinceEpoch}-${_random.nextInt(1 << 32)}';
-    final temporary = File('${state.path}.$suffix.tmp');
-    await temporary.writeAsString(contents, flush: true);
-    if (await backup.exists()) await backup.delete();
-    if (await state.exists()) await state.rename(backup.path);
-    try {
-      await temporary.rename(state.path);
-    } on Object {
-      if (!await state.exists() && await backup.exists()) {
-        await backup.rename(state.path);
-      }
-      rethrow;
-    } finally {
-      if (await temporary.exists()) {
-        try {
-          await temporary.delete();
-        } on Object {
-          // Orphan temp files are ignored by the versioned reader.
-        }
-      }
-    }
-    if (await backup.exists()) {
-      try {
-        await backup.delete();
-      } on Object {
-        // The new state is committed; recovery removes this old backup later.
-      }
-    }
-  }
-
   @override
   Future<void> close() async {}
 }

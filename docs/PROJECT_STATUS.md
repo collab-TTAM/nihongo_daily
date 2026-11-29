@@ -786,3 +786,10 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Applied only the pinned formatter output to those two Dart files. Added debug-assert-only native write-stage diagnostics that report stage, exception type and numeric OS error code; they never print filesystem paths, journal payloads, Auth data or tokens and are absent from release builds. Existing safe user-facing error remains unchanged; all seven Windows journal assertions are retained.
 - No Flutter/Windows SDK is available in the cloud authoring runtime; no local Dart/Flutter format/analyze/test/build result is claimed. Next: inspect the fresh exact-head CI's Windows diagnostic, fix the observed filesystem operation, then require all five jobs and all required steps to succeed before advancing the Quiz UI or merge.
 - No Auth/provider strategy, SQL/RLS, N4/Pro content, default Auth/save-success behavior, hosted secrets/dispatch, production, merge or release changed.
+
+
+## Post-write review correction — 2026-11-29T23:22Z
+
+- Separate review of commit `5e43a696ee15841973bc0ffa3a1c6c70a2134c71` found that the replacement `_writeAtomic` method had been inserted while the previous method body remained orphaned below the new diagnostic helper. The intermediate commit has no CI result and is not accepted.
+- Removed the orphaned duplicate body; the single `_writeAtomic` implementation now owns the staged debug-only error diagnostic. The pinned formatter changes to the two CI-reported Dart files are retained. No test/assertion was removed or weakened.
+- Require fresh exact-head format/analyze/tests/Chromium/Web/Windows CI on the correction commit; do not count any intermediate or parent result.
