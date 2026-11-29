@@ -19,6 +19,8 @@ final class VocabularyQuizAttemptAnswer {
 }
 
 final class VocabularyQuizAttempt {
+  static const formatVersion = 'nd-quiz-attempt-1';
+
   VocabularyQuizAttempt({
     required this.eventId,
     required this.level,
@@ -30,6 +32,83 @@ final class VocabularyQuizAttempt {
   final String level;
   final DateTime completedAt;
   final List<VocabularyQuizAttemptAnswer> answers;
+
+  /// A strict local snapshot format. The captured owner is deliberately absent:
+  /// storage must bind it to the caller's current account outside this payload.
+  Map<String, Object> toJson() {
+    _validateAttempt(this);
+    return {
+      'format_version': formatVersion,
+      'event_id': eventId,
+      'level': level,
+      'completed_at': completedAt.toIso8601String(),
+      'answers': [
+        for (final answer in answers)
+          {
+            'item_id': answer.itemId,
+            'content_version': answer.contentVersion,
+            'choice_ids': List<String>.of(answer.choiceIds),
+            'selected_option_id': answer.selectedOptionId,
+          },
+      ],
+    };
+  }
+
+  factory VocabularyQuizAttempt.fromJson(Object? value) {
+    final map = _quizAttemptObject(value, const {
+      'format_version',
+      'event_id',
+      'level',
+      'completed_at',
+      'answers',
+    });
+    if (map['format_version'] != formatVersion) {
+      throw const FormatException('Unsupported vocabulary quiz attempt format');
+    }
+    final eventId = map['event_id'];
+    final level = map['level'];
+    final completedAt = _quizAttemptUtc(map['completed_at']);
+    final rawAnswers = map['answers'];
+    if (eventId is! String || level is! String || rawAnswers is! List) {
+      throw const FormatException('Invalid vocabulary quiz attempt');
+    }
+    final answers = <VocabularyQuizAttemptAnswer>[];
+    for (final raw in rawAnswers) {
+      final answer = _quizAttemptObject(raw, const {
+        'item_id',
+        'content_version',
+        'choice_ids',
+        'selected_option_id',
+      });
+      final itemId = answer['item_id'];
+      final contentVersion = answer['content_version'];
+      final rawChoices = answer['choice_ids'];
+      final selectedOptionId = answer['selected_option_id'];
+      if (itemId is! String ||
+          contentVersion is! int ||
+          rawChoices is! List ||
+          rawChoices.any((choice) => choice is! String) ||
+          selectedOptionId is! String) {
+        throw const FormatException('Invalid vocabulary quiz answer');
+      }
+      answers.add(
+        VocabularyQuizAttemptAnswer(
+          itemId: itemId,
+          contentVersion: contentVersion,
+          choiceIds: rawChoices.cast<String>(),
+          selectedOptionId: selectedOptionId,
+        ),
+      );
+    }
+    final attempt = VocabularyQuizAttempt(
+      eventId: eventId,
+      level: level,
+      completedAt: completedAt,
+      answers: answers,
+    );
+    _validateAttempt(attempt);
+    return attempt;
+  }
 
   /// Builds a complete immutable snapshot; it does not persist or submit it.
   factory VocabularyQuizAttempt.fromSession({
@@ -192,7 +271,7 @@ void _validateAttempt(VocabularyQuizAttempt attempt) {
   if ((attempt.level != 'N5' && attempt.level != 'N4') ||
       !attempt.completedAt.isUtc ||
       attempt.answers.isEmpty ||
-      attempt.answers.length > VocabularyQuizBuilder.maxSourceEntries) {
+      attempt.answers.length > VocabularyQuizBuilder.maxQuestionsPerRound) {
     throw const FormatException('Invalid vocabulary quiz attempt');
   }
   final seenItems = <String>{};
@@ -204,12 +283,47 @@ void _validateAttempt(VocabularyQuizAttempt attempt) {
         answer.choiceIds.length != VocabularyQuizBuilder.optionCount ||
         !seenItems.add(answer.itemId) ||
         answer.choiceIds.any(
-          (choiceId) => choiceId.trim().isEmpty || choiceId != choiceId.trim(),
+          (choiceId) =>
+              choiceId.trim().isEmpty ||
+              choiceId != choiceId.trim() ||
+              choiceId.length > 128,
         ) ||
         answer.choiceIds.toSet().length != answer.choiceIds.length ||
         !answer.choiceIds.contains(answer.selectedOptionId)) {
       throw const FormatException('Invalid vocabulary quiz answer');
     }
+  }
+}
+
+Map<String, Object?> _quizAttemptObject(Object? value, Set<String> fields) {
+  if (value is! Map) {
+    throw const FormatException('Invalid vocabulary quiz attempt fields');
+  }
+  final result = <String, Object?>{};
+  for (final entry in value.entries) {
+    if (entry.key is! String) {
+      throw const FormatException('Invalid vocabulary quiz attempt fields');
+    }
+    result[entry.key as String] = entry.value;
+  }
+  if (result.length != fields.length || !fields.every(result.containsKey)) {
+    throw const FormatException('Invalid vocabulary quiz attempt fields');
+  }
+  return result;
+}
+
+DateTime _quizAttemptUtc(Object? value) {
+  if (value is! String) {
+    throw const FormatException('Invalid vocabulary quiz completion time');
+  }
+  try {
+    final parsed = DateTime.parse(value);
+    if (!parsed.isUtc || parsed.toIso8601String() != value) {
+      throw const FormatException('Invalid vocabulary quiz completion time');
+    }
+    return parsed;
+  } on FormatException {
+    throw const FormatException('Invalid vocabulary quiz completion time');
   }
 }
 

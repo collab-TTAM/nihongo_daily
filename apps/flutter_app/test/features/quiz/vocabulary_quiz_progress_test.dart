@@ -439,4 +439,107 @@ void main() {
       expect(() => progress.needsReview.clear(), throwsUnsupportedError);
     },
   );
+
+  test('attempt codec round-trips a complete owner-free snapshot', () {
+    final attempt = VocabularyQuizAttempt.fromSession(
+      eventId: _eventId(40),
+      completedAt: start,
+      session: _completedSession(round),
+    );
+    final encoded = attempt.toJson();
+    expect(encoded['format_version'], VocabularyQuizAttempt.formatVersion);
+    expect(encoded.containsKey('owner_id'), isFalse);
+
+    final restored = VocabularyQuizAttempt.fromJson(encoded);
+    expect(restored.toJson(), encoded);
+    expect(restored.answers, hasLength(round.questions.length));
+    expect(
+      restored.answers.first.choiceIds,
+      attempt.answers.first.choiceIds,
+    );
+    expect(() => restored.answers.clear(), throwsUnsupportedError);
+  });
+
+  test('attempt codec rejects unknown, missing and unsupported fields', () {
+    final encoded = VocabularyQuizAttempt.fromSession(
+      eventId: _eventId(41),
+      completedAt: start,
+      session: _completedSession(round),
+    ).toJson();
+
+    expect(
+      () => VocabularyQuizAttempt.fromJson({...encoded, 'owner_id': _owner}),
+      throwsFormatException,
+    );
+    final missing = Map<String, Object>.of(encoded)..remove('level');
+    expect(
+      () => VocabularyQuizAttempt.fromJson(missing),
+      throwsFormatException,
+    );
+    final unsupported = Map<String, Object>.of(encoded)
+      ..['format_version'] = 'nd-quiz-attempt-2';
+    expect(
+      () => VocabularyQuizAttempt.fromJson(unsupported),
+      throwsFormatException,
+    );
+  });
+
+  test('attempt codec requires canonical UTC and valid ordered choices', () {
+    final encoded = VocabularyQuizAttempt.fromSession(
+      eventId: _eventId(42),
+      completedAt: start,
+      session: _completedSession(round),
+    ).toJson();
+    final first = Map<String, Object>.of(
+      (encoded['answers'] as List).first as Map,
+    );
+
+    final nonCanonicalTime = Map<String, Object>.of(encoded)
+      ..['completed_at'] = '2026-11-01T08:00:00+00:00';
+    expect(
+      () => VocabularyQuizAttempt.fromJson(nonCanonicalTime),
+      throwsFormatException,
+    );
+
+    final invalidSelection = Map<String, Object>.of(first)
+      ..['selected_option_id'] = 'not-a-captured-choice';
+    final invalidAnswer = Map<String, Object>.of(encoded)
+      ..['answers'] = [invalidSelection];
+    expect(
+      () => VocabularyQuizAttempt.fromJson(invalidAnswer),
+      throwsFormatException,
+    );
+
+    final choices = List<String>.of(first['choice_ids'] as List);
+    choices[1] = choices[0];
+    final duplicateChoices = Map<String, Object>.of(first)
+      ..['choice_ids'] = choices;
+    final duplicateAnswer = Map<String, Object>.of(encoded)
+      ..['answers'] = [duplicateChoices];
+    expect(
+      () => VocabularyQuizAttempt.fromJson(duplicateAnswer),
+      throwsFormatException,
+    );
+  });
+
+  test('attempt codec rejects snapshots larger than one quiz round', () {
+    final encoded = VocabularyQuizAttempt.fromSession(
+      eventId: _eventId(43),
+      completedAt: start,
+      session: _completedSession(round),
+    ).toJson();
+    final first = Map<String, Object>.of(
+      (encoded['answers'] as List).first as Map,
+    );
+    final oversized = [
+      for (var index = 0; index < 11; index++)
+        {...first, 'item_id': 'source-$index'},
+    ];
+    final invalid = Map<String, Object>.of(encoded)..['answers'] = oversized;
+    expect(
+      () => VocabularyQuizAttempt.fromJson(invalid),
+      throwsFormatException,
+    );
+  });
+
 }
