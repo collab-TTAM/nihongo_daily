@@ -46,8 +46,17 @@ The ledger is append-only, unique on (user_id, client_event_id), and RLS-scoped 
 the owner. Neither authenticated nor service_role receives direct table write
 privileges; only the fixed-search_path RPC owner inserts validated events.
 Authenticated readers can select only summary columns; raw request and per-answer
-derived rows remain unavailable to direct table reads. A future progress RPC must
-return only validated owner-bound history and curriculum references.
+derived rows remain unavailable to direct table reads. The read-only `get_vocabulary_quiz_attempt_history` RPC now returns bounded,
+owner-filtered history from the validated answer-result ledger. It accepts a
+level, an optional paired cursor (completion instant + event UUID) and a page
+size from 1 to 100. Ordering is descending by completion instant then event UUID;
+a cursor must match an existing event owned by the caller at that level. The
+response contains event ID, level, completion time, answer/correct counts and
+server-derived answer results, plus `has_more` and an optional next cursor.
+It does not return owner IDs, raw request JSON, stored response JSON or created
+metadata. The function uses SECURITY DEFINER with an empty search_path, fully
+qualified references, an explicit auth.uid() predicate and authenticated-only
+EXECUTE. Direct table grants and RLS are unchanged.
 
 ## Verification
 
@@ -67,9 +76,11 @@ signed-JWT/PostgREST or hosted Supabase learner evidence.
 
 ## Not yet integrated
 
-The Flutter /quiz route still does not call this RPC and must not show a saved
-state. There is no captured-session repository, durable client retry journal or
-Progress history adapter in this increment. The /progress route remains the
-honest no-history state. PR #37's caller-owned Auth/vault work is still a Draft
-component pending protected hosted acceptance; no credentials were read and no
-hosted workflow was dispatched.
+The Flutter /quiz route still does not call either receipt RPC and must not show
+a saved state. There is no captured-session repository, durable client retry
+journal or Progress history adapter in this increment. The /progress route
+remains the honest no-history state. The new SQL history RPC is verified only by
+TEST ONLY PostgreSQL roles; it is not signed-JWT/PostgREST or hosted learner
+evidence. PR #37's caller-owned Auth/vault work is still a Draft component
+pending protected hosted acceptance; no credentials were read and no hosted
+workflow was dispatched.

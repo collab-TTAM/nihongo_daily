@@ -44,9 +44,12 @@ The additive vocabulary_quiz_attempt_events ledger is unique by (user_id,
 client_event_id), append-only and RLS-scoped. Only the authenticated
 submit_vocabulary_quiz_attempt RPC inserts; it derives user_id from auth.uid()
 and validates active current-version content before deriving correctness.
-Authenticated readers receive summary columns only. Raw request and per-answer
-results remain private for a future validated progress projection. No SRS or
-MASTERED state is updated.
+Authenticated direct table readers receive summary columns only. Raw request and
+per-answer result columns remain unavailable to direct SELECT; the read-only
+get_vocabulary_quiz_attempt_history SECURITY DEFINER RPC returns a bounded,
+owner-filtered projection after checking auth.uid() and the owned profile. It uses
+an empty search_path, explicit user/level predicates and authenticated-only
+EXECUTE. No SRS or MASTERED state is updated.
 
 ## RLS and write boundaries
 

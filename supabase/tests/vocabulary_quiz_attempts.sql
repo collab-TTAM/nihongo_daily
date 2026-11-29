@@ -131,6 +131,16 @@ select 'old-date', jsonb_set(
   jsonb_set(request_json, '{event_id}', '"a3000000-0000-4000-8000-000000000010"'::jsonb),
   '{completed_at}', '"1999-12-31T23:59:00.000Z"'::jsonb
 ) from quiz_attempt_test.requests where label='valid';
+insert into quiz_attempt_test.requests
+select 'valid-tie', jsonb_set(
+  jsonb_set(request_json, '{event_id}', '"a3000000-0000-4000-8000-000000000013"'::jsonb),
+  '{completed_at}', '"2026-11-29T05:00:00.000Z"'::jsonb
+) from quiz_attempt_test.requests where label='valid';
+insert into quiz_attempt_test.requests
+select 'valid-later', jsonb_set(
+  jsonb_set(request_json, '{event_id}', '"a3000000-0000-4000-8000-000000000014"'::jsonb),
+  '{completed_at}', '"2026-11-29T05:01:00.000Z"'::jsonb
+) from quiz_attempt_test.requests where label='valid';
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000001',true);
@@ -157,16 +167,48 @@ select quiz_attempt_test.assert_true(
     coalesce((select response_json->>'message_vi' from quiz_attempt_test.responses where label='first'), 'none') || ')'
 );
 select quiz_attempt_test.assert_true(
-  (select count(client_event_id)=1 from public.vocabulary_quiz_attempt_events),
-  'A sees only one own immutable event (visible=' ||
+  (select count(client_event_id)=3 from public.vocabulary_quiz_attempt_events),
+  'A sees only three own immutable events (visible=' ||
     (select count(client_event_id)::text from public.vocabulary_quiz_attempt_events) || ')'
 );
 insert into quiz_attempt_test.visible_counts
 select 'A', count(client_event_id) from public.vocabulary_quiz_attempt_events;
+
+insert into quiz_attempt_test.responses
+values ('history-a-page-1',
+  public.get_vocabulary_quiz_attempt_history('N5', null, null, 2));
+insert into quiz_attempt_test.responses
+select 'history-a-page-2',
+  public.get_vocabulary_quiz_attempt_history(
+    'N5',
+    (response_json->'next_cursor'->>'completed_at')::timestamptz,
+    (response_json->'next_cursor'->>'event_id')::uuid,
+    2
+  )
+from quiz_attempt_test.responses where label='history-a-page-1';
+insert into quiz_attempt_test.responses
+values
+  ('history-a-empty-n4', public.get_vocabulary_quiz_attempt_history('N4', null, null, 10)),
+  ('history-invalid-level', public.get_vocabulary_quiz_attempt_history('N3', null, null, 10)),
+  ('history-limit-zero', public.get_vocabulary_quiz_attempt_history('N5', null, null, 0)),
+  ('history-limit-too-large', public.get_vocabulary_quiz_attempt_history('N5', null, null, 101)),
+  ('history-limit-null', public.get_vocabulary_quiz_attempt_history('N5', null, null, null)),
+  ('history-cursor-half', public.get_vocabulary_quiz_attempt_history(
+    'N5', '2026-11-29T05:00:00Z'::timestamptz, null, 10)),
+  ('history-cursor-infinite', public.get_vocabulary_quiz_attempt_history(
+    'N5', '-infinity'::timestamptz, 'a3000000-0000-4000-8000-000000000001', 10)),
+  ('history-cursor-unknown', public.get_vocabulary_quiz_attempt_history(
+    'N5', '2026-11-29T05:00:00Z'::timestamptz, 'a3000000-0000-4000-8000-000000000099', 10));
+
 select quiz_attempt_test.expect_error(
   'select request_json from public.vocabulary_quiz_attempt_events',
   '42501',
   'authenticated cannot read raw answer request'
+);
+select quiz_attempt_test.expect_error(
+  'select answer_results_json from public.vocabulary_quiz_attempt_events',
+  '42501',
+  'authenticated cannot read raw answer results'
 );
 
 select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000002',true);
@@ -179,15 +221,32 @@ select quiz_attempt_test.assert_true(
 );
 insert into quiz_attempt_test.visible_counts
 select 'B', count(client_event_id) from public.vocabulary_quiz_attempt_events;
+insert into quiz_attempt_test.responses
+values
+  ('history-b-page-1', public.get_vocabulary_quiz_attempt_history('N5', null, null, 10)),
+  ('history-b-empty-n4', public.get_vocabulary_quiz_attempt_history('N4', null, null, 10)),
+  ('history-b-foreign-cursor', public.get_vocabulary_quiz_attempt_history(
+    'N5',
+    (select (response_json->'next_cursor'->>'completed_at')::timestamptz
+     from quiz_attempt_test.responses where label='history-a-page-1'),
+    (select (response_json->'next_cursor'->>'event_id')::uuid
+     from quiz_attempt_test.responses where label='history-a-page-1'),
+    10));
 
 select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000003',true);
 insert into quiz_attempt_test.responses
 select 'missing-profile', public.submit_vocabulary_quiz_attempt(request_json)
 from quiz_attempt_test.requests where label='valid';
+insert into quiz_attempt_test.responses
+values ('history-missing-profile',
+  public.get_vocabulary_quiz_attempt_history('N5', null, null, 10));
 select set_config('request.jwt.claim.sub','',true);
 insert into quiz_attempt_test.responses
 select 'missing-auth', public.submit_vocabulary_quiz_attempt(request_json)
 from quiz_attempt_test.requests where label='valid';
+insert into quiz_attempt_test.responses
+values ('history-missing-auth',
+  public.get_vocabulary_quiz_attempt_history('N5', null, null, 10));
 reset role;
 
 select quiz_attempt_test.assert_true(
@@ -237,19 +296,87 @@ select quiz_attempt_test.assert_true(
   'missing Auth identity or owned profile rejected'
 );
 select quiz_attempt_test.assert_true(
-  (select visible_count=1 from quiz_attempt_test.visible_counts where owner_label='A')
+  (select visible_count=3 from quiz_attempt_test.visible_counts where owner_label='A')
   and (select visible_count=1 from quiz_attempt_test.visible_counts where owner_label='B'),
   'RLS isolates each owner even when event IDs match'
 );
 select quiz_attempt_test.assert_true(
-  (select count(*)=2 from public.vocabulary_quiz_attempt_events),
-  'one event per owner and no duplicate retry rows'
+  (select count(*)=4 from public.vocabulary_quiz_attempt_events),
+  'one event per owner/event ID with no duplicate retry rows'
+);
+select quiz_attempt_test.assert_true(
+  (select response_json->>'format_version'='nd-quiz-attempt-history-1'
+      and jsonb_array_length(response_json->'items')=2
+      and response_json->>'has_more'='true'
+      and response_json->'items'->0->>'event_id'='a3000000-0000-4000-8000-000000000014'
+      and response_json->'items'->1->>'event_id'='a3000000-0000-4000-8000-000000000013'
+      and response_json->'next_cursor'->>'event_id'='a3000000-0000-4000-8000-000000000013'
+   from quiz_attempt_test.responses where label='history-a-page-1'),
+  'A history pages in stable descending timestamp/event order'
+);
+select quiz_attempt_test.assert_true(
+  (select jsonb_array_length(response_json->'items')=1
+      and response_json->>'has_more'='false'
+      and response_json->'items'->0->>'event_id'='a3000000-0000-4000-8000-000000000001'
+      and response_json->'next_cursor'='null'::jsonb
+   from quiz_attempt_test.responses where label='history-a-page-2'),
+  'A history cursor returns the remaining event exactly once'
+);
+select quiz_attempt_test.assert_true(
+  (select jsonb_array_length(response_json->'items')=0
+      and response_json->>'has_more'='false'
+      and response_json->'next_cursor'='null'::jsonb
+   from quiz_attempt_test.responses where label='history-a-empty-n4'),
+  'empty level history is an explicit empty page'
+);
+select quiz_attempt_test.assert_true(
+  (select jsonb_array_length(response_json->'items')=1
+      and response_json->'items'->0->>'event_id'='a3000000-0000-4000-8000-000000000001'
+      and response_json->>'has_more'='false'
+   from quiz_attempt_test.responses where label='history-b-page-1'),
+  'B history contains only B receipt despite matching A event UUID'
+);
+select quiz_attempt_test.assert_true(
+  (select jsonb_array_length(response_json->'items')=0
+      and response_json->>'has_more'='false'
+   from quiz_attempt_test.responses where label='history-b-empty-n4'),
+  'B empty level history does not expose A records'
+);
+select quiz_attempt_test.assert_true(
+  (select response_json->>'code'='VALIDATION_FAILURE'
+   from quiz_attempt_test.responses where label='history-b-foreign-cursor'),
+  'history rejects a cursor belonging to another owner'
+);
+select quiz_attempt_test.assert_true(
+  (select bool_and(response_json->>'code'='VALIDATION_FAILURE')
+   from quiz_attempt_test.responses
+   where label in ('history-invalid-level','history-limit-zero','history-limit-too-large',
+     'history-limit-null','history-cursor-half','history-cursor-infinite','history-cursor-unknown')),
+  'history rejects invalid level, limits and malformed/unknown cursors'
+);
+select quiz_attempt_test.assert_true(
+  (select bool_and(response_json->>'code'='UNAUTHORIZED')
+   from quiz_attempt_test.responses
+   where label in ('history-missing-profile','history-missing-auth')),
+  'history requires an authenticated identity and owned profile'
+);
+select quiz_attempt_test.assert_true(
+  (select not (response_json->'items'->0 ? 'user_id')
+      and not (response_json->'items'->0 ? 'request_json')
+      and not (response_json->'items'->0 ? 'response_json')
+      and response_json->'items'->0 ? 'answer_results'
+   from quiz_attempt_test.responses where label='history-a-page-1'),
+  'history exposes only validated answer results and no owner/raw request fields'
 );
 select quiz_attempt_test.assert_true(
   not has_table_privilege('authenticated','public.vocabulary_quiz_attempt_events','INSERT')
   and not has_table_privilege('service_role','public.vocabulary_quiz_attempt_events','INSERT')
-  and not has_function_privilege('anon','public.submit_vocabulary_quiz_attempt(jsonb)','EXECUTE'),
-  'clients cannot insert rows directly and anon cannot execute the RPC'
+  and not has_column_privilege('authenticated','public.vocabulary_quiz_attempt_events','answer_results_json','SELECT')
+  and not has_function_privilege('anon','public.submit_vocabulary_quiz_attempt(jsonb)','EXECUTE')
+  and has_function_privilege('authenticated','public.get_vocabulary_quiz_attempt_history(text,timestamptz,uuid,integer)','EXECUTE')
+  and not has_function_privilege('anon','public.get_vocabulary_quiz_attempt_history(text,timestamptz,uuid,integer)','EXECUTE')
+  and not has_function_privilege('service_role','public.get_vocabulary_quiz_attempt_history(text,timestamptz,uuid,integer)','EXECUTE'),
+  'clients cannot write/read raw ledger and only authenticated can execute owner history'
 );
 select quiz_attempt_test.assert_true(
   (select count(*)=0 from public.user_learning_items)
@@ -268,6 +395,9 @@ insert into quiz_attempt_test.responses
 select 'retired-new-event', public.submit_vocabulary_quiz_attempt(
   jsonb_set(request_json, '{event_id}', '"a3000000-0000-4000-8000-000000000012"'::jsonb)
 ) from quiz_attempt_test.requests where label='valid';
+insert into quiz_attempt_test.responses
+values ('history-after-retirement',
+  public.get_vocabulary_quiz_attempt_history('N5', null, null, 10));
 reset role;
 select quiz_attempt_test.assert_true(
   (select response_json = (select response_json from quiz_attempt_test.responses where label='first')
@@ -278,6 +408,18 @@ select quiz_attempt_test.assert_true(
   (select response_json->>'code'='NOT_FOUND'
    from quiz_attempt_test.responses where label='retired-new-event'),
   'new attempts cannot target retired content'
+);
+select quiz_attempt_test.assert_true(
+  (select jsonb_array_length(response_json->'items')=3
+      and response_json->>'has_more'='false'
+      and exists (
+        select 1
+        from jsonb_array_elements(response_json->'items') as items(value)
+        where value->>'event_id'='a3000000-0000-4000-8000-000000000001'
+          and value->'answer_results'->0->>'is_correct'='true'
+      )
+   from quiz_attempt_test.responses where label='history-after-retirement'),
+  'history retains the original validated answer after content retirement'
 );
 
 rollback;

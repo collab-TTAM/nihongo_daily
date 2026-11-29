@@ -2,7 +2,11 @@
 
 Rule version: `nd-quiz-recall-1`
 
-This is a pure, owner-bound projection component for the N5 vocabulary quiz. It is not a persistence layer, server receipt API or data-backed dashboard. The `/progress` route currently shows an honest no-history state and does not consume this projection; the quiz route remains in-memory.
+This is a pure, owner-bound projection component for the N5 vocabulary quiz.
+A validated append-only server receipt and read-only owner-history RPC now exist,
+but there is still no captured-session client repository, durable local queue or
+data-backed dashboard. The `/progress` route remains an honest no-history state
+and does not consume this projection; the quiz route remains in-memory.
 
 ## Owner and event boundary
 
@@ -42,7 +46,13 @@ The milestone is named recall evidence, not mastery. It never writes SRS `MASTER
 
 ## Limits and verification
 
-The current increment supplies an immutable attempt factory, strict versioned local JSON codec and pure projection only. It does not save events, restore them after restart, synchronize devices, call Auth/Supabase, populate server receipts or feed a data-backed Progress UI. The `/progress` route is deliberately an explicit no-history state until captured-session durable attempts and server-authoritative owner history are integrated. No default save-success state is enabled.
+The current Flutter increment supplies an immutable attempt factory, strict
+versioned local JSON codec and pure projection. The database separately exposes
+a read-only owner-history RPC, but Flutter does not call it yet. Attempts are not
+restored after restart, synchronized across devices or connected to Auth/Supabase;
+the `/progress` route remains an explicit no-history state until the captured
+ready-session repository, durable queue and UI integration are delivered. No
+default save-success state is enabled.
 
 Run:
 

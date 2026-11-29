@@ -13,6 +13,7 @@ Every endpoint authenticates using Supabase Auth and derives the user from verif
 | get_daily_plan | Supabase RPC | get_daily_plan_request / get_daily_plan_response |
 | submit_review | Supabase RPC | submit_review_request / submit_review_response |
 | submit_vocabulary_quiz_attempt | Supabase RPC | nd-quiz-attempt-1 / nd-quiz-attempt-result-1 |
+| get_vocabulary_quiz_attempt_history | Supabase RPC | nd-quiz-attempt-history-1 |
 | evaluate_kanji | Edge Function | evaluate_kanji_request / evaluate_kanji_response |
 | tutor_explain | Edge Function | tutor_explain_request / tutor_explain_response |
 | correct_sentence | Edge Function | correct_sentence_request / correct_sentence_response |
@@ -64,8 +65,24 @@ the immutable original receipt before rechecking retired content; changed input
 returns SYNC_CONFLICT. Older offline completion times are accepted within the
 reviewed 2000–2100 range; future times beyond five minutes are rejected. The table
 is append-only, has owner RLS, exposes only summary columns to authenticated
-readers, and denies direct client writes. The app's current /quiz route is not
-wired to this RPC; no save-success UI or default Auth/runtime activation exists.
+readers, and denies direct client writes.
+
+The read-only `get_vocabulary_quiz_attempt_history` RPC derives the caller from
+`auth.uid()` and requires the owned profile. It accepts N5/N4, an optional paired
+(`p_before_completed_at`, `p_before_event_id`) cursor and a page size of 1–100
+(default 50). A cursor must identify an existing receipt belonging to the caller
+and level. Pages use descending `(completed_at, client_event_id)` keyset order;
+the response includes `items`, `has_more` and a next cursor only when another
+page exists. Each item contains the event UUID, level, completion time, counts
+and the server-derived per-answer result snapshot. It never returns owner IDs,
+raw request JSON, stored response JSON or creation metadata. The SECURITY DEFINER
+function has an empty search path, fully qualified references, an explicit
+`auth.uid()` owner predicate and EXECUTE granted only to authenticated. Direct
+table grants and RLS remain unchanged.
+
+This is a database read component only. Flutter still has no captured-session
+history repository, durable client retry queue or data-backed Progress route; the
+default /quiz save-success state remains disabled.
 
 ## Kanji and AI
 

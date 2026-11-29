@@ -44,9 +44,14 @@ connection is requested by the tests.
   Adapters select safe columns explicitly; `select *` on this table is rejected.
 - `service_role` is trusted and bypasses RLS. It gets explicit DML grants, not
   TRUNCATE. Keep it backend-only and verify end-user identity before every write.
-- Functions are invoker functions with empty `search_path` and qualified tables;
-  private schema/function access is revoked from clients. No security-definer RPC
-  is exposed in this baseline. Trigger functions cannot be called as RPCs.
+- Functions default to invoker with an empty `search_path` and qualified tables.
+  The two explicitly exposed quiz RPCs are SECURITY DEFINER with empty
+  `search_path`, fully qualified references and owner derivation from
+  `auth.uid()`: the submit RPC writes only validated append-only receipts, and
+  the read-only history RPC returns a bounded projection for that same owner.
+  EXECUTE is granted only to authenticated; raw ledger columns remain unavailable
+  to direct table reads and service_role has no direct ledger access. No other
+  security-definer RPC is exposed. Trigger functions cannot be called as RPCs.
 - IDs/owners/parent-message identity are immutable. Review events cannot be edited
   or deleted. Curriculum is retired with `is_active=false`; restrictive FKs retain
   history. Account deletion is not implemented and needs the applicable human gate.

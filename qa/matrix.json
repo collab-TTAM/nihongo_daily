@@ -499,6 +499,24 @@
       "limitation": "Pure owner-bound projection only; no durable attempt store, Auth/session repository, server receipts/sync or data-backed dashboard. The /progress route is an explicit no-history state. N4 content remains unavailable in the separate Pro lane."
     },
     {
+      "id": "quiz-history-rpc",
+      "status": "automated-baseline",
+      "scope": "Authenticated owner-derived, read-only quiz history with bounded keyset pagination, stable tie ordering, retirement-safe answer snapshots and restricted privileges",
+      "ci_job": "database",
+      "anchors": [
+        {
+          "path": "supabase/tests/vocabulary_quiz_attempts.sql",
+          "contains": "A history pages in stable descending timestamp/event order"
+        }
+      ],
+      "issues": [
+        13,
+        18
+      ],
+      "reproduce": "On an empty disposable PostgreSQL 17 database: bash scripts/test_database.sh (see supabase/README.md)",
+      "limitation": "TEST ONLY SQL roles verify auth.uid(), owner predicates and grants; they are not hosted signed-JWT/PostgREST evidence or captured-session Flutter integration."
+    },
+    {
       "id": "quiz-progress-empty-state",
       "status": "automated-baseline",
       "scope": "Honest no-history Progress route, no fabricated counters/mastery, navigation to the N5 quiz and narrow large-text layout",
