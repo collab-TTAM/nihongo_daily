@@ -487,7 +487,7 @@ void main() {
       completedAt: start,
       session: _completedSession(round),
     ).toJson();
-    final first = Map<String, Object>.of(
+    final first = Map<String, Object>.from(
       (encoded['answers'] as List).first as Map,
     );
 
@@ -507,7 +507,7 @@ void main() {
       throwsFormatException,
     );
 
-    final choices = List<String>.of(first['choice_ids'] as List);
+    final choices = List<String>.from(first['choice_ids'] as List);
     choices[1] = choices[0];
     final duplicateChoices = Map<String, Object>.of(first)
       ..['choice_ids'] = choices;
@@ -525,7 +525,7 @@ void main() {
       completedAt: start,
       session: _completedSession(round),
     ).toJson();
-    final first = Map<String, Object>.of(
+    final first = Map<String, Object>.from(
       (encoded['answers'] as List).first as Map,
     );
     final oversized = [
