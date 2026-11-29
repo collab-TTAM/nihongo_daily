@@ -615,3 +615,13 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Changed paths: `supabase/tests/baseline.sql`, `docs/PROJECT_STATUS.md`. No Pro-owned N4 paths, Auth/provider strategy, production schema, hosted secret/dispatch, default save-success behavior, merge or deployment changed.
 - The cloud authoring runtime has no PostgreSQL or pinned Flutter/Dart SDK; no local database/format/analyze/test/build is claimed. Fresh exact-head GitHub Actions is required for the revised SQL baseline and all other jobs.
 - Next: inspect every latest-attempt job/step for the new exact HEAD. If all required checks pass, separately review the full PR and continue the captured-session durable quiz-attempt adapter; keep PR #43 Draft and Issue #13 open until owner-bound history, server-authoritative Progress/mastery and hosted learner evidence are accepted.
+
+
+## Issue #13 — diagnose owner-visible quiz receipt failure — 2026-11-29T09:10Z
+
+- Run `core-20261129T0910Z-pr43-quiz-rpc-test-diagnostic`; branch `automation/issue-13-n5-vocabulary-quiz`; parent HEAD `d3da6c591ad34cfe319189a69eb8ee7601787e0f`; base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
+- Exact-head Actions [46241534379](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46241534379), attempt 1, matched the parent. Repo-sanity (13/13), AI boundary (12/12), Flutter (16/16, including strict format/analyze/tests/SRS+Kanji wire/Web release) and Windows (9/9) passed. Database failed at `supabase/tests/vocabulary_quiz_attempts.sql:145`: `A sees only one own immutable event`.
+- The test previously inserted first/replay/invalid RPC responses but did not assert the first response was a success receipt before checking owner-visible rows. Added a test-only assertion that the Auth fixture resolves the expected User A identity, and that the first RPC response has the frozen success format. Failure text reports only the fixed response code/Vietnamese safe message and visible row count; it does not expose SQL internals or credentials.
+- Changed paths: `supabase/tests/vocabulary_quiz_attempts.sql` and `docs/PROJECT_STATUS.md`. No production migration/RPC/policy/grant, RLS rule, Auth/provider, default save behavior or Pro-owned N4 content changed. Cloud authoring has no PostgreSQL/Flutter SDK; no local SQL/format/analyze/test/build is claimed.
+- Next: inspect every latest-attempt job/step for the new exact HEAD. Use the new database assertion to distinguish RPC validation/error from RLS visibility; fix only the demonstrated root cause. Keep PR #43 Draft and Issue #13 open; no hosted learner acceptance is inferred from TEST ONLY SQL roles.
+

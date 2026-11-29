@@ -129,6 +129,10 @@ select 'old-date', jsonb_set(
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000001',true);
+select quiz_attempt_test.assert_true(
+  auth.uid() = 'a1000000-0000-4000-8000-000000000001'::uuid,
+  'authenticated fixture resolves owner A before the first RPC'
+);
 insert into quiz_attempt_test.responses
 select 'first', public.submit_vocabulary_quiz_attempt(request_json)
 from quiz_attempt_test.requests where label='valid';
@@ -140,8 +144,17 @@ select label, public.submit_vocabulary_quiz_attempt(request_json)
 from quiz_attempt_test.requests where label <> 'valid';
 
 select quiz_attempt_test.assert_true(
+  (select response_json->>'format_version' = 'nd-quiz-attempt-result-1'
+   from quiz_attempt_test.responses where label='first'),
+  'A first attempt returns a success receipt (code=' ||
+    coalesce((select response_json->>'code' from quiz_attempt_test.responses where label='first'), 'none') ||
+    ', message=' ||
+    coalesce((select response_json->>'message_vi' from quiz_attempt_test.responses where label='first'), 'none') || ')'
+);
+select quiz_attempt_test.assert_true(
   (select count(client_event_id)=1 from public.vocabulary_quiz_attempt_events),
-  'A sees only one own immutable event'
+  'A sees only one own immutable event (visible=' ||
+    (select count(client_event_id)::text from public.vocabulary_quiz_attempt_events) || ')'
 );
 insert into quiz_attempt_test.visible_counts
 select 'A', count(client_event_id) from public.vocabulary_quiz_attempt_events;
