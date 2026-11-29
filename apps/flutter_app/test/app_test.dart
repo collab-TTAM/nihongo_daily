@@ -9,6 +9,8 @@ import 'package:nihongo_daily/features/home/application/study_preview_provider.d
 import 'package:nihongo_daily/features/home/data/demo_study_preview_repository.dart';
 import 'package:nihongo_daily/features/home/domain/study_preview.dart';
 import 'package:nihongo_daily/features/quiz/application/vocabulary_quiz_provider.dart';
+import 'package:nihongo_daily/features/quiz/data/vocabulary_quiz_repository.dart';
+import 'package:nihongo_daily/features/quiz/domain/vocabulary_quiz.dart';
 import 'package:nihongo_daily/features/settings/application/preview_preferences.dart';
 
 class TestPreviewRepository implements StudyPreviewRepository {
@@ -20,9 +22,63 @@ class TestPreviewRepository implements StudyPreviewRepository {
   Future<StudyPreview> load(PreviewLevel level) => loader(level);
 }
 
+class TestVocabularyQuizRepository implements VocabularyQuizRepository {
+  TestVocabularyQuizRepository(this.entries);
+
+  final List<VocabularyQuizEntry> entries;
+  final requestedLevels = <String>[];
+
+  @override
+  Future<List<VocabularyQuizEntry>> load(String level) async {
+    requestedLevels.add(level);
+    if (level != 'N5') throw QuizContentUnavailable(level);
+    return entries;
+  }
+}
+
+const _quizEntries = [
+  VocabularyQuizEntry(
+    id: '17745f5e-9f28-59ac-8e19-6935ae77363b',
+    jlptLevel: 'N5',
+    contentVersion: 1,
+    expression: '私',
+    reading: 'わたし',
+    meaningVi: 'tôi',
+    isActive: true,
+  ),
+  VocabularyQuizEntry(
+    id: '1ca82497-f4a7-5d55-9085-b0f6bddda015',
+    jlptLevel: 'N5',
+    contentVersion: 1,
+    expression: '学生',
+    reading: 'がくせい',
+    meaningVi: 'học sinh; sinh viên',
+    isActive: true,
+  ),
+  VocabularyQuizEntry(
+    id: 'ea196360-05d4-5be9-8aa4-1c96d9dbf4ea',
+    jlptLevel: 'N5',
+    contentVersion: 1,
+    expression: '先生',
+    reading: 'せんせい',
+    meaningVi: 'giáo viên',
+    isActive: true,
+  ),
+  VocabularyQuizEntry(
+    id: 'ee2c390b-6b01-561a-892e-3d8c9e45c670',
+    jlptLevel: 'N5',
+    contentVersion: 1,
+    expression: '友達',
+    reading: 'ともだち',
+    meaningVi: 'bạn bè',
+    isActive: true,
+  ),
+];
+
 Future<ProviderContainer> mountApp(
   WidgetTester tester, {
   StudyPreviewRepository? repository,
+  VocabularyQuizRepository? quizRepository,
   Size size = const Size(1200, 900),
 }) async {
   tester.view.physicalSize = size;
@@ -33,6 +89,8 @@ Future<ProviderContainer> mountApp(
     overrides: [
       if (repository != null)
         studyPreviewRepositoryProvider.overrideWithValue(repository),
+      if (quizRepository != null)
+        vocabularyQuizRepositoryProvider.overrideWithValue(quizRepository),
     ],
   );
   addTearDown(() async {
@@ -264,20 +322,17 @@ void main() {
     },
   );
 
-  testWidgets('quiz route opens the bundled N5 reading quiz', (tester) async {
-    final container = await mountApp(tester);
+  testWidgets('quiz route opens an N5 reading round', (tester) async {
+    final repository = TestVocabularyQuizRepository(_quizEntries);
+    final container = await mountApp(tester, quizRepository: repository);
     await tester.pumpAndSettle();
     container.read(routerProvider).go('/quiz');
-    await tester.pump();
-    await tester.runAsync(() async {
-      await container.read(
-        vocabularyQuizRoundProvider((level: 'N5', batchIndex: 0)).future,
-      );
-    });
     await tester.pumpAndSettle();
+
     expect(find.text('Kiểm tra nhanh'), findsOneWidget);
     expect(find.byKey(const Key('quiz-level')), findsOneWidget);
     expect(find.byKey(const Key('quiz-question-expression')), findsOneWidget);
+    expect(repository.requestedLevels, ['N5']);
     expect(tester.takeException(), isNull);
   });
 }
