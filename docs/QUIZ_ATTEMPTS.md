@@ -92,10 +92,32 @@ is_correct are retained in the typed history projection; progress ignores rows
 whose content version, ordered choices or current correct option no longer
 match.
 
-This is a data-layer component only. The /quiz route does not call the submit
-adapter and must not show a saved state; /progress remains the honest no-history
-state until the captured-session provider and UI are integrated. There is no
-durable client retry journal, process-restart recovery, hosted signed-JWT/
-PostgREST learner evidence or physical multi-device acceptance. PR #37's
-caller-owned Auth/vault work remains Draft pending protected hosted acceptance;
-no credentials were read and no hosted workflow was dispatched.
+## Captured-session quiz submission UI — Draft PR #43
+
+The N5 /quiz route now submits a completed round only when its caller injects a
+current CapturedReadyQuizSession. The app-level provider defaults to null; it
+does not create a fake user, initialize Auth, accept learner-entered URL/key
+settings or report a local score as saved. The capability contains only the
+verified owner ID, generation predicate and an RPC callback already bound by
+the caller to that session.
+
+The route creates one immutable owner-free attempt with a cryptographically
+random UUIDv4 and canonical UTC completion time, then calls
+submit_vocabulary_quiz_attempt(p_request). It displays saved success only after
+the adapter validates the server receipt and confirms the same captured
+generation is still current. The server-derived receipt count is shown
+separately from the provisional in-memory round score.
+
+A retryable transport failure retains the same attempt object, event ID and
+request payload in the open route; explicit retry therefore replays the same
+idempotency key. A late response after owner/generation change is discarded,
+and the pending attempt cannot be retried under a different account. Raw errors
+are redacted. The pending attempt is still memory-only: route exit/process
+restart recovery is not implemented, so this is not a durable offline queue.
+
+The /progress route remains the honest no-history state until the captured
+read-history RPC and pure projection are wired to a data-backed dashboard.
+There is no hosted signed-JWT/PostgREST learner evidence or physical
+multi-device acceptance. PR #37's caller-owned Auth/vault work remains Draft
+pending protected hosted acceptance; no credentials were read and no hosted
+workflow was dispatched.

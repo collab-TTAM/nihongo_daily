@@ -1,11 +1,16 @@
 # Nihongo Daily Flutter shell
 
-This is an explicitly labeled UI preview, not Personal Alpha. No login, real
-curriculum study flow, integrated SRS review, real grading, progress persistence, network adapter or live
-AI/voice is implemented. The `/progress` route now shows an explicit no-history
-state; it does not fabricate counters or mastery. N5/N4 selections and theme preferences last only for the
-current process. The seven-block allocation previews the frozen 120-minute
-default; every block is shown as unavailable and cannot record study completion.
+This is an explicitly labeled UI preview, not Personal Alpha. There is no
+app-wide login, integrated SRS review, real grading outside the N5 reading quiz,
+data-backed Progress dashboard or live AI/voice. The N5 quiz can submit a
+completed attempt only when a caller injects a current CapturedReadyQuizSession;
+the app default provider is null and never simulates Auth or save success. A
+retryable quiz submission keeps the same event ID only while the route remains
+open; durable restart/offline recovery is not implemented. The `/progress`
+route remains an explicit no-history state and does not fabricate counters or
+mastery. N5/N4 selections and theme preferences last only for the current
+process. The seven-block allocation previews the frozen 120-minute default;
+every block is shown as unavailable and cannot record study completion.
 
 ## Run and verify
 

@@ -3,10 +3,11 @@
 Rule version: `nd-quiz-recall-1`
 
 This is a pure, owner-bound projection component for the N5 vocabulary quiz.
-A validated append-only server receipt and read-only owner-history RPC now exist,
-but there is still no captured-session client repository, durable local queue or
-data-backed dashboard. The `/progress` route remains an honest no-history state
-and does not consume this projection; the quiz route remains in-memory.
+The validated append-only server receipt, read-only owner-history RPC and
+captured-session Dart adapter now exist. The /quiz route submits a completed
+round only when a caller injects a current ready-session capability; the app
+default remains null and never simulates Auth or save success. The /progress
+route remains an honest no-history state and does not yet consume this projection.
 
 ## Owner and event boundary
 
@@ -84,9 +85,12 @@ after content retirement. Reusing an event ID with changed content returns
 SYNC_CONFLICT. The response contains integer correct_count and answer_count only.
 No SRS counters, MASTERED state, study minutes or Daily Plan fields are updated.
 
-This is a server-side SQL component, not a configured app save path. The current
-/quiz screen remains process-local, /progress remains the explicit no-history
-state, and no default Auth/runtime or save-success behavior is enabled. The
-captured-session Dart adapter, durable client queue and hosted learner proof
-remain separate work. SQL role fixtures/native PostgreSQL concurrency are not
-signed-JWT or hosted Supabase evidence.
+The /quiz screen now uses the captured-session adapter for completed N5 rounds
+when a caller supplies a current session capability. The default provider stays
+null, so the normal preview remains unsaved and cannot claim a receipt. A
+retryable failure retains the same immutable event ID/payload only while the
+route remains mounted; there is no durable client queue or process-restart
+recovery. The /progress route is still the explicit no-history state and does
+not yet consume the owner-history RPC/projection. SQL role fixtures/native
+PostgreSQL concurrency and fixture session callbacks are not signed-JWT or
+hosted Supabase learner evidence.

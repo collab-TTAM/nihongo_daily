@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/widgets/page_body.dart';
 import '../../settings/application/preview_preferences.dart';
 import '../application/vocabulary_quiz_provider.dart';
+import '../data/vocabulary_quiz_attempt_repository.dart';
 import '../data/vocabulary_quiz_repository.dart';
 import '../domain/vocabulary_quiz.dart';
+import '../domain/vocabulary_quiz_progress.dart';
 
 class VocabularyQuizScreen extends ConsumerWidget {
   const VocabularyQuizScreen({super.key});
@@ -18,7 +22,7 @@ class VocabularyQuizScreen extends ConsumerWidget {
         const PageHeading(
           title: 'Kiểm tra nhanh',
           subtitle:
-              'Chọn cách đọc theo dữ liệu gốc. Kết quả chỉ tồn tại trong lượt hiện tại.',
+              'Chọn cách đọc theo dữ liệu gốc. Chỉ xác nhận đã lưu khi máy chủ trả receipt hợp lệ.',
         ),
         DropdownButton<PreviewLevel>(
           key: const Key('quiz-level'),
@@ -44,8 +48,7 @@ class VocabularyQuizScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         const Text(
-          'Chưa lưu lịch sử, mastery, tiến độ hoặc thời gian học. '
-          'Rời trang sẽ bỏ lượt trả lời này.',
+          'Không tự thay đổi SRS, MASTERED, thời gian học hoặc Daily Plan.',
         ),
       ],
     );
@@ -65,6 +68,15 @@ class _VocabularyQuizRound extends ConsumerStatefulWidget {
 class _VocabularyQuizRoundState extends ConsumerState<_VocabularyQuizRound> {
   int _batchIndex = 0;
   VocabularyQuizSession? _session;
+  VocabularyQuizAttempt? _pendingAttempt;
+  CapturedReadyQuizSession? _attemptSession;
+  VocabularyQuizAttemptReceipt? _savedReceipt;
+  String? _submissionMessage;
+  bool _isSubmitting = false;
+  bool _retryable = false;
+
+  bool get _canStartAnotherRound =>
+      _pendingAttempt == null || _savedReceipt != null;
 
   @override
   Widget build(BuildContext context) {
@@ -231,14 +243,206 @@ class _VocabularyQuizRoundState extends ConsumerState<_VocabularyQuizRound> {
           const SizedBox(height: 8),
           FilledButton(
             key: const Key('quiz-next'),
-            onPressed: () => setState(() {
-              _session = session.next(question.questionId);
-            }),
+            onPressed: () => _advance(session, question.questionId),
             child: const Text('Câu tiếp theo'),
           ),
         ],
       ],
     );
+  }
+
+  void _advance(VocabularyQuizSession session, String questionId) {
+    final next = session.next(questionId);
+    if (identical(next, session)) return;
+    setState(() => _session = next);
+    if (next.isComplete) _submitCompletedAttempt(next);
+  }
+
+  void _submitCompletedAttempt(VocabularyQuizSession completed) {
+    if (_pendingAttempt != null || _isSubmitting || _savedReceipt != null) {
+      return;
+    }
+    final capturedSession = ref.read(capturedReadyQuizSessionProvider);
+    if (capturedSession == null || !capturedSession.isCurrent) {
+      setState(() {
+        _submissionMessage =
+            'Chưa có phiên đăng nhập sẵn sàng. Kết quả chỉ giữ trong lượt hiện tại; chưa có dữ liệu được lưu.';
+        _retryable = false;
+      });
+      return;
+    }
+
+    try {
+      final attempt = VocabularyQuizAttempt.fromSession(
+        eventId: ref.read(vocabularyQuizAttemptIdGeneratorProvider)(),
+        completedAt: ref.read(vocabularyQuizAttemptClockProvider)().toUtc(),
+        session: completed,
+      );
+      setState(() {
+        _pendingAttempt = attempt;
+        _attemptSession = capturedSession;
+        _isSubmitting = true;
+        _submissionMessage = null;
+        _retryable = false;
+      });
+      unawaited(_submitAttempt(attempt, capturedSession));
+    } catch (_) {
+      setState(() {
+        _submissionMessage = 'Không thể chuẩn bị lượt kiểm tra để đồng bộ.';
+        _retryable = false;
+      });
+    }
+  }
+
+  Future<void> _submitAttempt(
+    VocabularyQuizAttempt attempt,
+    CapturedReadyQuizSession capturedSession,
+  ) async {
+    try {
+      final repositoryFactory = ref.read(
+        vocabularyQuizAttemptRepositoryFactoryProvider,
+      );
+      final result = await repositoryFactory(capturedSession).submit(attempt);
+      if (!_isCurrentSubmission(attempt, capturedSession)) return;
+      if (!result.isCurrent) {
+        _failSubmission(
+          attempt,
+          capturedSession,
+          'Phiên đăng nhập đã thay đổi. Không gửi lại lượt này sang tài khoản khác.',
+        );
+        return;
+      }
+      setState(() {
+        _savedReceipt = result.receipt;
+        _isSubmitting = false;
+        _submissionMessage = null;
+        _retryable = false;
+      });
+    } on VocabularyQuizSessionChanged {
+      _failSubmission(
+        attempt,
+        capturedSession,
+        'Phiên đăng nhập đã thay đổi. Không gửi lại lượt này sang tài khoản khác.',
+      );
+    } on VocabularyQuizSessionUnavailable {
+      _failSubmission(
+        attempt,
+        capturedSession,
+        'Phiên đăng nhập không còn sẵn sàng. Lượt này chưa được xác nhận đã lưu.',
+      );
+    } on VocabularyQuizRepositoryFailure catch (error) {
+      _failSubmission(
+        attempt,
+        capturedSession,
+        error.messageVi,
+        retryable: error.retryable,
+      );
+    } catch (_) {
+      _failSubmission(
+        attempt,
+        capturedSession,
+        'Không thể xác nhận kết quả kiểm tra. Hãy tải lại sau khi kiểm tra phiên.',
+      );
+    }
+  }
+
+  bool _isCurrentSubmission(
+    VocabularyQuizAttempt attempt,
+    CapturedReadyQuizSession capturedSession,
+  ) =>
+      mounted &&
+      identical(_pendingAttempt, attempt) &&
+      identical(_attemptSession, capturedSession);
+
+  void _failSubmission(
+    VocabularyQuizAttempt attempt,
+    CapturedReadyQuizSession capturedSession,
+    String message, {
+    bool retryable = false,
+  }) {
+    if (!_isCurrentSubmission(attempt, capturedSession)) return;
+    setState(() {
+      _isSubmitting = false;
+      _submissionMessage = message;
+      _retryable = retryable;
+    });
+  }
+
+  void _retrySubmission() {
+    final attempt = _pendingAttempt;
+    final capturedSession = _attemptSession;
+    if (attempt == null ||
+        capturedSession == null ||
+        !_retryable ||
+        _isSubmitting) {
+      return;
+    }
+    if (!capturedSession.isCurrent) {
+      _failSubmission(
+        attempt,
+        capturedSession,
+        'Phiên đăng nhập đã thay đổi. Không gửi lại lượt này sang tài khoản khác.',
+      );
+      return;
+    }
+    setState(() {
+      _isSubmitting = true;
+      _submissionMessage = null;
+      _retryable = false;
+    });
+    unawaited(_submitAttempt(attempt, capturedSession));
+  }
+
+  Widget _submissionStatus() {
+    if (_isSubmitting) {
+      return const Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LinearProgressIndicator(key: Key('quiz-save-progress')),
+          SizedBox(height: 8),
+          Text('Đang gửi kết quả đến tài khoản…'),
+        ],
+      );
+    }
+
+    final receipt = _savedReceipt;
+    if (receipt != null) {
+      return Text(
+        'Đã lưu vào tài khoản: ${receipt.correctCount}/${receipt.answerCount} câu đúng.',
+        key: const Key('quiz-saved-receipt'),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          _submissionMessage ??
+              'Chưa có phiên đăng nhập sẵn sàng. Kết quả chỉ giữ trong lượt hiện tại; chưa có dữ liệu được lưu.',
+          key: const Key('quiz-save-message'),
+        ),
+        if (_retryable) ...[
+          const SizedBox(height: 8),
+          const Text(
+            'Lần thử lại giữ nguyên mã và nội dung lượt để máy chủ có thể trả receipt gốc nếu lần gửi trước đã được nhận.',
+          ),
+          OutlinedButton(
+            key: const Key('quiz-save-retry'),
+            onPressed: _retrySubmission,
+            child: const Text('Thử đồng bộ lại'),
+          ),
+        ],
+      ],
+    );
+  }
+
+  void _clearSubmission() {
+    _pendingAttempt = null;
+    _attemptSession = null;
+    _savedReceipt = null;
+    _submissionMessage = null;
+    _isSubmitting = false;
+    _retryable = false;
   }
 
   Widget _buildResult(
@@ -251,7 +455,7 @@ class _VocabularyQuizRoundState extends ConsumerState<_VocabularyQuizRound> {
         const Text('Hoàn thành lượt ôn'),
         const SizedBox(height: 8),
         Text(
-          'Kết quả: ${session.scoreLabel}',
+          'Điểm tạm thời: ${session.scoreLabel}',
           key: const Key('quiz-score'),
           style: Theme.of(context).textTheme.headlineSmall,
         ),
@@ -269,19 +473,29 @@ class _VocabularyQuizRoundState extends ConsumerState<_VocabularyQuizRound> {
             ),
         ],
         const SizedBox(height: 12),
+        _submissionStatus(),
+        const SizedBox(height: 12),
         OutlinedButton(
           key: const Key('quiz-restart'),
-          onPressed: () => setState(() => _session = session.restart()),
+          onPressed: _canStartAnotherRound
+              ? () => setState(() {
+                  _session = session.restart();
+                  _clearSubmission();
+                })
+              : null,
           child: const Text('Làm lại lượt này'),
         ),
         if (round.hasNextBatch) ...[
           const SizedBox(height: 8),
           FilledButton(
             key: const Key('quiz-next-batch'),
-            onPressed: () => setState(() {
-              _batchIndex++;
-              _session = null;
-            }),
+            onPressed: _canStartAnotherRound
+                ? () => setState(() {
+                    _batchIndex++;
+                    _session = null;
+                    _clearSubmission();
+                  })
+                : null,
             child: const Text('Làm tiếp lượt kế tiếp'),
           ),
         ],
