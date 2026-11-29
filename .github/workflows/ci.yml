@@ -102,7 +102,7 @@ jobs:
       - id: strict-dart-format
         run: dart format --output=none --set-exit-if-changed .
       - name: Diagnose vocabulary quiz attempt formatter output
-        if: steps.strict-dart-format.outcome == 'failure' && github.event_name == 'pull_request' && github.event.pull_request.number == 43
+        if: failure() && steps.strict-dart-format.outcome == 'failure' && github.event_name == 'pull_request' && github.event.pull_request.number == 43
         working-directory: apps/flutter_app
         run: |
           target=test/features/quiz/vocabulary_quiz_progress_test.dart
