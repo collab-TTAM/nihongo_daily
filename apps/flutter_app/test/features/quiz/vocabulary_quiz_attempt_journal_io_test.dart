@@ -57,8 +57,7 @@ VocabularyQuizAttempt _attempt({
       .questions
       .first;
   return VocabularyQuizAttempt(
-    eventId:
-        '30000000-0000-4000-8000-${event.toString().padLeft(12, '0')}',
+    eventId: '30000000-0000-4000-8000-${event.toString().padLeft(12, '0')}',
     level: 'N5',
     completedAt: DateTime.utc(2026, 11, 29, 5, minute),
     answers: [
@@ -88,33 +87,39 @@ void main() {
     if (await root.exists()) await root.delete(recursive: true);
   });
 
-  test('reopens the same pending attempt after a new journal instance', () async {
-    final attempt = _attempt();
-    final first = _journal(root);
-    await first.enqueue(_ownerA, attempt);
-    await first.close();
+  test(
+    'reopens the same pending attempt after a new journal instance',
+    () async {
+      final attempt = _attempt();
+      final first = _journal(root);
+      await first.enqueue(_ownerA, attempt);
+      await first.close();
 
-    final reopened = _journal(root);
-    final pending = await reopened.loadPending(_ownerA);
+      final reopened = _journal(root);
+      final pending = await reopened.loadPending(_ownerA);
 
-    expect(pending, hasLength(1));
-    expect(pending.single.toJson(), attempt.toJson());
-    await reopened.close();
-  });
+      expect(pending, hasLength(1));
+      expect(pending.single.toJson(), attempt.toJson());
+      await reopened.close();
+    },
+  );
 
-  test('isolates owners and acknowledges only the matching owner/event', () async {
-    final journal = _journal(root);
-    final attempt = _attempt();
-    await journal.enqueue(_ownerA, attempt);
+  test(
+    'isolates owners and acknowledges only the matching owner/event',
+    () async {
+      final journal = _journal(root);
+      final attempt = _attempt();
+      await journal.enqueue(_ownerA, attempt);
 
-    expect(await journal.loadPending(_ownerB), isEmpty);
-    await journal.acknowledge(_ownerB, attempt.eventId);
-    expect(await journal.loadPending(_ownerA), hasLength(1));
+      expect(await journal.loadPending(_ownerB), isEmpty);
+      await journal.acknowledge(_ownerB, attempt.eventId);
+      expect(await journal.loadPending(_ownerA), hasLength(1));
 
-    await journal.acknowledge(_ownerA, attempt.eventId);
-    expect(await journal.loadPending(_ownerA), isEmpty);
-    await journal.close();
-  });
+      await journal.acknowledge(_ownerA, attempt.eventId);
+      expect(await journal.loadPending(_ownerA), isEmpty);
+      await journal.close();
+    },
+  );
 
   test('exact replay is idempotent and changed payload conflicts', () async {
     final journal = _journal(root);
@@ -158,19 +163,22 @@ void main() {
     await reopened.close();
   });
 
-  test('restores the previous committed state after an interrupted replacement', () async {
-    final journal = _journal(root);
-    final attempt = _attempt();
-    await journal.enqueue(_ownerA, attempt);
-    await journal.close();
+  test(
+    'restores the previous committed state after an interrupted replacement',
+    () async {
+      final journal = _journal(root);
+      final attempt = _attempt();
+      await journal.enqueue(_ownerA, attempt);
+      await journal.close();
 
-    await File('${root.path}/journal.json').rename(
-      '${root.path}/journal.backup',
-    );
-    final reopened = _journal(root);
-    expect(await reopened.loadPending(_ownerA), hasLength(1));
-    await reopened.close();
-  });
+      await File(
+        '${root.path}/journal.json',
+      ).rename('${root.path}/journal.backup');
+      final reopened = _journal(root);
+      expect(await reopened.loadPending(_ownerA), hasLength(1));
+      await reopened.close();
+    },
+  );
 
   test('corrupt state fails closed and is not deleted', () async {
     final state = File('${root.path}/journal.json');

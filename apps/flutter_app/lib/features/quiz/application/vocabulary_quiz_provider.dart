@@ -29,18 +29,18 @@ final vocabularyQuizAttemptJournalProvider =
     });
 
 final vocabularyQuizAttemptRepositoryFactoryProvider =
-    Provider<VocabularyQuizAttemptRepositoryFactory>(
-      (ref) {
-        final journal = ref.watch(vocabularyQuizAttemptJournalProvider);
-        return (session) => CapturedVocabularyQuizAttemptRepository(
-          captureSession: () => session,
-          journal: journal,
-        );
-      },
-    );
+    Provider<VocabularyQuizAttemptRepositoryFactory>((ref) {
+      final journal = ref.watch(vocabularyQuizAttemptJournalProvider);
+      return (session) => CapturedVocabularyQuizAttemptRepository(
+        captureSession: () => session,
+        journal: journal,
+      );
+    });
 
 final vocabularyQuizPendingAttemptsProvider =
-    FutureProvider.autoDispose<VocabularyQuizPendingAttemptSnapshot?>((ref) async {
+    FutureProvider.autoDispose<VocabularyQuizPendingAttemptSnapshot?>((
+      ref,
+    ) async {
       final session = ref.watch(capturedReadyQuizSessionProvider);
       if (session == null || !session.isCurrent) return null;
       final factory = ref.watch(vocabularyQuizAttemptRepositoryFactoryProvider);

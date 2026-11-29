@@ -53,7 +53,6 @@ VocabularyQuizAttempt _attempt() {
   );
 }
 
-
 final class _MemoryQuizAttemptJournal implements VocabularyQuizAttemptJournal {
   final records = <String, Map<String, VocabularyQuizAttempt>>{};
   bool failEnqueue = false;
@@ -79,7 +78,9 @@ final class _MemoryQuizAttemptJournal implements VocabularyQuizAttemptJournal {
 
   @override
   Future<List<VocabularyQuizAttempt>> loadPending(String ownerId) async =>
-      List.unmodifiable(records[ownerId]?.values ?? const <VocabularyQuizAttempt>[]);
+      List.unmodifiable(
+        records[ownerId]?.values ?? const <VocabularyQuizAttempt>[],
+      );
 
   @override
   Future<void> acknowledge(String ownerId, String eventId) async {
@@ -436,145 +437,163 @@ void main() {
       throwsA(isA<VocabularyQuizSessionUnavailable>()),
     );
   });
-  test('retains the exact immutable attempt when the RPC response is uncertain', () async {
-    final attempt = _attempt();
-    final journal = _MemoryQuizAttemptJournal();
-    final session = _session(
-      rpc: (_, __) async => throw StateError('redacted transport failure'),
-    );
-    final repository = CapturedVocabularyQuizAttemptRepository(
-      journal: journal,
-      captureSession: () => session,
-    );
+  test(
+    'retains the exact immutable attempt when the RPC response is uncertain',
+    () async {
+      final attempt = _attempt();
+      final journal = _MemoryQuizAttemptJournal();
+      final session = _session(
+        rpc: (_, __) async => throw StateError('redacted transport failure'),
+      );
+      final repository = CapturedVocabularyQuizAttemptRepository(
+        journal: journal,
+        captureSession: () => session,
+      );
 
-    await expectLater(
-      repository.submit(attempt),
-      throwsA(
-        isA<VocabularyQuizRepositoryFailure>().having(
-          (error) => error.code,
-          'code',
-          'NETWORK_UNAVAILABLE',
+      await expectLater(
+        repository.submit(attempt),
+        throwsA(
+          isA<VocabularyQuizRepositoryFailure>().having(
+            (error) => error.code,
+            'code',
+            'NETWORK_UNAVAILABLE',
+          ),
         ),
-      ),
-    );
+      );
 
-    final pending = await repository.loadPendingAttempts();
-    expect(pending.isCurrent, isTrue);
-    expect(pending.records, hasLength(1));
-    expect(pending.records.single.ownerId, _owner);
-    expect(pending.records.single.attempt.toJson(), attempt.toJson());
-  });
+      final pending = await repository.loadPendingAttempts();
+      expect(pending.isCurrent, isTrue);
+      expect(pending.records, hasLength(1));
+      expect(pending.records.single.ownerId, _owner);
+      expect(pending.records.single.attempt.toJson(), attempt.toJson());
+    },
+  );
 
-  test('journal write failure prevents the RPC from being dispatched', () async {
-    final journal = _MemoryQuizAttemptJournal()..failEnqueue = true;
-    var calls = 0;
-    final repository = CapturedVocabularyQuizAttemptRepository(
-      journal: journal,
-      captureSession: () => _session(
-        rpc: (_, __) async {
-          calls++;
-          return _receipt(_attempt());
-        },
-      ),
-    );
-
-    await expectLater(
-      repository.submit(_attempt()),
-      throwsA(
-        isA<VocabularyQuizRepositoryFailure>().having(
-          (error) => error.code,
-          'code',
-          'LOCAL_STORAGE_UNAVAILABLE',
+  test(
+    'journal write failure prevents the RPC from being dispatched',
+    () async {
+      final journal = _MemoryQuizAttemptJournal()..failEnqueue = true;
+      var calls = 0;
+      final repository = CapturedVocabularyQuizAttemptRepository(
+        journal: journal,
+        captureSession: () => _session(
+          rpc: (_, __) async {
+            calls++;
+            return _receipt(_attempt());
+          },
         ),
-      ),
-    );
-    expect(calls, 0);
-  });
+      );
 
-  test('valid receipt acknowledges the local attempt only after validation', () async {
-    final attempt = _attempt();
-    final journal = _MemoryQuizAttemptJournal();
-    final repository = CapturedVocabularyQuizAttemptRepository(
-      journal: journal,
-      captureSession: () => _session(
-        rpc: (_, __) async => _receipt(attempt),
-      ),
-    );
+      await expectLater(
+        repository.submit(_attempt()),
+        throwsA(
+          isA<VocabularyQuizRepositoryFailure>().having(
+            (error) => error.code,
+            'code',
+            'LOCAL_STORAGE_UNAVAILABLE',
+          ),
+        ),
+      );
+      expect(calls, 0);
+    },
+  );
 
-    await repository.submit(attempt);
+  test(
+    'valid receipt acknowledges the local attempt only after validation',
+    () async {
+      final attempt = _attempt();
+      final journal = _MemoryQuizAttemptJournal();
+      final repository = CapturedVocabularyQuizAttemptRepository(
+        journal: journal,
+        captureSession: () => _session(rpc: (_, __) async => _receipt(attempt)),
+      );
 
-    expect(await journal.loadPending(_owner), isEmpty);
-  });
+      await repository.submit(attempt);
 
-  test('local acknowledgement failure retains the same event for safe replay', () async {
-    final attempt = _attempt();
-    final journal = _MemoryQuizAttemptJournal()..failAcknowledge = true;
-    final requests = <Map<String, Object?>>[];
-    final repository = CapturedVocabularyQuizAttemptRepository(
-      journal: journal,
-      captureSession: () => _session(
-        rpc: (_, parameters) async {
-          requests.add(Map<String, Object?>.from(parameters['p_request']! as Map));
-          return _receipt(attempt);
-        },
-      ),
-    );
+      expect(await journal.loadPending(_owner), isEmpty);
+    },
+  );
 
-    await expectLater(
-      repository.submit(attempt),
-      throwsA(
-        isA<VocabularyQuizRepositoryFailure>()
-            .having((error) => error.code, 'code', 'LOCAL_STORAGE_UNAVAILABLE')
-            .having((error) => error.retryable, 'retryable', isTrue),
-      ),
-    );
-    expect(await journal.loadPending(_owner), hasLength(1));
+  test(
+    'local acknowledgement failure retains the same event for safe replay',
+    () async {
+      final attempt = _attempt();
+      final journal = _MemoryQuizAttemptJournal()..failAcknowledge = true;
+      final requests = <Map<String, Object?>>[];
+      final repository = CapturedVocabularyQuizAttemptRepository(
+        journal: journal,
+        captureSession: () => _session(
+          rpc: (_, parameters) async {
+            requests.add(
+              Map<String, Object?>.from(parameters['p_request']! as Map),
+            );
+            return _receipt(attempt);
+          },
+        ),
+      );
 
-    journal.failAcknowledge = false;
-    final replay = await repository.submit(attempt);
+      await expectLater(
+        repository.submit(attempt),
+        throwsA(
+          isA<VocabularyQuizRepositoryFailure>()
+              .having(
+                (error) => error.code,
+                'code',
+                'LOCAL_STORAGE_UNAVAILABLE',
+              )
+              .having((error) => error.retryable, 'retryable', isTrue),
+        ),
+      );
+      expect(await journal.loadPending(_owner), hasLength(1));
 
-    expect(requests, hasLength(2));
-    expect(requests[0], requests[1]);
-    expect(replay.receipt.eventId, attempt.eventId);
-    expect(await journal.loadPending(_owner), isEmpty);
-  });
+      journal.failAcknowledge = false;
+      final replay = await repository.submit(attempt);
 
-  test('late A response leaves a durable A record invisible to account B', () async {
-    final attempt = _attempt();
-    final journal = _MemoryQuizAttemptJournal();
-    var ownerACurrent = true;
-    final repositoryA = CapturedVocabularyQuizAttemptRepository(
-      journal: journal,
-      captureSession: () => _session(
-        ownerId: _owner,
-        current: (owner, generation) =>
-            owner == _owner && generation == 7 && ownerACurrent,
-        rpc: (_, __) async {
-          ownerACurrent = false;
-          return _receipt(attempt);
-        },
-      ),
-    );
+      expect(requests, hasLength(2));
+      expect(requests[0], requests[1]);
+      expect(replay.receipt.eventId, attempt.eventId);
+      expect(await journal.loadPending(_owner), isEmpty);
+    },
+  );
 
-    await expectLater(
-      repositoryA.submit(attempt),
-      throwsA(isA<VocabularyQuizSessionChanged>()),
-    );
+  test(
+    'late A response leaves a durable A record invisible to account B',
+    () async {
+      final attempt = _attempt();
+      final journal = _MemoryQuizAttemptJournal();
+      var ownerACurrent = true;
+      final repositoryA = CapturedVocabularyQuizAttemptRepository(
+        journal: journal,
+        captureSession: () => _session(
+          ownerId: _owner,
+          current: (owner, generation) =>
+              owner == _owner && generation == 7 && ownerACurrent,
+          rpc: (_, __) async {
+            ownerACurrent = false;
+            return _receipt(attempt);
+          },
+        ),
+      );
 
-    final ownerB = '22222222-2222-4222-8222-222222222222';
-    final repositoryB = CapturedVocabularyQuizAttemptRepository(
-      journal: journal,
-      captureSession: () => _session(
-        ownerId: ownerB,
-        generation: 8,
-        rpc: (_, __) async => _receipt(attempt),
-      ),
-    );
-    final pendingB = await repositoryB.loadPendingAttempts();
+      await expectLater(
+        repositoryA.submit(attempt),
+        throwsA(isA<VocabularyQuizSessionChanged>()),
+      );
 
-    expect(await journal.loadPending(_owner), hasLength(1));
-    expect(pendingB.records, isEmpty);
-    expect(pendingB.ownerId, ownerB);
-  });
+      final ownerB = '22222222-2222-4222-8222-222222222222';
+      final repositoryB = CapturedVocabularyQuizAttemptRepository(
+        journal: journal,
+        captureSession: () => _session(
+          ownerId: ownerB,
+          generation: 8,
+          rpc: (_, __) async => _receipt(attempt),
+        ),
+      );
+      final pendingB = await repositoryB.loadPendingAttempts();
 
+      expect(await journal.loadPending(_owner), hasLength(1));
+      expect(pendingB.records, isEmpty);
+      expect(pendingB.ownerId, ownerB);
+    },
+  );
 }

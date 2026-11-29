@@ -66,7 +66,9 @@ final class TransactionalVocabularyQuizAttemptJournal
           return;
         }
       }
-      final ownerCount = records.where((record) => record.ownerId == ownerId).length;
+      final ownerCount = records
+          .where((record) => record.ownerId == ownerId)
+          .length;
       if (ownerCount >= maxPendingPerOwner ||
           records.length >= maxPendingTotal) {
         throw const VocabularyQuizJournalFailure(
@@ -142,10 +144,10 @@ final class TransactionalVocabularyQuizAttemptJournal
       );
     }
     try {
-      final state = _strictObject(current.isEmpty ? null : jsonDecode(current), {
-        'format_version',
-        'records',
-      });
+      final state = _strictObject(
+        current.isEmpty ? null : jsonDecode(current),
+        {'format_version', 'records'},
+      );
       final rawRecords = state['records'];
       if (state['format_version'] != formatVersion ||
           rawRecords is! List ||
@@ -189,16 +191,11 @@ final class TransactionalVocabularyQuizAttemptJournal
       'format_version': formatVersion,
       'records': [
         for (final record in records)
-          {
-            'owner_id': record.ownerId,
-            'attempt': record.attempt.toJson(),
-          },
+          {'owner_id': record.ownerId, 'attempt': record.attempt.toJson()},
       ],
     });
     if (encoded.length > maxEncodedBytes) {
-      throw const VocabularyQuizJournalFailure(
-        VocabularyQuizJournalError.full,
-      );
+      throw const VocabularyQuizJournalFailure(VocabularyQuizJournalError.full);
     }
     return encoded;
   }

@@ -48,7 +48,8 @@ extension type _ObjectStore(JSObject _) implements JSObject {
 
 /// IndexedDB serializes read/modify/write in one readwrite transaction, so
 /// browser tabs cannot overwrite a newer pending attempt snapshot.
-final class IndexedDbQuizJournalTransactions implements QuizJournalTransactions {
+final class IndexedDbQuizJournalTransactions
+    implements QuizJournalTransactions {
   IndexedDbQuizJournalTransactions({
     this.databaseName = 'nihongo-daily-quiz-journal-v1',
   }) {
@@ -141,10 +142,7 @@ final class IndexedDbQuizJournalTransactions implements QuizJournalTransactions 
   }
 
   @override
-  Future<T> transact<T>(
-    bool write,
-    QuizJournalTransaction<T> operation,
-  ) async {
+  Future<T> transact<T>(bool write, QuizJournalTransaction<T> operation) async {
     if (_closed) {
       throw const VocabularyQuizJournalFailure(
         VocabularyQuizJournalError.unavailable,
@@ -200,17 +198,16 @@ final class IndexedDbQuizJournalTransactions implements QuizJournalTransactions 
               VocabularyQuizJournalError.corrupt,
             );
           }
-          value = operation(
-            raw == null ? null : (raw as JSString).toDart,
-            (next) {
-              if (!write || _closed) {
-                throw const VocabularyQuizJournalFailure(
-                  VocabularyQuizJournalError.unavailable,
-                );
-              }
-              store.write(next.toJS, 'state'.toJS);
-            },
-          );
+          value = operation(raw == null ? null : (raw as JSString).toDart, (
+            next,
+          ) {
+            if (!write || _closed) {
+              throw const VocabularyQuizJournalFailure(
+                VocabularyQuizJournalError.unavailable,
+              );
+            }
+            store.write(next.toJS, 'state'.toJS);
+          });
           ready = true;
         } on Object catch (error) {
           failure = error is VocabularyQuizJournalFailure

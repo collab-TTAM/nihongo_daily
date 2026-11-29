@@ -242,7 +242,10 @@ final class CapturedVocabularyQuizAttemptRepository
         generation: session.generation,
         records: [
           for (final attempt in attempts)
-            OwnedVocabularyQuizAttempt(ownerId: session.ownerId, attempt: attempt),
+            OwnedVocabularyQuizAttempt(
+              ownerId: session.ownerId,
+              attempt: attempt,
+            ),
         ],
         isCurrent: () => session.isCurrent,
       );
@@ -259,22 +262,24 @@ final class CapturedVocabularyQuizAttemptRepository
       case VocabularyQuizJournalError.conflict:
         return const VocabularyQuizRepositoryFailure(
           code: 'SYNC_CONFLICT',
-          messageVi: 'Mã lượt kiểm tra đã tồn tại với dữ liệu khác. Bản chờ được giữ nguyên.',
+          messageVi:
+              'Mã lượt kiểm tra đã tồn tại với dữ liệu khác. Bản chờ được giữ nguyên.',
           retryable: false,
         );
       case VocabularyQuizJournalError.full:
         return const VocabularyQuizRepositoryFailure(
           code: 'LOCAL_STORAGE_FULL',
-          messageVi: 'Hàng đợi kiểm tra trên thiết bị đã đầy. Chưa gửi lượt mới.',
+          messageVi:
+              'Hàng đợi kiểm tra trên thiết bị đã đầy. Chưa gửi lượt mới.',
           retryable: false,
         );
       case VocabularyQuizJournalError.corrupt:
         return VocabularyQuizRepositoryFailure(
-          code: 'LOCAL_STORAGE_UNAVAILABLE',
+          code: 'LOCAL_STORAGE_CORRUPT',
           messageVi: afterReceipt
-              ? 'Máy chủ đã xác nhận nhưng hàng đợi trên thiết bị chưa thể cập nhật.'
-              : 'Không thể đọc dữ liệu kiểm tra đã lưu trên thiết bị.',
-          retryable: true,
+              ? 'Máy chủ đã xác nhận kết quả, nhưng dữ liệu chờ trên thiết bị bị lỗi.'
+              : 'Dữ liệu kiểm tra chờ trên thiết bị không hợp lệ; kết quả chưa được gửi.',
+          retryable: false,
         );
       case VocabularyQuizJournalError.unavailable:
         return VocabularyQuizRepositoryFailure(

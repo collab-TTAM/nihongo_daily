@@ -52,7 +52,6 @@ const _entries = [
   ),
 ];
 
-
 final class _MemoryQuizAttemptJournal implements VocabularyQuizAttemptJournal {
   final records = <String, Map<String, VocabularyQuizAttempt>>{};
 
@@ -63,7 +62,9 @@ final class _MemoryQuizAttemptJournal implements VocabularyQuizAttemptJournal {
 
   @override
   Future<List<VocabularyQuizAttempt>> loadPending(String ownerId) async =>
-      List.unmodifiable(records[ownerId]?.values ?? const <VocabularyQuizAttempt>[]);
+      List.unmodifiable(
+        records[ownerId]?.values ?? const <VocabularyQuizAttempt>[],
+      );
 
   @override
   Future<void> acknowledge(String ownerId, String eventId) async {

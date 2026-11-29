@@ -29,8 +29,11 @@ final class FileQuizJournalTransactions implements QuizJournalTransactions {
         base = _join([home, 'Library', 'Application Support']);
       }
     } else if (Platform.isLinux) {
-      base = environment['XDG_DATA_HOME'] ??
-          (home == null || home.isEmpty ? null : _join([home, '.local', 'share']));
+      base =
+          environment['XDG_DATA_HOME'] ??
+          (home == null || home.isEmpty
+              ? null
+              : _join([home, '.local', 'share']));
     }
     if (base == null || base.isEmpty) {
       throw const VocabularyQuizJournalFailure(
@@ -43,10 +46,7 @@ final class FileQuizJournalTransactions implements QuizJournalTransactions {
   String _join(List<String> parts) => parts.join(Platform.pathSeparator);
 
   @override
-  Future<T> transact<T>(
-    bool write,
-    QuizJournalTransaction<T> operation,
-  ) async {
+  Future<T> transact<T>(bool write, QuizJournalTransaction<T> operation) async {
     RandomAccessFile? lock;
     try {
       final directory = await _directory();
@@ -111,11 +111,7 @@ final class FileQuizJournalTransactions implements QuizJournalTransactions {
     }
   }
 
-  Future<void> _writeAtomic(
-    File state,
-    File backup,
-    String contents,
-  ) async {
+  Future<void> _writeAtomic(File state, File backup, String contents) async {
     final suffix =
         '${DateTime.now().microsecondsSinceEpoch}-${_random.nextInt(1 << 32)}';
     final temporary = File('${state.path}.$suffix.tmp');
