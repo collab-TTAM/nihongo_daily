@@ -20,9 +20,21 @@ final class FileQuizJournalTransactions implements QuizJournalTransactions {
 
   static final Map<String, Future<void>> _processTails = {};
 
+  Object _safeDiagnosticError(Object error) {
+    if (error is FileSystemException) {
+      final code = error.osError?.errorCode;
+      return FileSystemException(
+        'File operation failed',
+        null,
+        code == null ? null : OSError('OS operation failed', code),
+      );
+    }
+    return StateError(error.runtimeType.toString());
+  }
+
   void _reportDiagnostic(String stage, Object error) {
     try {
-      _onDiagnostic?.call(stage, error);
+      _onDiagnostic?.call(stage, _safeDiagnosticError(error));
     } on Object {
       // Diagnostics must never change storage behavior.
     }

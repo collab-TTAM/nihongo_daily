@@ -244,7 +244,10 @@ void main() {
       );
       expect(diagnosticStage, 'create-directory');
       expect(diagnosticError, isA<FileSystemException>());
-      expect(diagnosticError.toString(), isNot(contains(blocker.path)));
+      final safeDiagnostic = diagnosticError! as FileSystemException;
+      expect(safeDiagnostic.path, isNull);
+      expect(safeDiagnostic.osError?.errorCode, isNotNull);
+      expect(safeDiagnostic.toString(), isNot(contains(blocker.path)));
       await journal.close();
     },
   );
