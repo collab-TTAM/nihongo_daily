@@ -524,3 +524,12 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
   and the caller-owned Supabase gateway without enabling default Auth/save
   simulation. PR #40 remains Draft; Issue #11 and all Personal Alpha gates stay
   open.
+
+
+## Daily Plan recorder formatter correction — 2026-11-30 UTC
+
+- Resumed the released #40 checkpoint after exact-head CI [46504440598](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46504440598) exposed only the strict Dart 3.35.4 formatter gate on `study_session_recorder.dart` and `study_session_recorder_test.dart`.
+- A temporary failure-only diagnostic printed the canonical unified diffs. Applied those exact formatting changes to both files and removed the diagnostic step from `.github/workflows/ci.yml`; the strict formatter/analyzer/test/wire/Web/Windows gates remain unchanged.
+- Diagnostic run: repo-sanity and AI boundary succeeded; Flutter format failed as expected and the diagnostic succeeded; Flutter analyze/tests/SRS+Kanji wire/Web were skipped by fail-fast. Database and Windows were still running at the last observation. This is not a full CI pass.
+- Changed paths in the formatter repair: `apps/flutter_app/lib/features/daily_plan/presentation/study_session_recorder.dart`, `apps/flutter_app/test/features/daily_plan/study_session_recorder_test.dart`, `.github/workflows/ci.yml`, and this status file. No behavior, assertion, API, migration, Auth strategy, RLS, secret or Pro-owned N4 file changed.
+- Next: verify the full latest-attempt CI on the formatter-repair HEAD. Cloud authoring runtime has no Flutter/Dart SDK; no local format/analyze/test/build is claimed.

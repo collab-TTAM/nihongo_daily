@@ -90,14 +90,6 @@ jobs:
           cache: true
       - run: flutter pub get --enforce-lockfile
       - run: dart format --output=none --set-exit-if-changed .
-      - name: Print canonical Dart formatter diff after a format failure
-        if: failure()
-        shell: bash
-        run: |
-          for path in lib/features/daily_plan/presentation/study_session_recorder.dart test/features/daily_plan/study_session_recorder_test.dart; do
-            echo "--- formatter diff: $path ---"
-            dart format --output=show "$path" | diff -u "$path" - || true
-          done
       - run: flutter analyze
       - run: flutter test
       - name: Verify pure SRS golden cases and emit actual wire payloads

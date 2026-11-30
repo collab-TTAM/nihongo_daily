@@ -76,9 +76,8 @@ class _DailyPlanSessionRecorderState
     _selectedArea = _firstArea;
   }
 
-  DailyPlanArea? get _firstArea => widget.availableAreas.isEmpty
-      ? null
-      : widget.availableAreas.first;
+  DailyPlanArea? get _firstArea =>
+      widget.availableAreas.isEmpty ? null : widget.availableAreas.first;
 
   @override
   void didUpdateWidget(covariant DailyPlanSessionRecorder oldWidget) {
@@ -89,8 +88,7 @@ class _DailyPlanSessionRecorderState
       _selectedArea = _firstArea;
       return;
     }
-    if (_activeArea != null &&
-        !widget.availableAreas.contains(_activeArea)) {
+    if (_activeArea != null && !widget.availableAreas.contains(_activeArea)) {
       _reset();
     }
     if (_selectedArea != null &&
@@ -228,14 +226,13 @@ class _DailyPlanSessionRecorderState
     await _submitPending();
   }
 
-  bool _canRetryManually(DailyPlanFailure failure) =>
-      !const {
-        DailyPlanErrorCode.unauthorized,
-        DailyPlanErrorCode.forbidden,
-        DailyPlanErrorCode.notFound,
-        DailyPlanErrorCode.validationFailure,
-        DailyPlanErrorCode.syncConflict,
-      }.contains(failure.code);
+  bool _canRetryManually(DailyPlanFailure failure) => !const {
+    DailyPlanErrorCode.unauthorized,
+    DailyPlanErrorCode.forbidden,
+    DailyPlanErrorCode.notFound,
+    DailyPlanErrorCode.validationFailure,
+    DailyPlanErrorCode.syncConflict,
+  }.contains(failure.code);
 
   Future<void> _submitPending() async {
     final event = _pending;
@@ -253,9 +250,7 @@ class _DailyPlanSessionRecorderState
       }
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         const SnackBar(
-          content: Text(
-            'Máy chủ đã xác nhận buổi học. Đang tải lại kế hoạch.',
-          ),
+          content: Text('Máy chủ đã xác nhận buổi học. Đang tải lại kế hoạch.'),
         ),
       );
       setState(() {
@@ -312,7 +307,7 @@ class _DailyPlanSessionRecorderState
       return _notice(
         'Ghi nhận buổi học chưa được kết nối',
         'Phiên hiện tại chỉ có quyền đọc kế hoạch. '
-        'Chưa có thao tác lưu buổi học.',
+            'Chưa có thao tác lưu buổi học.',
       );
     }
     if (widget.availableAreas.isEmpty) {
@@ -424,10 +419,7 @@ class _DailyPlanSessionRecorderState
             ],
             if (_localError != null) ...[
               const SizedBox(height: 8),
-              Text(
-                _localError!,
-                key: const Key('study-session-local-error'),
-              ),
+              Text(_localError!, key: const Key('study-session-local-error')),
             ],
             const SizedBox(height: 8),
             const Text(

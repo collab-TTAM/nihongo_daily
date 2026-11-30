@@ -211,27 +211,28 @@ void main() {
   testWidgets(
     'finish remains disabled before the minimum one-minute interval',
     (tester) async {
-    final gateway = WritableGateway();
-    final clock = FakeClock();
-    var now = DateTime.utc(2026, 10, 19, 7);
-    await mountRecorder(
-      tester,
-      repository: DailyPlanRepository(gateway),
-      clock: clock,
-      nowUtc: () => now,
-      eventIdGenerator: () => eventId,
-    );
-    await tester.tap(find.text('Bắt đầu học'));
-    await tester.pump();
-    clock.elapsed = const Duration(seconds: 59);
-    now = now.add(const Duration(seconds: 59));
-    await tester.pump(const Duration(seconds: 1));
-    final finish = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Kết thúc & lưu'),
-    );
-    expect(finish.onPressed, isNull);
-    expect(gateway.sent, isEmpty);
-  });
+      final gateway = WritableGateway();
+      final clock = FakeClock();
+      var now = DateTime.utc(2026, 10, 19, 7);
+      await mountRecorder(
+        tester,
+        repository: DailyPlanRepository(gateway),
+        clock: clock,
+        nowUtc: () => now,
+        eventIdGenerator: () => eventId,
+      );
+      await tester.tap(find.text('Bắt đầu học'));
+      await tester.pump();
+      clock.elapsed = const Duration(seconds: 59);
+      now = now.add(const Duration(seconds: 59));
+      await tester.pump(const Duration(seconds: 1));
+      final finish = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Kết thúc & lưu'),
+      );
+      expect(finish.onPressed, isNull);
+      expect(gateway.sent, isEmpty);
+    },
+  );
 
   testWidgets('session replacement stops timer before any dispatch', (
     tester,
@@ -290,9 +291,7 @@ void main() {
     await tester.tap(find.text('Kết thúc & lưu'));
     await tester.pump();
     expect(
-      find.text(
-        'Thời gian hệ thống không nhất quán. Buổi học chưa được gửi.',
-      ),
+      find.text('Thời gian hệ thống không nhất quán. Buổi học chưa được gửi.'),
       findsOneWidget,
     );
     expect(gateway.sent, isEmpty);
