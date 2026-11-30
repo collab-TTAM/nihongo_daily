@@ -76,6 +76,8 @@ jobs:
           python3 contracts/validate.py
           python3 -m unittest discover -s contracts -p 'test_*.py' -v
 
+      - name: Verify Web release smoke runner behavior
+        run: python3 scripts/test_web_release_smoke.py
       - name: Validate QA inventory and evidence regressions
         run: |
           python3 scripts/verify_qa.py
@@ -132,6 +134,8 @@ jobs:
         working-directory: .
         run: python3 -m contracts.validate_kanji_wire apps/flutter_app/build/kanji-wire-output.json
       - run: flutter build web --release
+      - name: Launch the built Web preview in headless Chromium
+        run: python3 ../../scripts/smoke_flutter_web.py build/web
       - uses: actions/upload-artifact@v4
         with:
           name: flutter-web-preview

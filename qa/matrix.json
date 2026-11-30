@@ -8,7 +8,8 @@
       "Validate authored curriculum exports",
       "Validate frozen contracts and regression cases",
       "Verify bundled Flutter curriculum matches canonical N5 export",
-      "Validate QA inventory and evidence regressions"
+      "Validate QA inventory and evidence regressions",
+      "Verify Web release smoke runner behavior"
     ],
     "database": [
       "Migration, grants, RLS, replay and concurrent uniqueness"
@@ -23,7 +24,8 @@
       "Verify actual Kanji capture wire payloads",
       "Validate actual Dart Kanji output against frozen contracts",
       "Run flutter build web --release",
-      "Run actions/upload-artifact@v4"
+      "Run actions/upload-artifact@v4",
+      "Launch the built Web preview in headless Chromium"
     ],
     "windows": [
       "Run flutter pub get --enforce-lockfile",
@@ -643,6 +645,27 @@
       ],
       "reproduce": "In apps/flutter_app with Flutter 3.35.4: flutter test test/features/quiz/vocabulary_quiz_screen_test.dart",
       "limitation": "Manual same-device recovery only; no background sync, hosted signed-JWT/PostgREST/RLS learner proof, multi-device reconciliation or default Auth provider. The /progress dashboard remains pending."
+    },
+    {
+      "id": "web-preview-launch",
+      "status": "automated-baseline",
+      "scope": "Serve the exact Flutter Web preview build on loopback and launch headless Chromium; verify the app title, Flutter host, bootstrap and compiled entrypoint are loaded.",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "scripts/test_web_release_smoke.py",
+          "contains": "test_requires_rendered_flutter_view_and_compiled_entrypoint"
+        },
+        {
+          "path": "scripts/smoke_flutter_web.py",
+          "contains": "def smoke_release"
+        }
+      ],
+      "issues": [
+        18
+      ],
+      "reproduce": "python3 scripts/test_web_release_smoke.py; cd apps/flutter_app && flutter build web --release && python3 ../../scripts/smoke_flutter_web.py build/web",
+      "limitation": "Headless CI preview launch only. It does not inspect interactive navigation, responsive/device matrix, browser console, Windows executable launch, signed-in learner state or the full learner journey; browser-windows-smoke remains pending."
     }
   ],
   "findings": [

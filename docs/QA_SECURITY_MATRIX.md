@@ -161,3 +161,8 @@ or App Store release, auth strategy, expanded collection, material AI spend,
 production deletion and security reduction. No deployment/release is performed.
 Next sequential implementation priority: #22 atomic authoritative review path;
 #31 runtime binding and #11 plan/session integration remain queued independently.
+
+
+## Headless Web preview launch baseline — `web-preview-launch`
+
+The Flutter job now serves the exact `build/web` artifact only on `127.0.0.1`, launches headless Chromium with an isolated temporary profile, and verifies the `Nihongo Daily` title, a mounted Flutter host element, the bootstrap script and a compiled Dart entrypoint response. Standard-library tests reject incomplete artifacts, failed browser results, missing host/entrypoint responses and non-loopback URLs. This is a CI artifact-launch baseline, not the pending `browser-windows-smoke` release gate: it does not cover interactive navigation, the responsive/manual browser matrix, Windows executable launch, authenticated learner state or a complete journey.
