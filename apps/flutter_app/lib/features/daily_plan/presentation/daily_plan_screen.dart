@@ -76,7 +76,10 @@ class _DailyPlanError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final DailyPlanFailure? failure = error is DailyPlanFailure ? error : null;
+    DailyPlanFailure? failure;
+    if (error is DailyPlanFailure) {
+      failure = error;
+    }
     if (failure?.code == DailyPlanErrorCode.notFound) {
       return _DailyPlanState(
         icon: Icons.event_busy_outlined,

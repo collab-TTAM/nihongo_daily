@@ -453,3 +453,17 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Exact-head run `46453085053` failed only at `dart format --output=none --set-exit-if-changed .`; the log named the two new Daily Plan Dart files and skipped downstream Flutter steps.
 - Diagnostic-only run `46453544112` printed the canonical Dart 3.35.4 formatter output for those two files. The output is being applied verbatim and the temporary `if: failure()` workflow diagnostic is removed in the same follow-up commit. This diagnostic run is not a green build: the Flutter job intentionally failed at the unchanged format gate; repo-sanity and AI-boundary passed, database migration/wire checks passed, and other job completion is not used as Personal Alpha evidence.
 - Next exact-head CI must run format, analyze, tests, SRS/Kanji wire validation, web release build and Windows release build without skipped downstream jobs.
+
+
+## Analyze repair — 2026-11-30
+
+- Exact-head CI `46453928951` confirmed the formatter correction (format PASS),
+  repository sanity, disposable database/RLS and AI-boundary checks. Flutter
+  analyze then found one conditional type-inference error in the new Daily Plan
+  error-state widget: the conditional expression retained `Object?` instead
+  of narrowing to `DailyPlanFailure?`.
+- Replaced that expression with explicit local type narrowing. No runtime
+  behavior, retry policy, tests, contracts or security gates were weakened.
+  The next exact-head CI must run analyze, all Flutter tests, SRS/Kanji wire
+  validation, Web build and Windows build; the prior analyze failure caused
+  downstream Flutter steps to be skipped.
