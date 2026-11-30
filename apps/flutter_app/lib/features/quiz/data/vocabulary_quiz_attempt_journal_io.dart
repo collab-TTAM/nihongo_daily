@@ -8,12 +8,25 @@ import 'vocabulary_quiz_attempt_journal.dart';
 /// in-process mutex plus an OS file lock serializes read/modify/write. Writes
 /// use a flushed same-directory temp plus recoverable backup rename.
 final class FileQuizJournalTransactions implements QuizJournalTransactions {
-  FileQuizJournalTransactions({Directory? root}) : _root = root;
+  FileQuizJournalTransactions({
+    Directory? root,
+    void Function(String stage, Object error)? onDiagnostic,
+  }) : _root = root,
+       _onDiagnostic = onDiagnostic;
 
   final Directory? _root;
+  final void Function(String stage, Object error)? _onDiagnostic;
   final Random _random = Random.secure();
 
   static final Map<String, Future<void>> _processTails = {};
+
+  void _reportDiagnostic(String stage, Object error) {
+    try {
+      _onDiagnostic?.call(stage, error);
+    } on Object {
+      // Diagnostics must never change storage behavior.
+    }
+  }
 
   Future<T> _withProcessLock<T>(String key, Future<T> Function() action) async {
     final previous = _processTails[key] ?? Future<void>.value();
@@ -66,20 +79,33 @@ final class FileQuizJournalTransactions implements QuizJournalTransactions {
 
   @override
   Future<T> transact<T>(bool write, QuizJournalTransaction<T> operation) async {
+    var stage = 'create-directory';
     try {
       final directory = await _directory();
       final path = directory.absolute.path;
       final key = Platform.isWindows ? path.toLowerCase() : path;
+      stage = 'wait-process-lock';
       return await _withProcessLock(key, () async {
         RandomAccessFile? lock;
+        var transactionStage = 'open-lock-file';
+        var diagnosticReported = false;
+
+        void reportDiagnostic(String name, Object error) {
+          diagnosticReported = true;
+          _reportDiagnostic(name, error);
+        }
+
         try {
           final state = File(_join([directory.path, 'journal.json']));
           final backup = File(_join([directory.path, 'journal.backup']));
           final lockFile = File(_join([directory.path, 'journal.lock']));
           lock = await lockFile.open(mode: FileMode.append);
+          transactionStage = 'acquire-file-lock';
           await lock.lock(FileLock.exclusive);
+          transactionStage = 'recover-backup';
           await _recover(state, backup);
           String? current;
+          transactionStage = 'read-state';
           if (await state.exists()) {
             if (await state.length() >
                 TransactionalVocabularyQuizAttemptJournal.maxEncodedBytes) {
@@ -91,6 +117,7 @@ final class FileQuizJournalTransactions implements QuizJournalTransactions {
           }
           String? replacement;
           var replaced = false;
+          transactionStage = 'apply-transaction';
           final value = operation(current, (next) {
             if (!write || replaced) {
               throw const VocabularyQuizJournalFailure(
@@ -101,12 +128,21 @@ final class FileQuizJournalTransactions implements QuizJournalTransactions {
             replaced = true;
           });
           if (replaced) {
-            await _writeAtomic(state, backup, replacement!);
+            transactionStage = 'write-atomic';
+            await _writeAtomic(
+              state,
+              backup,
+              replacement!,
+              onFailure: reportDiagnostic,
+            );
           }
           return value;
         } on VocabularyQuizJournalFailure {
           rethrow;
-        } on Object {
+        } on Object catch (error) {
+          if (!diagnosticReported) {
+            reportDiagnostic(transactionStage, error);
+          }
           throw const VocabularyQuizJournalFailure(
             VocabularyQuizJournalError.unavailable,
           );
@@ -127,7 +163,8 @@ final class FileQuizJournalTransactions implements QuizJournalTransactions {
       });
     } on VocabularyQuizJournalFailure {
       rethrow;
-    } on Object {
+    } on Object catch (error) {
+      _reportDiagnostic(stage, error);
       throw const VocabularyQuizJournalFailure(
         VocabularyQuizJournalError.unavailable,
       );
@@ -142,7 +179,12 @@ final class FileQuizJournalTransactions implements QuizJournalTransactions {
     }
   }
 
-  Future<void> _writeAtomic(File state, File backup, String contents) async {
+  Future<void> _writeAtomic(
+    File state,
+    File backup,
+    String contents, {
+    required void Function(String stage, Object error) onFailure,
+  }) async {
     var stage = 'write-temporary';
     try {
       final suffix =
@@ -179,23 +221,9 @@ final class FileQuizJournalTransactions implements QuizJournalTransactions {
         }
       }
     } on Object catch (error) {
-      _debugFailure(stage, error);
+      onFailure(stage, error);
       rethrow;
     }
-  }
-
-  void _debugFailure(String stage, Object error) {
-    assert(() {
-      final osErrorCode = error is FileSystemException
-          ? error.osError?.errorCode
-          : null;
-      // ignore: avoid_print
-      print(
-        'Quiz journal native storage failure at $stage '
-        '(${error.runtimeType}; osErrorCode=$osErrorCode).',
-      );
-      return true;
-    }());
   }
 
   @override

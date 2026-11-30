@@ -72,9 +72,23 @@ VocabularyQuizAttempt _attempt({
   );
 }
 
+void _printJournalDiagnostic(String stage, Object error) {
+  final osErrorCode = error is FileSystemException
+      ? error.osError?.errorCode
+      : null;
+  // ignore: avoid_print
+  print(
+    'Quiz journal native storage failure at $stage '
+    '(${error.runtimeType}; osErrorCode=$osErrorCode).',
+  );
+}
+
 TransactionalVocabularyQuizAttemptJournal _journal(Directory root) =>
     TransactionalVocabularyQuizAttemptJournal(
-      FileQuizJournalTransactions(root: root),
+      FileQuizJournalTransactions(
+        root: root,
+        onDiagnostic: _printJournalDiagnostic,
+      ),
     );
 
 void main() {
@@ -200,23 +214,34 @@ void main() {
     await journal.close();
   });
 
-  test('filesystem failure is returned as a safe storage error', () async {
-    final blocker = File('${root.path}/not-a-directory');
-    await blocker.writeAsString('occupied');
-    final journal = TransactionalVocabularyQuizAttemptJournal(
-      FileQuizJournalTransactions(root: Directory(blocker.path)),
-    );
-
-    await expectLater(
-      journal.loadPending(_ownerA),
-      throwsA(
-        isA<VocabularyQuizJournalFailure>().having(
-          (error) => error.code,
-          'code',
-          VocabularyQuizJournalError.unavailable,
+  test(
+    'filesystem failure is safe and reports only diagnostic stage/type',
+    () async {
+      final blocker = File('${root.path}/not-a-directory');
+      await blocker.writeAsString('occupied');
+      final diagnostics = <String>[];
+      final journal = TransactionalVocabularyQuizAttemptJournal(
+        FileQuizJournalTransactions(
+          root: Directory(blocker.path),
+          onDiagnostic: (stage, error) {
+            diagnostics.add('$stage:${error.runtimeType}');
+          },
         ),
-      ),
-    );
-    await journal.close();
-  });
+      );
+
+      await expectLater(
+        journal.loadPending(_ownerA),
+        throwsA(
+          isA<VocabularyQuizJournalFailure>().having(
+            (error) => error.code,
+            'code',
+            VocabularyQuizJournalError.unavailable,
+          ),
+        ),
+      );
+      expect(diagnostics, ['create-directory:FileSystemException']);
+      expect(diagnostics.single, isNot(contains(blocker.path)));
+      await journal.close();
+    },
+  );
 }
