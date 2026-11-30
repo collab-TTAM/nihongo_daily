@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nihongo_daily/features/daily_plan/data/daily_plan_repository.dart';
 import 'package:nihongo_daily/features/daily_plan/domain/daily_plan.dart';
 import 'package:nihongo_daily/features/daily_plan/presentation/study_session_recorder.dart';
+import 'package:nihongo_daily/shared/widgets/page_body.dart';
 
 Map<String, Object?> planJson() => {
   'plan_date': '2026-10-19',
@@ -79,13 +80,17 @@ Future<void> mountRecorder(
     ProviderScope(
       child: MaterialApp(
         home: Scaffold(
-          body: DailyPlanSessionRecorder(
-            repository: repository,
-            date: DailyPlanDate('2026-10-19'),
-            availableAreas: availableAreas,
-            clockFactory: () => clock,
-            nowUtc: nowUtc,
-            eventIdGenerator: eventIdGenerator,
+          body: PageBody(
+            children: [
+              DailyPlanSessionRecorder(
+                repository: repository,
+                date: DailyPlanDate('2026-10-19'),
+                availableAreas: availableAreas,
+                clockFactory: () => clock,
+                nowUtc: nowUtc,
+                eventIdGenerator: eventIdGenerator,
+              ),
+            ],
           ),
         ),
       ),
@@ -227,9 +232,14 @@ void main() {
       clock.elapsed = const Duration(seconds: 59);
       now = now.add(const Duration(seconds: 59));
       await tester.pump(const Duration(seconds: 1));
-      final finish = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Kết thúc & lưu'),
+      final finishButton = find.ancestor(
+        of: find.text('Kết thúc & lưu'),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is ButtonStyleButton,
+        ),
       );
+      expect(finishButton, findsOneWidget);
+      final finish = tester.widget<ButtonStyleButton>(finishButton);
       expect(finish.onPressed, isNull);
       expect(gateway.sent, isEmpty);
     },
@@ -310,7 +320,10 @@ void main() {
       size: const Size(320, 640),
     );
     await tester.pumpAndSettle();
+    expect(find.byType(SingleChildScrollView), findsOneWidget);
     expect(find.text('Ghi nhận buổi học'), findsOneWidget);
+    await tester.ensureVisible(find.text('Bắt đầu học'));
+    await tester.pumpAndSettle();
     expect(find.text('Bắt đầu học'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
