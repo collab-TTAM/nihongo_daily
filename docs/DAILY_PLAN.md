@@ -182,3 +182,33 @@ not-found empty state, redacted offline/manual retry, late response after sessio
 replacement and 320px/200% text. These are component tests only; hosted JWT,
 profile provisioning, real session recording, crash recovery and two-device
 synchronization remain release gates.
+
+
+## Caller-owned study-session timer — Draft PR #40
+
+The /plan screen now offers one explicit timer for the plan's non-BLOCKED
+areas only when its injected DailyPlanRepository is backed by a current
+DailyPlanStudySessionGateway. The default app provider remains null; a
+read-only gateway shows an unavailable notice and cannot start or submit a
+session.
+
+The timer uses a monotonic stopwatch for elapsed display and UTC wall-clock
+instants for the immutable study-submit-v1 event. It permits one active area
+at a time, requires at least 60 seconds, rejects intervals over 25 hours and
+fails closed if wall-clock and monotonic duration differ by more than ten
+seconds. The client sends only the existing five-field event; the server
+continues to derive owner, validate the profile-local day/availability/overlap,
+and calculate whole-minute credit.
+
+The UI reports success only after DailyPlanRepository.submit validates the
+authoritative server response, then invalidates and reloads the plan instead of
+displaying a potentially stale replay snapshot. An uncertain/nonterminal result
+keeps the exact same event ID and timestamps for an explicit manual retry.
+There is no automatic retry and no local success state.
+
+**Limit:** the active timer and pending retry are in memory only. Closing or
+restarting the route/process before server confirmation loses that local
+pending event; no durable study-session journal or offline restart recovery is
+claimed. The time is authenticated self-report, not proof of attention,
+curriculum completion or mastery. Hosted JWT, real learner gateway, restart and
+two-device acceptance remain open.

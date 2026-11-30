@@ -66,6 +66,10 @@ final class DailyPlanRepository {
   const DailyPlanRepository(this._session);
   final DailyPlanSessionGateway _session;
 
+  bool get isCurrent => _session.isCurrent;
+
+  bool get canSubmitStudySession => _session is DailyPlanStudySessionGateway;
+
   Future<DailyPlan> load(DailyPlanDate date) => _execute(
     date,
     () => _session.getDailyPlan({'p_request': date.toRequestJson()}),

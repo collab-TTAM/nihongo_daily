@@ -300,7 +300,7 @@
     {
       "id": "daily-plan-screen",
       "status": "automated-baseline",
-      "scope": "Typed /plan screen with fail-closed no-session/profile-date states, loading, empty, redacted offline retry, server data and seven-block accessible rendering",
+      "scope": "Typed /plan screen with fail-closed no-session/profile-date states, loading, empty, redacted offline retry, server data and seven-block accessible rendering; one active timer, server-confirmed completed-session submit and explicit same-event retry",
       "ci_job": "flutter",
       "anchors": [
         {
@@ -310,6 +310,14 @@
         {
           "path": "apps/flutter_app/lib/features/daily_plan/application/daily_plan_provider.dart",
           "contains": "profileDailyPlanDateProvider"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/study_session_recorder_test.dart",
+          "contains": "successful timer submits one immutable event and waits for server confirmation"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/study_session_recorder_test.dart",
+          "contains": "manual retry reuses the exact immutable event after network failure"
         }
       ],
       "issues": [

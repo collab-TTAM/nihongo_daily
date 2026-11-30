@@ -5,6 +5,7 @@ import '../../../shared/widgets/page_body.dart';
 import '../application/daily_plan_provider.dart';
 import '../data/daily_plan_repository.dart';
 import '../domain/daily_plan.dart';
+import 'study_session_recorder.dart';
 
 class DailyPlanScreen extends ConsumerWidget {
   const DailyPlanScreen({super.key});
@@ -37,7 +38,11 @@ class DailyPlanScreen extends ConsumerWidget {
                   error: error,
                   onRetry: () => ref.invalidate(dailyPlanProvider),
                 ),
-                data: (plan) => _DailyPlanContent(plan: plan),
+                data: (plan) => _DailyPlanContent(
+                  plan: plan,
+                  repository: repository!,
+                  date: date!,
+                ),
               );
 
     return PageBody(
@@ -147,9 +152,15 @@ class _DailyPlanState extends StatelessWidget {
 }
 
 class _DailyPlanContent extends StatelessWidget {
-  const _DailyPlanContent({required this.plan});
+  const _DailyPlanContent({
+    required this.plan,
+    required this.repository,
+    required this.date,
+  });
 
   final DailyPlan plan;
+  final DailyPlanRepository repository;
+  final DailyPlanDate date;
 
   @override
   Widget build(BuildContext context) {
@@ -189,12 +200,21 @@ class _DailyPlanContent extends StatelessWidget {
                 ],
                 const SizedBox(height: 12),
                 const Text(
-                  'Tiến độ lấy từ máy chủ. Màn hình này không tự ghi nhận '
-                  'thời gian hoặc hoàn thành buổi học.',
+                  'Tiến độ lấy từ máy chủ. Buổi học chỉ được ghi nhận sau khi '
+                  'người dùng kết thúc và máy chủ xác nhận.',
                 ),
               ],
             ),
           ),
+        ),
+        const SizedBox(height: 16),
+        DailyPlanSessionRecorder(
+          repository: repository,
+          date: date,
+          availableAreas: [
+            for (final block in plan.blocks)
+              if (block.status != DailyPlanStatus.blocked) block.area,
+          ],
         ),
         const SizedBox(height: 16),
         Text('Bảy phần học', style: Theme.of(context).textTheme.titleLarge),

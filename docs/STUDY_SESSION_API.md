@@ -74,3 +74,28 @@ and17 QA regressions passed. No local PostgreSQL/jsonschema/full Flutter test:
 these and the new-source builds require exact-head CI. Historical02e9ee0 green
 CI is not execution evidence for this increment. Keep #11/#40 and all14 hosted
 Personal Alpha gates open; no merge/deployment/schedule/security reduction.
+
+
+## Caller-owned timer/completion UI — Draft PR #40
+
+The Flutter /plan route now includes an opt-in timer only when the caller
+injects a current DailyPlanStudySessionGateway capability through the existing
+repository. Read-only gateways and the default null provider cannot start a
+timer or claim completion. The recorder exposes only non-BLOCKED plan areas
+and allows one active session at a time.
+
+The client uses a monotonic stopwatch for elapsed display, creates one
+cryptographically random UUIDv4 at completion, and sends the existing immutable
+five-field UTC event. It requires 60 seconds to 25 hours and rejects a wall-clock
+drift greater than ten seconds from the monotonic duration. The server remains
+authoritative for profile-local day, availability, overlap, replay and credited
+whole minutes. The UI refreshes get_daily_plan after a validated submit
+response; it does not use an old replay response as the latest total.
+
+Network/provider/rate/unknown outcomes retain the exact event in memory and
+offer only an explicit manual retry with the same event ID and timestamps.
+Definitive validation/ownership/conflict errors do not offer retry. No automatic
+dispatch, local saved state, durable queue, process-restart recovery or
+multi-device synchronization is introduced by this increment. Pending state is
+lost if the route/process closes before confirmation; a durable study-session
+journal and caller-owned Supabase gateway remain separate required work.
