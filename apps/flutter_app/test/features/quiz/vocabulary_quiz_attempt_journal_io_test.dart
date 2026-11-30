@@ -107,6 +107,7 @@ void main() {
     () async {
       final attempt = _attempt();
       final first = _journal(root);
+      expect(await first.loadPending(_ownerA), isEmpty);
       await first.enqueue(_ownerA, attempt);
       await first.close();
 
@@ -219,12 +220,14 @@ void main() {
     () async {
       final blocker = File('${root.path}/not-a-directory');
       await blocker.writeAsString('occupied');
-      final diagnostics = <String>[];
+      String? diagnosticStage;
+      Object? diagnosticError;
       final journal = TransactionalVocabularyQuizAttemptJournal(
         FileQuizJournalTransactions(
           root: Directory(blocker.path),
           onDiagnostic: (stage, error) {
-            diagnostics.add('$stage:${error.runtimeType}');
+            diagnosticStage = stage;
+            diagnosticError = error;
           },
         ),
       );
@@ -239,8 +242,9 @@ void main() {
           ),
         ),
       );
-      expect(diagnostics, ['create-directory:FileSystemException']);
-      expect(diagnostics.single, isNot(contains(blocker.path)));
+      expect(diagnosticStage, 'create-directory');
+      expect(diagnosticError, isA<FileSystemException>());
+      expect(diagnosticError.toString(), isNot(contains(blocker.path)));
       await journal.close();
     },
   );

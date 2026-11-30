@@ -136,7 +136,7 @@ final class TransactionalVocabularyQuizAttemptJournal
   }
 
   List<OwnedVocabularyQuizAttempt> _decode(String? current) {
-    if (current == null) return const [];
+    if (current == null) return <OwnedVocabularyQuizAttempt>[];
     if (current.length > maxEncodedBytes) {
       throw const VocabularyQuizJournalFailure(
         VocabularyQuizJournalError.corrupt,
