@@ -467,3 +467,12 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
   The next exact-head CI must run analyze, all Flutter tests, SRS/Kanji wire
   validation, Web build and Windows build; the prior analyze failure caused
   downstream Flutter steps to be skipped.
+
+
+## Daily Plan typed-error promotion repair — core-20261130T1809Z-pr40-fix-screen-error-promotion
+
+- Resumed the released Issue #11 branch `automation/issue-11-daily-plan` from exact HEAD `70ae8ef17ccbc216b2825e899b1660c1d94444c6`; base main remains `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`. The prior heartbeat was over 90 minutes old and no newer active writer evidence existed.
+- Exact-head Actions [46454250788](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46454250788) matched `70ae8ef17ccbc216b2825e899b1660c1d94444c6`: repository sanity, AI boundary and disposable database/RLS all passed. Flutter analyze failed at `daily_plan_screen.dart:81` because Dart cannot promote the public instance field read `error`; Windows release compilation failed on the same error. Flutter tests, SRS/Kanji wire validation, Web build and Windows artifact upload were skipped after the compile failure.
+- Captured the widget's `error` property into a final local before the `DailyPlanFailure` type test, then assign only the promoted local. Added a widget regression for a permanent `VALIDATION_FAILURE`: it must show the fixed Vietnamese message, hide raw server text and offer no retry.
+- Changed paths in this repair: `apps/flutter_app/lib/features/daily_plan/presentation/daily_plan_screen.dart`, `apps/flutter_app/test/features/daily_plan/daily_plan_screen_test.dart`, and this status document. Existing error, offline-retry, not-found and late-session tests remain intact. No local Flutter/Dart SDK is available in this cloud runtime; the new exact-head Actions run is the required formatter/analyze/test/Web/Windows verification and is not yet claimed as passed.
+- No Auth/provider strategy, credential handling, API wire contract, migration/RLS, CI gate, QA threshold, Pro-owned N4 content, merge, deployment or release changed. PR #40 remains Draft and #11 remains open. Next: inspect every job and step on the new exact HEAD; only after full CI passes, continue caller-owned session integration and hosted learner evidence.

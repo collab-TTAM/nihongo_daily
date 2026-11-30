@@ -158,6 +158,26 @@ void main() {
     expect(find.textContaining('0 / 120'), findsNothing);
   });
 
+  testWidgets('permanent typed failure is redacted and not retryable', (
+    tester,
+  ) async {
+    final gateway = Gateway()
+      ..response = () async => {
+        'code': 'VALIDATION_FAILURE',
+        'message_vi': 'private server detail',
+        'retryable': false,
+      };
+    await mountScreen(
+      tester,
+      repository: DailyPlanRepository(gateway),
+      date: date,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Dữ liệu học tập không hợp lệ.'), findsOneWidget);
+    expect(find.textContaining('private server detail'), findsNothing);
+    expect(find.text('Thử lại'), findsNothing);
+  });
+
   testWidgets('offline failure is redacted and manual retry can recover', (
     tester,
   ) async {
