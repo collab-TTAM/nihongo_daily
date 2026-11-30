@@ -159,10 +159,9 @@ its audio availability/valid-session acceptance. No secrets are requested in cha
 Human gates in AUTOMATION.md remain unchanged: destructive migrations, production
 or App Store release, auth strategy, expanded collection, material AI spend,
 production deletion and security reduction. No deployment/release is performed.
-Next sequential implementation priority: #22 atomic authoritative review path;
-#31 runtime binding and #11 plan/session integration remain queued independently.
+Code baselines for #20/#22/#11 are present in open Draft PRs, but they are not accepted release evidence. Next: protected hosted A/B and Windows restore for #37, then complete the #18 browser/Windows learner journey and physical two-device sync when the protected environment and devices are available.
 
 
 ## Headless Web preview launch baseline — `web-preview-launch`
 
-The Flutter job now serves the exact `build/web` artifact only on `127.0.0.1`, launches headless Chromium with an isolated temporary profile, and verifies the `Nihongo Daily` title, a mounted Flutter host element, the bootstrap script and a compiled Dart entrypoint response. Standard-library tests reject incomplete artifacts, failed browser results, missing host/entrypoint responses and non-loopback URLs. This is a CI artifact-launch baseline, not the pending `browser-windows-smoke` release gate: it does not cover interactive navigation, the responsive/manual browser matrix, Windows executable launch, authenticated learner state or a complete journey.
+The Flutter job now serves the exact `build/web` artifact only on `127.0.0.1`, launches headless Chromium with an isolated temporary profile, and verifies the `Nihongo Daily` title, a mounted Flutter host element, the bootstrap script and a compiled Dart entrypoint response. Standard-library tests reject incomplete artifacts, failed browser results, missing host/entrypoint responses, non-loopback URLs and symlinks escaping the build root. The test runner imports the sibling module directly and serves no path outside the generated artifact. This is a CI artifact-launch baseline, not the pending `browser-windows-smoke` release gate: it does not cover interactive navigation, the responsive/manual browser matrix, Windows executable launch, authenticated learner state or a complete journey.

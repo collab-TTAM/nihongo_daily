@@ -6,9 +6,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.smoke_flutter_web import (
+from smoke_flutter_web import (
     SmokeFailure,
     build_chrome_command,
+    safe_static_path,
     validate_artifact,
     validate_smoke_result,
 )
@@ -40,6 +41,21 @@ class WebReleaseSmokeTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (root / "flutter_bootstrap.js").write_text("// TEST ONLY", encoding="utf-8")
+            with self.assertRaises(SmokeFailure):
+                validate_artifact(root)
+
+    def test_artifact_rejects_compiled_entrypoint_symlink_escape(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "build"
+            root.mkdir()
+            self._artifact(root)
+            outside = Path(directory) / "outside.js"
+            outside.write_text("// TEST ONLY", encoding="utf-8")
+            try:
+                (root / "main.dart.js").unlink()
+                (root / "main.dart.js").symlink_to(outside)
+            except OSError:
+                self.skipTest("symlink creation is unavailable")
             with self.assertRaises(SmokeFailure):
                 validate_artifact(root)
 
@@ -79,6 +95,29 @@ class WebReleaseSmokeTests(unittest.TestCase):
                     Path(directory),
                     "https://example.com/",
                 )
+
+    def test_static_file_path_stays_inside_build_root(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            candidate = root / "index.html"
+            candidate.write_text("TEST ONLY", encoding="utf-8")
+            self.assertEqual(safe_static_path(root, candidate), candidate.resolve())
+
+    def test_static_symlink_cannot_escape_build_root(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "build"
+            root.mkdir()
+            outside = Path(directory) / "private.txt"
+            outside.write_text("TEST ONLY", encoding="utf-8")
+            link = root / "leak.txt"
+            try:
+                link.symlink_to(outside)
+            except OSError:
+                self.skipTest("symlink creation is unavailable")
+            self.assertEqual(
+                safe_static_path(root, link),
+                root.resolve() / "__nihongo_web_smoke_blocked__",
+            )
 
 
 if __name__ == "__main__":
