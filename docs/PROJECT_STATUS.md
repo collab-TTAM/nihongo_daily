@@ -13,6 +13,7 @@ Overall status: IN_PROGRESS — starter baselines #1–#8 merged; real learner f
 | AI tutor | MERGED via PR #32; runtime bridge #31 / live providers #17 | #7 AI |
 | N5/N4 content pipeline | N5 seed MERGED via PR #27; expansion #26 / N4 #14 | #5 completed |
 | QA/security baseline | MERGED via PR #35; #8 inventory completed | #18 integrated release still pending |
+| Daily Plan / study sessions | Draft PR #40; typed read-only `/plan` screen; no default Auth/date or session writer | #11 / #18 pending |
 
 ## Historical handoff — Issue #1, 2026-10-13
 
@@ -409,3 +410,39 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Authored five separate Python contract cases, eight Dart submit/model cases and native Auth-role tests for ACL/missing identity/profile/derived A-B owner/override/private denial/UTC/replay/RLS/latest read. Python validates four actual versioned request/response pairs against new request and frozen output definitions. All prior16 read cases and SQL/race/QA/build/security gates retained. Database runner appends wrapper tests after all prior gates; existing contract discovery picks up new suite.
 - Local pinned-Dart format/pure-source analyze, actual fixture/exact nested submit/authoritative response/revoked late-write standalone smoke, Python compilation, JSON syntax/UTC-regex fixture spot-check, shell syntax, separate production/security and test diff review, whitespace and all17 QA regressions passed. PostgreSQL/jsonschema/full Flutter dependencies absent locally; native/schema/full tests/new-source build need exact-head Actions. Prior source green CI is historical, not current evidence.
 - Keep #11/#40 open/draft/all14 hosted release groups pending. No migration/deployment/merge/schedule/Auth strategy/provider/spend/security reduction. Next: inspect actual new head/latest-attempt CI, fix failures preserving assertions, then bind owned captured Auth RPC transport, durable session queue and learning/plan UI. Do not expose service authority or claim restart/two-device/learner proof without actual evidence.
+
+
+## Core worker checkpoint — Issue #11 Daily Plan screen — 2026-11-30
+
+- Branch `automation/issue-11-daily-plan`; mainline reconciliation commit
+  `91e05979d5a30ba5b2911e18e2e8d1edb4eae12e` has parents PR40 head
+  `b03bf105f74caf7032ec136c13eddb752d103dab` and current main
+  `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`. Full untruncated recursive
+  tree union: 216 paths, no missing/unexpected entries, all original blobs
+  preserved; main's hosted Supabase workflow, acceptance docs, handoff and
+  package-lock update retained, with the PR's PostgreSQL wire-validator step
+  merged into current CI.
+- Added a read-only `/plan` route/navigation destination, typed Riverpod
+  providers whose default repository/profile date are null, and a seven-block
+  accessible screen. Missing account/date makes no RPC; server BLOCKED/empty
+  states stay explicit; over-target minutes remain visible; raw transport/server
+  text is not displayed. The screen does not invoke study submission or claim
+  timer/session credit.
+- Changed paths for this increment: `apps/flutter_app/lib/app/navigation.dart`,
+  `apps/flutter_app/lib/app/router.dart`,
+  `apps/flutter_app/lib/features/daily_plan/application/daily_plan_provider.dart`,
+  `apps/flutter_app/lib/features/daily_plan/presentation/daily_plan_screen.dart`,
+  `apps/flutter_app/test/app_test.dart`,
+  `apps/flutter_app/test/features/daily_plan/daily_plan_screen_test.dart`,
+  `docs/DAILY_PLAN.md`, `docs/PROJECT_STATUS.md`, `qa/matrix.json`.
+- Tests authored for no-session/no-fetch, no device-date fallback, loading,
+  seven blocks, over-target preservation, BLOCKED states, not-found, offline
+  redaction/manual retry, late response after session replacement and
+  320px/200% text. No local Flutter SDK/native runtime was available to execute
+  format/analyze/tests/build; exact-head GitHub Actions is the required evidence.
+- No N4/Pro-owned path, curriculum manifest, Auth/provider strategy, production
+  deployment, destructive migration, RLS reduction or AI spend change. PR #40
+  remains Draft. Next: inspect every exact-head CI job/step, fix only observed
+  failures, then compose the screen with the caller-owned Auth/profile-date and
+  validated session recorder when their live gates are available. Hosted
+  learner A/B, PostgREST/RLS, crash/restart and two-device proof remain open.

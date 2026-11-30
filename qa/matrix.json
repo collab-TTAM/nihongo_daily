@@ -298,6 +298,28 @@
       "limitation": "Only pure Dart and storage helper tests currently exist."
     },
     {
+      "id": "daily-plan-screen",
+      "status": "automated-baseline",
+      "scope": "Typed /plan screen with fail-closed no-session/profile-date states, loading, empty, redacted offline retry, server data and seven-block accessible rendering",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/daily_plan_screen_test.dart",
+          "contains": "server plan renders seven blocks and preserves over-target minutes"
+        },
+        {
+          "path": "apps/flutter_app/lib/features/daily_plan/application/daily_plan_provider.dart",
+          "contains": "profileDailyPlanDateProvider"
+        }
+      ],
+      "issues": [
+        11,
+        18
+      ],
+      "reproduce": "In apps/flutter_app with Flutter 3.35.4: flutter test test/features/daily_plan/daily_plan_screen_test.dart",
+      "limitation": "Default repository/profile-date providers are null; no default Auth/session gateway, live study timer/write, hosted learner proof or multi-device acceptance."
+    },
+    {
       "id": "daily-plan",
       "status": "pending-integration",
       "scope": "Profile-local dates and persistent session aggregation",
@@ -306,7 +328,7 @@
         18
       ],
       "reproduce": "At local midnight and timezone changes: generate/retry existing plan, record duplicate sessions, exceed target, restart; verify progress preserved and unavailable AI BLOCKED.",
-      "limitation": "Home shows a process-local preview allocation; no get_daily_plan/session write service."
+      "limitation": "The draft now contains additive get_daily_plan/session SQL, a typed repository and read-only /plan screen; default Auth/profile-date composition, live session recording, hosted JWT and multi-device acceptance remain unverified."
     },
     {
       "id": "study-flows",

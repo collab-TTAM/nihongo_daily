@@ -159,3 +159,26 @@ policy, atomic session/receipt/plan writes, replay/overlap handling, native test
 and the remaining authenticated runtime gate. It adds no public v0.1 endpoint or
 client authority. A UI must not announce saved progress before that actual
 verified backend path is integrated and returns an authoritative receipt.
+
+
+## Read-only Flutter plan screen — core-20261130T1526Z
+
+Draft PR #40 adds a navigable `/plan` screen backed by the existing typed
+`DailyPlanRepository`. The screen renders the server's seven blocks, profile
+date, exact completed/target minutes and explicit BLOCKED states. Over-target
+minutes remain visible; the progress bar is only a bounded visual ratio and
+does not alter the server value.
+
+The default `dailyPlanRepositoryProvider` and
+`profileDailyPlanDateProvider` are both null. A caller must install a repository
+whose gateway is bound to its verified captured session and supply the profile's
+calendar date. Missing Auth or date shows an explicit unavailable state and
+performs no RPC. The screen never reads the device clock, starts a timer, invokes
+`submitStudySession`, or claims saved study credit.
+
+Widget regressions cover unconfigured/no-fetch, missing profile date/no fallback,
+loading, seven-block data, preserved over-target progress, BLOCKED states,
+not-found empty state, redacted offline/manual retry, late response after session
+replacement and 320px/200% text. These are component tests only; hosted JWT,
+profile provisioning, real session recording, crash recovery and two-device
+synchronization remain release gates.
