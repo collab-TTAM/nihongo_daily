@@ -114,8 +114,9 @@ submit RPC. Native file transactions and browser IndexedDB transactions preserve
 the exact event ID and request payload across route/process restart. Acknowledgement
 occurs only after a valid server receipt; uncertain responses remain pending.
 The owner ID is local partition metadata, never a request field or learner input.
-This queue is not multi-device sync, does not grant mastery/SRS credit, and is not
-yet exposed through a /quiz recovery panel or /progress dashboard.
+This queue is not multi-device sync and does not grant mastery/SRS credit.
+The /quiz route exposes manual same-device pending recovery, while /progress
+reads server-confirmed history; neither proves hosted A/B or multi-device sync.
 
 
 ## Captured-session Progress dashboard

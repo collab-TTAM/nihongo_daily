@@ -7,7 +7,6 @@ import '../application/vocabulary_quiz_provider.dart';
 import '../data/vocabulary_quiz_attempt_repository.dart';
 import '../data/vocabulary_quiz_repository.dart';
 import '../domain/vocabulary_quiz.dart';
-import '../domain/vocabulary_quiz_progress.dart';
 
 class ProgressScreen extends ConsumerStatefulWidget {
   const ProgressScreen({super.key});

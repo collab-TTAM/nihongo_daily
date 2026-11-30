@@ -115,12 +115,15 @@ and the pending attempt cannot be retried under a different account. Raw errors
 are redacted. The pending attempt is still memory-only: route exit/process
 restart recovery is not implemented, so this is not a durable offline queue.
 
-The /progress route remains the honest no-history state until the captured
-read-history RPC and pure projection are wired to a data-backed dashboard.
-There is no hosted signed-JWT/PostgREST learner evidence or physical
-multi-device acceptance. PR #37's caller-owned Auth/vault work remains Draft
-pending protected hosted acceptance; no credentials were read and no hosted
-workflow was dispatched.
+The /progress route now reads the captured-session history RPC and projects
+server-confirmed answers onto all current N5 quiz batches. It separates saved
+attempts, current-content matches, weak-point candidates and transparent recall
+evidence. The default captured-session provider remains null; N4 content is
+unavailable in this core bundle and no Pro-owned content is changed. There is
+still no hosted signed-JWT/PostgREST learner evidence or physical multi-device
+acceptance. PR #37's caller-owned Auth/vault work remains Draft pending protected
+hosted acceptance; no credentials were read and no hosted workflow was
+dispatched.
 
 
 ## Durable local quiz-attempt journal — Draft PR #43
@@ -180,8 +183,9 @@ failure, late-generation response and 320px/200% text. These are fixture and
 same-device journal UI checks, not hosted signed-JWT/PostgREST/RLS learner
 evidence or multi-device reconciliation.
 
-The /progress route remains an explicit no-history state until the captured
-read-history RPC and pure projection are wired to a data-backed dashboard.
-The next increment is server-history/Progress integration. PR #37's
-caller-owned Auth/vault work remains Draft pending protected hosted acceptance;
-no credentials were read and no hosted workflow was dispatched.
+The /progress route now consumes the read-only owner-history RPC and pure
+current-content projection through the captured ready-session capability. The
+next increment is hosted A/B and Windows process-restore acceptance, followed by
+learner journey and multi-device checks. PR #37's caller-owned Auth/vault work
+remains Draft pending protected hosted acceptance; no credentials were read and
+no hosted workflow was dispatched.
