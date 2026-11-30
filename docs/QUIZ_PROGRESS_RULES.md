@@ -2,12 +2,13 @@
 
 Rule version: `nd-quiz-recall-1`
 
-This is a pure, owner-bound projection component for the N5 vocabulary quiz.
+This is a pure, owner-bound projection component for the vocabulary quiz.
 The validated append-only server receipt, read-only owner-history RPC and
 captured-session Dart adapter now exist. The /quiz route submits a completed
 round only when a caller injects a current ready-session capability; the app
 default remains null and never simulates Auth or save success. The /progress
-route remains an honest no-history state and does not yet consume this projection.
+route now consumes the same captured-session history adapter and this projection
+when a caller supplies a current ready session.
 
 ## Owner and event boundary
 
@@ -92,10 +93,17 @@ when a caller supplies a current session capability. The default provider stays
 null, so the normal preview remains unsaved and cannot claim a receipt. A
 retryable failure retains the same immutable event ID/payload only while the
 route remains mounted; there is no durable client queue or process-restart
-recovery. The /progress route is still the explicit no-history state and does
-not yet consume the owner-history RPC/projection. SQL role fixtures/native
-PostgreSQL concurrency and fixture session callbacks are not signed-JWT or
-hosted Supabase learner evidence.
+recovery. The /progress route now loads the read-only owner-history RPC through the
+captured ready-session capability. It builds every deterministic quiz batch from
+the current bundled source (not only the first ten questions), then projects only
+server-validated answers whose item ID, content version, ordered choices and
+current answer key still match. Loading, retryable error, empty history, changed
+session and unavailable-content states are explicit and redacted. The default
+session provider remains null; no Auth or save-success simulation is enabled.
+The current core bundle contains N5 quiz material only; N4 remains explicitly
+unavailable until its Pro-owned content is reviewed and integrated. SQL role
+fixtures/native PostgreSQL concurrency and fixture session callbacks are not
+signed-JWT or hosted Supabase learner evidence.
 
 
 ## Durable attempt queue boundary
@@ -108,3 +116,32 @@ occurs only after a valid server receipt; uncertain responses remain pending.
 The owner ID is local partition metadata, never a request field or learner input.
 This queue is not multi-device sync, does not grant mastery/SRS credit, and is not
 yet exposed through a /quiz recovery panel or /progress dashboard.
+
+
+## Captured-session Progress dashboard
+
+- `/progress` watches only `capturedReadyQuizSessionProvider`. A null or stale
+  capability produces a sign-in/readiness notice and no history RPC.
+- For a ready session, the provider loads the selected level's current quiz
+  source and builds all deterministic ten-question batches. This ensures items
+  beyond the first round can still match historical answers.
+- `loadAllHistory(level)` performs the existing bounded keyset read. The RPC
+  receives level/cursor/limit only; it derives the owner from `auth.uid()`.
+  The adapter binds the returned records to the captured owner/generation.
+  Late responses or a changed generation are never published.
+- The Vietnamese dashboard separates saved attempt count from answers that
+  still match current content, current items practiced, latest-answer review
+  candidates and the transparent `nd-quiz-recall-1` milestone.
+- Recall evidence is not mastery. It never changes SRS, study minutes or Daily
+  Plan progress. N4 content unavailability is explicit and does not trigger an
+  N4 history read in the current core bundle.
+- Widget regressions cover no-session behavior, full multi-batch matching,
+  N4-unavailable behavior, redacted retry and a late response after account
+  change. These tests are component evidence, not hosted learner acceptance.
+
+Run:
+
+```sh
+cd apps/flutter_app
+flutter test test/features/quiz/progress_screen_test.dart
+```

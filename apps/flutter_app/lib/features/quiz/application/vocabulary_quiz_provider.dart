@@ -8,6 +8,7 @@ import '../data/vocabulary_quiz_attempt_journal_factory.dart';
 import '../data/vocabulary_quiz_attempt_repository.dart';
 import '../data/vocabulary_quiz_repository.dart';
 import '../domain/vocabulary_quiz.dart';
+import '../domain/vocabulary_quiz_progress.dart';
 
 typedef VocabularyQuizRequest = ({String level, int batchIndex});
 typedef VocabularyQuizAttemptRepositoryFactory =
@@ -71,6 +72,106 @@ final vocabularyQuizRoundProvider = FutureProvider.autoDispose
         batchIndex: request.batchIndex,
       );
     });
+
+
+final class VocabularyQuizProgressSnapshot {
+  const VocabularyQuizProgressSnapshot._({
+    required this.ownerId,
+    required this.generation,
+    required this.contentStatus,
+    required this.eligibleCount,
+    required this.progress,
+    required bool Function() isCurrent,
+  }) : _isCurrent = isCurrent;
+
+  final String ownerId;
+  final int generation;
+  final VocabularyQuizBuildStatus contentStatus;
+  final int eligibleCount;
+  final VocabularyQuizProgress progress;
+  final bool Function() _isCurrent;
+
+  bool get isCurrent {
+    try {
+      return _isCurrent();
+    } catch (_) {
+      return false;
+    }
+  }
+}
+
+/// Loads only server-acknowledged history for one captured ready session.
+/// The default app session provider remains null; no preview data is promoted
+/// to saved progress.
+final vocabularyQuizProgressProvider = FutureProvider.autoDispose
+    .family<VocabularyQuizProgressSnapshot?, String>((ref, level) async {
+      final session = ref.watch(capturedReadyQuizSessionProvider);
+      if (session == null || !session.isCurrent) return null;
+
+      final repository = ref.watch(vocabularyQuizRepositoryProvider);
+      final repositoryFactory = ref.watch(
+        vocabularyQuizAttemptRepositoryFactoryProvider,
+      );
+      final entries = await repository.load(level);
+      if (!session.isCurrent) return null;
+
+      const builder = VocabularyQuizBuilder();
+      final firstRound = builder.build(level: level, entries: entries);
+      final currentQuestions = <VocabularyQuizQuestion>[];
+      if (firstRound.status == VocabularyQuizBuildStatus.ready) {
+        final batchCount =
+            (firstRound.eligibleCount +
+                VocabularyQuizBuilder.maxQuestionsPerRound -
+                1) ~/
+            VocabularyQuizBuilder.maxQuestionsPerRound;
+        for (var batchIndex = 0; batchIndex < batchCount; batchIndex++) {
+          final round = batchIndex == 0
+              ? firstRound
+              : builder.build(
+                  level: level,
+                  entries: entries,
+                  batchIndex: batchIndex,
+                );
+          if (round.status != VocabularyQuizBuildStatus.ready ||
+              round.questions.isEmpty) {
+            throw const FormatException(
+              'Current vocabulary quiz batches are inconsistent',
+            );
+          }
+          currentQuestions.addAll(round.questions);
+        }
+        if (currentQuestions.length != firstRound.eligibleCount) {
+          throw const FormatException(
+            'Current vocabulary quiz coverage is incomplete',
+          );
+        }
+      }
+
+      final history = await repositoryFactory(session).loadAllHistory(level);
+      if (!session.isCurrent || !history.isCurrent) return null;
+      if (history.ownerId != session.ownerId ||
+          history.generation != session.generation) {
+        throw const VocabularyQuizSessionChanged();
+      }
+
+      final progress = deriveVocabularyQuizProgress(
+        ownerId: history.ownerId,
+        level: level,
+        currentQuestions: currentQuestions,
+        history: history.records,
+      );
+      if (!session.isCurrent || !history.isCurrent) return null;
+
+      return VocabularyQuizProgressSnapshot._(
+        ownerId: history.ownerId,
+        generation: history.generation,
+        contentStatus: firstRound.status,
+        eligibleCount: firstRound.eligibleCount,
+        progress: progress,
+        isCurrent: () => session.isCurrent && history.isCurrent,
+      );
+    });
+
 
 String _newUuidV4() {
   final random = Random.secure();

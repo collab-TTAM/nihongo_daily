@@ -404,13 +404,23 @@
     {
       "id": "quiz-progress",
       "status": "pending-integration",
-      "scope": "Validated quiz scoring, mastery and weak points",
+      "scope": "Captured-session server quiz history, current-content progress and weak-point review",
       "issues": [
         13,
         18
       ],
-      "reproduce": "Submit correct/wrong/repeated/duplicate attempts; verify owner history/counters, empty state and recommendations referencing curriculum; inspect dashboard.",
-      "limitation": "No quiz/mastery/progress service; reserved MASTERED cannot substitute for mastery evidence."
+      "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/progress_screen_test.dart test/features/quiz/vocabulary_quiz_progress_test.dart",
+      "limitation": "The app-default captured session remains null; N4 quiz content is unavailable in the core bundle; CI/widget fixtures do not prove hosted A/B, physical multi-device sync or mastery/SRS credit.",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/progress_screen_test.dart",
+          "contains": "captured N5 history projects current questions across every batch"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/progress_screen_test.dart",
+          "contains": "a late response after account change never renders captured history"
+        }
+      ]
     },
     {
       "id": "browser-windows-smoke",
