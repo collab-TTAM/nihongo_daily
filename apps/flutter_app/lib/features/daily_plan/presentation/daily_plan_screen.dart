@@ -44,8 +44,7 @@ class DailyPlanScreen extends ConsumerWidget {
       children: [
         const PageHeading(
           title: 'Kế hoạch hằng ngày',
-          subtitle:
-              'Bảy phần học theo ngày địa phương trong hồ sơ của bạn.',
+          subtitle: 'Bảy phần học theo ngày địa phương trong hồ sơ của bạn.',
         ),
         content,
       ],
@@ -94,7 +93,8 @@ class _DailyPlanError extends StatelessWidget {
       title: unauthorized
           ? 'Phiên đăng nhập không còn hợp lệ'
           : 'Không tải được kế hoạch',
-      message: failure?.messageVi ??
+      message:
+          failure?.messageVi ??
           'Chưa thể tải kế hoạch học tập. Vui lòng thử lại sau.',
       onRetry: retryable ? onRetry : null,
     );

@@ -61,12 +61,9 @@ Future<void> mountScreen(
       overrides: [
         if (repository != null)
           dailyPlanRepositoryProvider.overrideWithValue(repository),
-        if (date != null)
-          profileDailyPlanDateProvider.overrideWithValue(date),
+        if (date != null) profileDailyPlanDateProvider.overrideWithValue(date),
       ],
-      child: const MaterialApp(
-        home: Scaffold(body: DailyPlanScreen()),
-      ),
+      child: const MaterialApp(home: Scaffold(body: DailyPlanScreen())),
     ),
   );
 }
@@ -84,20 +81,20 @@ void main() {
     expect(find.textContaining('đã hoàn thành'), findsNothing);
   });
 
-  testWidgets('missing profile-local date never falls back to the device clock', (
+  testWidgets(
+    'missing profile-local date never falls back to the device clock',
+    (tester) async {
+      final gateway = Gateway();
+      await mountScreen(tester, repository: DailyPlanRepository(gateway));
+      await tester.pumpAndSettle();
+      expect(find.text('Chưa có ngày kế hoạch từ hồ sơ'), findsOneWidget);
+      expect(gateway.calls, 0);
+    },
+  );
+
+  testWidgets('loading state waits for the captured repository', (
     tester,
   ) async {
-    final gateway = Gateway();
-    await mountScreen(
-      tester,
-      repository: DailyPlanRepository(gateway),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Chưa có ngày kế hoạch từ hồ sơ'), findsOneWidget);
-    expect(gateway.calls, 0);
-  });
-
-  testWidgets('loading state waits for the captured repository', (tester) async {
     final pending = Completer<Object?>();
     final gateway = Gateway()..response = () => pending.future;
     await mountScreen(
@@ -112,33 +109,34 @@ void main() {
     expect(find.text('145 / 120 phút đã hoàn thành'), findsOneWidget);
   });
 
-  testWidgets('server plan renders seven blocks and preserves over-target minutes', (
-    tester,
-  ) async {
-    final gateway = Gateway();
-    await mountScreen(
-      tester,
-      repository: DailyPlanRepository(gateway),
-      date: date,
-    );
-    await tester.pumpAndSettle();
-    for (final label in [
-      'Ôn tập SRS',
-      'Từ vựng',
-      'Kanji',
-      'Ngữ pháp',
-      'Nghe và đọc',
-      'Hội thoại AI',
-      'Ôn tập kiểm tra',
-    ]) {
-      expect(find.text(label), findsOneWidget);
-    }
-    expect(find.text('145 / 120 phút đã hoàn thành'), findsOneWidget);
-    expect(find.textContaining('Đã vượt mục tiêu 25 phút'), findsOneWidget);
-    expect(find.textContaining('Chưa khả dụng'), findsNWidgets(4));
-    expect(gateway.calls, 1);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'server plan renders seven blocks and preserves over-target minutes',
+    (tester) async {
+      final gateway = Gateway();
+      await mountScreen(
+        tester,
+        repository: DailyPlanRepository(gateway),
+        date: date,
+      );
+      await tester.pumpAndSettle();
+      for (final label in [
+        'Ôn tập SRS',
+        'Từ vựng',
+        'Kanji',
+        'Ngữ pháp',
+        'Nghe và đọc',
+        'Hội thoại AI',
+        'Ôn tập kiểm tra',
+      ]) {
+        expect(find.text(label), findsOneWidget);
+      }
+      expect(find.text('145 / 120 phút đã hoàn thành'), findsOneWidget);
+      expect(find.textContaining('Đã vượt mục tiêu 25 phút'), findsOneWidget);
+      expect(find.textContaining('Chưa khả dụng'), findsNWidgets(4));
+      expect(gateway.calls, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('not-found is an empty state, not a fake zero-minute plan', (
     tester,

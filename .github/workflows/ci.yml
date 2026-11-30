@@ -90,9 +90,6 @@ jobs:
           cache: true
       - run: flutter pub get --enforce-lockfile
       - run: dart format --output=none --set-exit-if-changed .
-      - name: Print formatter output for Daily Plan files after a format failure
-        if: failure()
-        run: dart format --output=show lib/features/daily_plan/presentation/daily_plan_screen.dart test/features/daily_plan/daily_plan_screen_test.dart
       - run: flutter analyze
       - run: flutter test
       - name: Verify pure SRS golden cases and emit actual wire payloads

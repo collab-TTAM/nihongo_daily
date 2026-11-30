@@ -446,3 +446,10 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
   failures, then compose the screen with the caller-owned Auth/profile-date and
   validated session recorder when their live gates are available. Hosted
   learner A/B, PostgREST/RLS, crash/restart and two-device proof remain open.
+
+
+## Formatter repair handoff — 2026-11-30
+
+- Exact-head run `46453085053` failed only at `dart format --output=none --set-exit-if-changed .`; the log named the two new Daily Plan Dart files and skipped downstream Flutter steps.
+- Diagnostic-only run `46453544112` printed the canonical Dart 3.35.4 formatter output for those two files. The output is being applied verbatim and the temporary `if: failure()` workflow diagnostic is removed in the same follow-up commit. This diagnostic run is not a green build: the Flutter job intentionally failed at the unchanged format gate; repo-sanity and AI-boundary passed, database migration/wire checks passed, and other job completion is not used as Personal Alpha evidence.
+- Next exact-head CI must run format, analyze, tests, SRS/Kanji wire validation, web release build and Windows release build without skipped downstream jobs.
