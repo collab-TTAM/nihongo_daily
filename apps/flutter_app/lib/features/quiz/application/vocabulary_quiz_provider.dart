@@ -73,7 +73,6 @@ final vocabularyQuizRoundProvider = FutureProvider.autoDispose
       );
     });
 
-
 final class VocabularyQuizProgressSnapshot {
   const VocabularyQuizProgressSnapshot._({
     required this.ownerId,
@@ -171,7 +170,6 @@ final vocabularyQuizProgressProvider = FutureProvider.autoDispose
         isCurrent: () => session.isCurrent && history.isCurrent,
       );
     });
-
 
 String _newUuidV4() {
   final random = Random.secure();

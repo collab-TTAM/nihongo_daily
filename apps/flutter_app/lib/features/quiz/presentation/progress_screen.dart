@@ -199,10 +199,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
             'Chưa có mục nào cần ôn theo câu trả lời hiện hành gần nhất.',
           )
         else ...[
-          Text(
-            'Các mục cần ôn',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
+          Text('Các mục cần ôn', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
           for (final item in progress.needsReview.take(5))
             Card(
@@ -299,10 +296,7 @@ class _ProgressNotice extends StatelessWidget {
             Text(title, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
             Text(message),
-            if (action != null) ...[
-              const SizedBox(height: 16),
-              action!,
-            ],
+            if (action != null) ...[const SizedBox(height: 16), action!],
           ],
         ),
       ),

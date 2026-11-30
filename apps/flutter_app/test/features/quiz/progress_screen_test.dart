@@ -133,14 +133,15 @@ Future<void> _mount(
 }
 
 void main() {
-  testWidgets('without a captured session progress does not load personal history', (
-    tester,
-  ) async {
-    await _mount(tester);
+  testWidgets(
+    'without a captured session progress does not load personal history',
+    (tester) async {
+      await _mount(tester);
 
-    expect(find.byKey(const Key('progress-no-session')), findsOneWidget);
-    expect(find.byKey(const Key('progress-attempt-count')), findsNothing);
-  });
+      expect(find.byKey(const Key('progress-no-session')), findsOneWidget);
+      expect(find.byKey(const Key('progress-attempt-count')), findsNothing);
+    },
+  );
 
   testWidgets(
     'captured N5 history projects current questions across every batch',
@@ -155,15 +156,12 @@ void main() {
         rpc: (name, parameters) async {
           rpcCalls++;
           expect(name, 'get_vocabulary_quiz_attempt_history');
-          expect(
-            parameters.keys.toSet(),
-            {
-              'p_level',
-              'p_before_completed_at',
-              'p_before_event_id',
-              'p_limit',
-            },
-          );
+          expect(parameters.keys.toSet(), {
+            'p_level',
+            'p_before_completed_at',
+            'p_before_event_id',
+            'p_limit',
+          });
           expect(parameters['p_level'], 'N5');
           expect(parameters.containsKey('user_id'), isFalse);
           expect(parameters.containsKey('owner_id'), isFalse);
@@ -180,15 +178,15 @@ void main() {
 
       expect(rpcCalls, 1);
       expect(
-        tester.widget<Text>(
-          find.byKey(const Key('progress-practiced-current')),
-        ).data,
+        tester
+            .widget<Text>(find.byKey(const Key('progress-practiced-current')))
+            .data,
         '1 / 12',
       );
       expect(
-        tester.widget<Text>(
-          find.byKey(const Key('progress-attempt-count')),
-        ).data,
+        tester
+            .widget<Text>(find.byKey(const Key('progress-attempt-count')))
+            .data,
         '1',
       );
       expect(find.text('学生11'), findsOneWidget);
@@ -257,35 +255,36 @@ void main() {
     );
   });
 
-  testWidgets('a late response after account change never renders captured history', (
-    tester,
-  ) async {
-    final response = Completer<Object?>();
-    var current = true;
-    final session = _session(
-      isCurrent: (ownerId, generation) => current,
-      rpc: (name, parameters) => response.future,
-    );
-    final entries = _entries(12);
-    final question = const VocabularyQuizBuilder()
-        .build(level: 'N5', entries: entries, batchIndex: 1)
-        .questions
-        .last;
-    await _mount(
-      tester,
-      session: session,
-      repository: _TestQuizRepository((level) async => entries),
-    );
-    await tester.pump();
-    expect(find.byKey(const Key('progress-loading')), findsOneWidget);
+  testWidgets(
+    'a late response after account change never renders captured history',
+    (tester) async {
+      final response = Completer<Object?>();
+      var current = true;
+      final session = _session(
+        isCurrent: (ownerId, generation) => current,
+        rpc: (name, parameters) => response.future,
+      );
+      final entries = _entries(12);
+      final question = const VocabularyQuizBuilder()
+          .build(level: 'N5', entries: entries, batchIndex: 1)
+          .questions
+          .last;
+      await _mount(
+        tester,
+        session: session,
+        repository: _TestQuizRepository((level) async => entries),
+      );
+      await tester.pump();
+      expect(find.byKey(const Key('progress-loading')), findsOneWidget);
 
-    current = false;
-    response.complete(_historyPage([_historyItem(question, correct: true)]));
-    await tester.pump();
-    await tester.pump();
+      current = false;
+      response.complete(_historyPage([_historyItem(question, correct: true)]));
+      await tester.pump();
+      await tester.pump();
 
-    expect(find.byKey(const Key('progress-session-changed')), findsOneWidget);
-    expect(find.text('学生11'), findsNothing);
-    expect(find.byKey(const Key('progress-attempt-count')), findsNothing);
-  });
+      expect(find.byKey(const Key('progress-session-changed')), findsOneWidget);
+      expect(find.text('学生11'), findsNothing);
+      expect(find.byKey(const Key('progress-attempt-count')), findsNothing);
+    },
+  );
 }
