@@ -23,6 +23,7 @@ Map<String, Object?> planJson() => {
 };
 
 final class FakeClock implements StudySessionClock {
+  @override
   Duration elapsed = Duration.zero;
   bool running = false;
 

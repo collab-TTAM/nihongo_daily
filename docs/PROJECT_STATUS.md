@@ -533,3 +533,10 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Diagnostic run: repo-sanity and AI boundary succeeded; Flutter format failed as expected and the diagnostic succeeded; Flutter analyze/tests/SRS+Kanji wire/Web were skipped by fail-fast. Database and Windows were still running at the last observation. This is not a full CI pass.
 - Changed paths in the formatter repair: `apps/flutter_app/lib/features/daily_plan/presentation/study_session_recorder.dart`, `apps/flutter_app/test/features/daily_plan/study_session_recorder_test.dart`, `.github/workflows/ci.yml`, and this status file. No behavior, assertion, API, migration, Auth strategy, RLS, secret or Pro-owned N4 file changed.
 - Next: verify the full latest-attempt CI on the formatter-repair HEAD. Cloud authoring runtime has no Flutter/Dart SDK; no local format/analyze/test/build is claimed.
+
+
+## Daily Plan analyzer repair — 2026-11-30 UTC
+
+- Exact-head Actions [46504851625](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46504851625) confirmed the formatter repair: `dart format --output=none --set-exit-if-changed .` passed with 0 changed files. Flutter analyze then reported exactly three diagnostics: two unnecessary non-null assertions on values already promoted by the outer conditional in `daily_plan_screen.dart`, and the missing `@override` annotation on the fake clock's `elapsed` member in its widget test.
+- Removed only the redundant `!` operators and added the interface override annotation. No runtime guard, test assertion, retry rule, wire payload, migration, Auth or RLS behavior changed. The analyze failure caused Flutter tests and downstream wire/Web steps to be skipped; repo-sanity/database/AI succeeded and Windows was still running at the last observation. This is not a full pass.
+- Next: inspect all jobs on the exact analyzer-repair HEAD, including Flutter tests, SRS/Kanji wire validation, Web and Windows build.

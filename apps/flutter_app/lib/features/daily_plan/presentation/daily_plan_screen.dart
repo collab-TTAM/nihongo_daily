@@ -40,8 +40,8 @@ class DailyPlanScreen extends ConsumerWidget {
                 ),
                 data: (plan) => _DailyPlanContent(
                   plan: plan,
-                  repository: repository!,
-                  date: date!,
+                  repository: repository,
+                  date: date,
                 ),
               );
 
