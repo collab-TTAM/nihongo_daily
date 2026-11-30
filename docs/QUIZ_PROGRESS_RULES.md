@@ -49,14 +49,21 @@ The milestone is named recall evidence, not mastery. It never writes SRS `MASTER
 ## Limits and verification
 
 The Flutter increment supplies an immutable attempt factory, strict local JSON
-codec, pure projection, captured-session submit/history adapter and N5 quiz
-submit UI. A completed round is sent only when a caller injects a current
-ready-session capability; the app default remains null. The server receipt is
-validated before the UI shows saved success. A retryable failure retains the
-same event ID and payload only while the route remains mounted. There is no
-durable client queue or process-restart recovery. The `/progress` route remains
-an explicit no-history state and does not yet consume the owner-history RPC or
-this projection. No default Auth or save-success simulation is enabled.
+codec, pure current-content projection, captured-session submit/history adapter,
+N5 quiz submit UI and owner-partitioned durable same-device pending journal.
+A completed round is sent only when a caller injects a current ready-session
+capability; the app default remains null. The server receipt is validated before
+the UI acknowledges a saved result. A retryable failure retains the same event
+ID and payload for manual recovery; process-restart persistence is covered by
+the local journal tests, not by hosted Auth or multi-device sync.
+
+The `/progress` route consumes the read-only owner-history RPC only through the
+same current captured-session capability. It builds all deterministic quiz
+batches before matching server-validated answers to current item ID, content
+version, ordered choices and answer key. Late or changed generations do not
+publish captured history. No default Auth or save-success simulation is enabled;
+recall evidence is not mastery and does not grant SRS, study-minute or Daily
+Plan credit.
 
 Run:
 

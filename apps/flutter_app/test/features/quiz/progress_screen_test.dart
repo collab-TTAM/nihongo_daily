@@ -282,7 +282,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.byKey(const Key('progress-session-changed')), findsOneWidget);
+      expect(find.byKey(const Key('progress-no-session')), findsOneWidget);
       expect(find.text('学生11'), findsNothing);
       expect(find.byKey(const Key('progress-attempt-count')), findsNothing);
     },

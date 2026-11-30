@@ -26,9 +26,11 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
       subtitle:
           'Lịch sử quiz chỉ lấy từ các lượt đã được máy chủ xác nhận cho phiên hiện tại.',
     );
-    final levelSelector = Wrap(
-      spacing: 8,
-      children: [
+    final levelSelector = Material(
+      type: MaterialType.transparency,
+      child: Wrap(
+        spacing: 8,
+        children: [
         ChoiceChip(
           key: const Key('progress-level-N5'),
           label: const Text('N5'),
@@ -41,7 +43,8 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
           selected: _level == 'N4',
           onSelected: (_) => setState(() => _level = 'N4'),
         ),
-      ],
+        ],
+      ),
     );
 
     if (session == null || !session.isCurrent) {
