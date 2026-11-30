@@ -210,9 +210,7 @@ void main() {
 
   testWidgets(
     'finish remains disabled before the minimum one-minute interval',
-    (
-    tester,
-  ) async {
+    (tester) async {
     final gateway = WritableGateway();
     final clock = FakeClock();
     var now = DateTime.utc(2026, 10, 19, 7);

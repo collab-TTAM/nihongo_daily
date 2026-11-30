@@ -476,3 +476,51 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Captured the widget's `error` property into a final local before the `DailyPlanFailure` type test, then assign only the promoted local. Added a widget regression for a permanent `VALIDATION_FAILURE`: it must show the fixed Vietnamese message, hide raw server text and offer no retry.
 - Changed paths in this repair: `apps/flutter_app/lib/features/daily_plan/presentation/daily_plan_screen.dart`, `apps/flutter_app/test/features/daily_plan/daily_plan_screen_test.dart`, and this status document. Existing error, offline-retry, not-found and late-session tests remain intact. No local Flutter/Dart SDK is available in this cloud runtime; the new exact-head Actions run is the required formatter/analyze/test/Web/Windows verification and is not yet claimed as passed.
 - No Auth/provider strategy, credential handling, API wire contract, migration/RLS, CI gate, QA threshold, Pro-owned N4 content, merge, deployment or release changed. PR #40 remains Draft and #11 remains open. Next: inspect every job and step on the new exact HEAD; only after full CI passes, continue caller-owned session integration and hosted learner evidence.
+
+
+## Caller-owned Daily Plan session recorder — PR #40 — 2026-11-30 UTC
+
+- Resumed the released Issue #11 branch automation/issue-11-daily-plan from
+  parent 9845710f7ac41189e3a8d3afaa1076f6ae51914d. The implementation source
+  commit is f6df755473e239181a66cf3d974347d68cf74fbe; a follow-up checkpoint
+  also normalizes the new widget-test callback and records this status.
+- Added a single explicit recorder to /plan. It is available only when the
+  caller-supplied DailyPlanRepository exposes a current
+  DailyPlanStudySessionGateway; default providers remain null and read-only
+  gateways cannot start or submit. Only non-BLOCKED plan areas are selectable,
+  with one active timer at a time.
+- The monotonic stopwatch is display-only; the immutable study-submit-v1 event
+  carries the profile-supplied plan date, area, UTC start/end and a secure
+  UUIDv4. The UI requires 60 seconds, rejects more than 25 hours and fails
+  closed when wall-clock duration drifts by more than ten seconds from the
+  monotonic clock. The server remains authoritative for owner, plan-day,
+  availability, overlap, replay and whole-minute credit.
+- Saved success appears only after DailyPlanRepository validates the server
+  response. The UI then reloads get_daily_plan rather than displaying a possibly
+  stale replay snapshot. Uncertain/nonterminal failures retain the exact same
+  event ID/timestamps for explicit manual retry; no automatic retry is added.
+- Added widget regressions for read-only/no-save behavior, waiting for server
+  confirmation, exact five-field event encoding, same-event retry, minimum
+  duration, session replacement before dispatch, BLOCKED-only plans, wall-clock
+  jump rejection and 320px/200% text. QA matrix daily-plan-screen anchors now
+  include the successful submit and same-event retry tests.
+- Paths: apps/flutter_app/lib/features/daily_plan/presentation/daily_plan_screen.dart;
+  apps/flutter_app/lib/features/daily_plan/data/daily_plan_repository.dart;
+  apps/flutter_app/lib/features/daily_plan/presentation/study_session_recorder.dart;
+  apps/flutter_app/test/features/daily_plan/study_session_recorder_test.dart;
+  qa/matrix.json; docs/DAILY_PLAN.md; docs/STUDY_SESSION_API.md; this status note.
+  The source checkpoint compare review showed only these intended seven feature/
+  QA/doc paths; the follow-up adds this status note and the test callback cleanup.
+- Local Flutter/Dart SDK is unavailable in this cloud runtime, so local format,
+  analyze, widget tests and builds were not run or claimed. The final exact-head
+  GitHub Actions run must verify repo sanity, Flutter format/analyze/full tests,
+  SRS/Kanji wire checks, Web release and Windows build before any pass claim.
+- Limits: the active timer and pending retry are in-memory only and are lost on
+  route/process close; no durable study-session journal, concrete Supabase SDK
+  gateway, hosted signed-JWT learner proof, restart recovery or two-device sync
+  is established. Time is authenticated self-report, not attention/mastery.
+- Next: inspect every latest-attempt job/step on the final PR HEAD, fix only
+  observed diagnostics, then implement durable study-session pending recovery
+  and the caller-owned Supabase gateway without enabling default Auth/save
+  simulation. PR #40 remains Draft; Issue #11 and all Personal Alpha gates stay
+  open.
