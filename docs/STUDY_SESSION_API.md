@@ -78,3 +78,24 @@ and17 QA regressions passed. No local PostgreSQL/jsonschema/full Flutter test:
 these and the new-source builds require exact-head CI. Historical02e9ee0 green
 CI is not execution evidence for this increment. Keep #11/#40 and all14 hosted
 Personal Alpha gates open; no merge/deployment/schedule/security reduction.
+
+
+## Authenticated two-session study-submit race gate
+
+The database CI now runs `scripts/test_study_submit_concurrency.py` after the
+single-session wire suite. It opens two independent `psql` connections under the
+`authenticated` role with the same test-only identity, keeps the first transaction
+open after `submit_study_session`, and waits until `pg_stat_activity` observes the
+second connection blocked on a PostgreSQL lock before releasing the first.
+
+The five scenarios cover identical event replay (one receipt/one credit), changed
+payload under the same event ID (`SYNC_CONFLICT`), adjacent half-open intervals,
+overlapping intervals (`SYNC_CONFLICT`), and a first transaction that returns a
+success-shaped response but rolls back before the waiting client retries. Each
+scenario verifies both the immutable receipt count and server-authoritative plan
+minutes. The test uses the public authenticated RPC, not the private service-role
+helper.
+
+This is disposable PostgreSQL evidence with a synthetic `request.jwt.claim.sub`
+GUC. It is not a signed-JWT, GoTrue/PostgREST, protected hosted staging, physical
+two-device, or full offline-sync acceptance result.

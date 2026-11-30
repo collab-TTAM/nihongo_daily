@@ -970,6 +970,33 @@
       "limitation": "Native role/GUC fixtures and unsigned synthetic identity are not signed-JWT, GoTrue/PostgREST, hosted RLS, learner UI, or multi-device evidence. The default app save remains unconfigured; hosted acceptance is still pending."
     },
     {
+      "id": "authenticated-study-submit-race",
+      "status": "automated-baseline",
+      "scope": "Two independent authenticated PostgreSQL connections for the same synthetic owner exercise the public submit_study_session gateway under an observed row-lock wait: exact replay, changed-event conflict, adjacent intervals, overlap conflict and rollback-before-retry.",
+      "ci_job": "database",
+      "anchors": [
+        {
+          "path": "scripts/test_study_submit_concurrency.py",
+          "contains": "public.submit_study_session("
+        },
+        {
+          "path": "scripts/test_study_submit_concurrency.py",
+          "contains": "wait_event_type='Lock'"
+        },
+        {
+          "path": "scripts/test_database.sh",
+          "contains": "scripts/test_study_submit_concurrency.py"
+        }
+      ],
+      "issues": [
+        11,
+        15,
+        22
+      ],
+      "reproduce": "Run `bash scripts/test_database.sh` against a fresh disposable PostgreSQL 17 database and inspect the exact-head database CI job.",
+      "limitation": "Both connections use disposable native PostgreSQL and a synthetic request.jwt.claim.sub GUC, not signed JWTs, GoTrue/PostgREST, hosted RLS, real learner accounts or physical devices. This closes only the authenticated SQL two-session race baseline; hosted A/B and offline/reconnect/restart across actual devices remain unverified."
+    },
+    {
       "id": "study-flows",
       "status": "pending-integration",
       "scope": "N5 vocabulary/grammar/reading study flows include explicit-tap browser/Windows system TTS as a pronunciation aid; listening/reading still need reviewed curriculum, original audio and hosted end-to-end integration.",
@@ -5283,27 +5310,27 @@
       "reproduce": "From apps/flutter_app: flutter test test/features/progress/progress_overview_widget_test.dart; flutter analyze; inspect the exact-head Flutter CI job.",
       "limitation": "TEST ONLY Auth/RPC/local-journal fixtures. The view is bounded to acknowledged records retained on the current device; it is not complete server history, hosted signed-JWT learner proof, mastery/SRS evidence or multi-device sync."
     },
-  {
-    "id": "progress-empty-server-quiz-state",
-    "status": "automated-baseline",
-    "scope": "An empty server quiz receipt page remains an explicit empty state; weak-point suggestions and curriculum reads are suppressed.",
-    "ci_job": "flutter",
-    "anchors": [
-      {
-        "path": "apps/flutter_app/test/features/progress/progress_overview_widget_test.dart",
-        "contains": "empty server quiz history suppresses weak-point suggestions and content reads"
-      },
-      {
-        "path": "apps/flutter_app/lib/features/progress/presentation/progress_overview_screen.dart",
-        "contains": "serverQuizWeakPoints != null && serverQuizEntries.isNotEmpty"
-      }
-    ],
-    "issues": [
-      13
-    ],
-    "reproduce": "From apps/flutter_app run flutter test test/features/progress/progress_overview_widget_test.dart; inspect every exact-head CI job and step.",
-    "limitation": "The widget uses TEST ONLY receipt and curriculum ports. This verifies empty-state presentation and avoids unnecessary content lookup; it does not prove hosted learner history, complete quiz history, mastery, SRS or Personal Alpha."
-  }
+    {
+      "id": "progress-empty-server-quiz-state",
+      "status": "automated-baseline",
+      "scope": "An empty server quiz receipt page remains an explicit empty state; weak-point suggestions and curriculum reads are suppressed.",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/progress/progress_overview_widget_test.dart",
+          "contains": "empty server quiz history suppresses weak-point suggestions and content reads"
+        },
+        {
+          "path": "apps/flutter_app/lib/features/progress/presentation/progress_overview_screen.dart",
+          "contains": "serverQuizWeakPoints != null && serverQuizEntries.isNotEmpty"
+        }
+      ],
+      "issues": [
+        13
+      ],
+      "reproduce": "From apps/flutter_app run flutter test test/features/progress/progress_overview_widget_test.dart; inspect every exact-head CI job and step.",
+      "limitation": "The widget uses TEST ONLY receipt and curriculum ports. This verifies empty-state presentation and avoids unnecessary content lookup; it does not prove hosted learner history, complete quiz history, mastery, SRS or Personal Alpha."
+    }
   ],
   "findings": [
     {
