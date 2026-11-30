@@ -708,3 +708,9 @@
 - Static authoring check: Python `compile()` passed for the 268-line script. No local PostgreSQL service/TEST_DATABASE_URL is available in this cloud authoring runtime, so the new race has **not** been executed here. The prior PR #41 exact-head CI [46158939631](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46158939631) passed seven jobs on the parent only; a fresh exact-head database/Flutter/Web/Windows/Supabase run is required for this change.
 - This uses disposable PostgreSQL and a synthetic JWT claim GUC, not signed JWTs, hosted GoTrue/PostgREST/RLS, real A/B learner accounts or physical devices. It does not close #15 or prove hosted offline sync. No migration/RLS/Auth/provider, secret, production or Pro-owned N4/data/manifest/content-test/document path changed.
 - Next: inspect every latest-attempt job and step for the new exact PR head; fix only observed failures. Keep PR #41 Draft and #11/#15/#18 open pending hosted learner and physical multi-device acceptance.
+
+
+## Git tree base verification — 2026-11-30T22:26Z
+
+- Ref-integrity review of parent commit `822bee5d96ea756d0654bf8270de4fde1dc6c95d` used the raw Git commit endpoint to obtain its actual root tree SHA `a50288e4dc9d1265524a6dfda94d1a3edcba9db8`. The earlier recursive tree-list response echoed the requested ref in its top-level `sha` field; its 1,053-entry contents were still complete and the prior readback showed no lost path/blob, but the follow-up now passes the actual root tree SHA explicitly to `create_tree`.
+- This follow-up changes only this status file. It uses parent commit `822bee5d96ea756d0654bf8270de4fde1dc6c95d`, `base_tree_sha=a50288e4dc9d1265524a6dfda94d1a3edcba9db8`, then updates the branch with `expected_sha=822bee5d96ea756d0654bf8270de4fde1dc6c95d` and `force=false`. The final recursive tree must preserve every path/mode/type and all non-status blobs.
