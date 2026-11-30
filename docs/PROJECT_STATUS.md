@@ -854,3 +854,13 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Cloud authoring runtime has no pinned Flutter/Dart SDK; no local format/analyze/test/build pass is claimed. This commit triggers a fresh exact-head CI run. Inspect all latest-attempt jobs and steps before accepting; the earlier failures are not passes.
 - No SQL/migration/RLS/Auth strategy/provider, hosted secret/dispatch, N4/Pro content, production, merge, deployment or release change. PR #43 remains Draft and Issue #13 remains open; PR #37 remains separate and N4 ownership remains with Pro.
 - Next: verify exact-head repo-sanity, Flutter format/analyze/full tests, Chrome IndexedDB, SRS/Kanji wire checks, Web release build and Windows journal/release build. Then continue hosted A/B and full learner journey gates; do not claim Personal Alpha from component CI.
+
+
+## Progress dashboard formatter syntax correction — 2026-11-30T12:25Z
+
+- Core run `core-20261130T1225Z-pr43-progress-test-syntax`; branch `automation/issue-13-n5-vocabulary-quiz`; starting HEAD `61fd9340f061f01cede6b42c921ffe0d7bf19c09`; base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
+- Exact-head Actions [46417871805](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46417871805), attempt 1, matches the starting HEAD. Repo-sanity, database and AI boundary succeeded. Flutter strict format failed to parse `apps/flutter_app/test/app_test.dart`: the wrapped `testWidgets` callback had lost the opening parenthesis before `tester`; Flutter analyze/tests and downstream Chrome/wire/Web steps were skipped. Windows was still running at the last observation, so no all-job result is claimed.
+- Corrected the callback to `(tester) async {` and the matching `},` closure in the existing no-session test. All no-session/no-history/no-CTA assertions remain; no test or gate was removed.
+- No pinned Flutter/Dart SDK is available in the cloud authoring runtime. This is a source correction based on the exact CI parser diagnostic; no local format/analyze/test/build pass is claimed. Fresh exact-head CI is required for format, analyze, full tests, Chromium IndexedDB, SRS/Kanji wire checks and Web/Windows builds.
+- No Auth/provider strategy, SQL/migration/RLS, hosted secrets/dispatch, N4/Pro content, default Auth/save-success, production, merge, deployment or release change. PR #43 remains Draft and Issue #13 remains open.
+- Next: inspect all jobs and required steps on the corrected exact head; then resume the next sequential integration item only after CI and separate diff review.

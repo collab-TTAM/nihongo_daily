@@ -286,19 +286,19 @@ void main() {
 
   testWidgets(
     'progress keeps personal history unavailable without a ready session',
-    tester,
-  ) async {
-    final container = await mountApp(tester, size: const Size(375, 812));
-    await tester.pumpAndSettle();
-    container.read(routerProvider).go('/progress');
-    await tester.pumpAndSettle();
+    (tester) async {
+      final container = await mountApp(tester, size: const Size(375, 812));
+      await tester.pumpAndSettle();
+      container.read(routerProvider).go('/progress');
+      await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('progress-no-session')), findsOneWidget);
-    expect(find.text('Chưa có phiên đăng nhập sẵn sàng'), findsOneWidget);
-    expect(find.byKey(const Key('progress-attempt-count')), findsNothing);
-    expect(find.byKey(const Key('progress-quiz-cta')), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.byKey(const Key('progress-no-session')), findsOneWidget);
+      expect(find.text('Chưa có phiên đăng nhập sẵn sàng'), findsOneWidget);
+      expect(find.byKey(const Key('progress-attempt-count')), findsNothing);
+      expect(find.byKey(const Key('progress-quiz-cta')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'progress no-session state remains usable at 320px and 200 percent text',
