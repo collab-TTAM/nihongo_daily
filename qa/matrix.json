@@ -515,7 +515,7 @@
     {
       "id": "quiz-progress-projection",
       "status": "automated-baseline",
-      "scope": "Pure owner-bound vocabulary attempt projection with exact replay/conflict, current content provenance, deterministic spaced-recall milestone and needs-review; no persistence or server sync",
+      "scope": "Pure owner-bound vocabulary attempt projection with exact replay/conflict, current-content provenance, deterministic spaced-recall milestone and needs-review; no mastery or SRS writes",
       "ci_job": "flutter",
       "anchors": [
         {
@@ -532,7 +532,7 @@
         18
       ],
       "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/vocabulary_quiz_progress_test.dart",
-      "limitation": "Pure owner-bound projection only; no durable attempt store, Auth/session repository, server receipts/sync or data-backed dashboard. The /progress route is an explicit no-history state. N4 content remains unavailable in the separate Pro lane."
+      "limitation": "Projection fixtures verify deterministic derivation only; they do not authenticate RPC results or prove hosted JWT/RLS. The /progress screen uses captured-session owner history, but hosted A/B and multi-device sync remain pending; recall evidence is not mastery."
     },
     {
       "id": "quiz-history-rpc",
@@ -555,16 +555,16 @@
     {
       "id": "quiz-progress-empty-state",
       "status": "automated-baseline",
-      "scope": "Honest no-history Progress route, no fabricated counters/mastery, navigation to the N5 quiz and narrow large-text layout",
+      "scope": "Honest no-session Progress route: no personal history or quiz CTA until a caller-owned ready session exists; narrow large-text layout",
       "ci_job": "flutter",
       "anchors": [
         {
           "path": "apps/flutter_app/test/app_test.dart",
-          "contains": "progress explains missing saved history and opens the quiz"
+          "contains": "progress keeps personal history unavailable without a ready session"
         },
         {
           "path": "apps/flutter_app/test/app_test.dart",
-          "contains": "progress empty state remains usable at 320px and 200 percent text"
+          "contains": "progress no-session state remains usable at 320px and 200 percent text"
         }
       ],
       "issues": [
@@ -572,7 +572,7 @@
         18
       ],
       "reproduce": "cd apps/flutter_app && flutter test test/app_test.dart --plain-name progress",
-      "limitation": "UI availability only; no durable attempts, captured-session owner history, server-authoritative mastery or weak-point data."
+      "limitation": "The app-default captured session remains null; widget tests prove only the no-session UI and responsive layout, not hosted login, owner-history or RLS."
     },
     {
       "id": "quiz-attempt-journal",
