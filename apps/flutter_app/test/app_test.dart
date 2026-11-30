@@ -284,7 +284,8 @@ void main() {
     });
   }
 
-  testWidgets('progress keeps personal history unavailable without a ready session', (
+  testWidgets(
+    'progress keeps personal history unavailable without a ready session',
     tester,
   ) async {
     final container = await mountApp(tester, size: const Size(375, 812));

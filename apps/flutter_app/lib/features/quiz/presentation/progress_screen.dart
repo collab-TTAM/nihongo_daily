@@ -31,18 +31,18 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
       child: Wrap(
         spacing: 8,
         children: [
-        ChoiceChip(
-          key: const Key('progress-level-N5'),
-          label: const Text('N5'),
-          selected: _level == 'N5',
-          onSelected: (_) => setState(() => _level = 'N5'),
-        ),
-        ChoiceChip(
-          key: const Key('progress-level-N4'),
-          label: const Text('N4'),
-          selected: _level == 'N4',
-          onSelected: (_) => setState(() => _level = 'N4'),
-        ),
+          ChoiceChip(
+            key: const Key('progress-level-N5'),
+            label: const Text('N5'),
+            selected: _level == 'N5',
+            onSelected: (_) => setState(() => _level = 'N5'),
+          ),
+          ChoiceChip(
+            key: const Key('progress-level-N4'),
+            label: const Text('N4'),
+            selected: _level == 'N4',
+            onSelected: (_) => setState(() => _level = 'N4'),
+          ),
         ],
       ),
     );
