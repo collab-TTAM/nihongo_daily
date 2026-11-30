@@ -10,6 +10,7 @@ import '../data/vocabulary_quiz_attempt_repository.dart';
 import '../data/vocabulary_quiz_repository.dart';
 import '../domain/vocabulary_quiz.dart';
 import '../domain/vocabulary_quiz_progress.dart';
+import 'pending_attempts_panel.dart';
 
 class VocabularyQuizScreen extends ConsumerWidget {
   const VocabularyQuizScreen({super.key});
@@ -24,6 +25,8 @@ class VocabularyQuizScreen extends ConsumerWidget {
           subtitle:
               'Chọn cách đọc theo dữ liệu gốc. Chỉ xác nhận đã lưu khi máy chủ trả receipt hợp lệ.',
         ),
+        const PendingVocabularyQuizAttemptsPanel(),
+        const SizedBox(height: 12),
         DropdownButton<PreviewLevel>(
           key: const Key('quiz-level'),
           value: level,

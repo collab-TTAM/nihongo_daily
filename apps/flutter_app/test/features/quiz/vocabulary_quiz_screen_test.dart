@@ -55,6 +55,7 @@ const _entries = [
 
 final class _MemoryQuizAttemptJournal implements VocabularyQuizAttemptJournal {
   final records = <String, Map<String, VocabularyQuizAttempt>>{};
+  bool failLoad = false;
 
   @override
   Future<void> enqueue(String ownerId, VocabularyQuizAttempt attempt) async {
@@ -62,10 +63,12 @@ final class _MemoryQuizAttemptJournal implements VocabularyQuizAttemptJournal {
   }
 
   @override
-  Future<List<VocabularyQuizAttempt>> loadPending(String ownerId) async =>
-      List.unmodifiable(
-        records[ownerId]?.values ?? const <VocabularyQuizAttempt>[],
-      );
+  Future<List<VocabularyQuizAttempt>> loadPending(String ownerId) async {
+    if (failLoad) throw StateError('private-token-detail');
+    return List.unmodifiable(
+      records[ownerId]?.values ?? const <VocabularyQuizAttempt>[],
+    );
+  }
 
   @override
   Future<void> acknowledge(String ownerId, String eventId) async {
@@ -92,6 +95,36 @@ class _MemoryQuizRepository implements VocabularyQuizRepository {
 String _eventId(int index) =>
     '00000000-0000-4000-8000-${index.toString().padLeft(12, '0')}';
 
+VocabularyQuizAttempt _pendingAttempt(int event) {
+  final round = const VocabularyQuizBuilder().build(
+    level: 'N5',
+    entries: _entries,
+  );
+  return VocabularyQuizAttempt(
+    eventId: _eventId(event),
+    level: 'N5',
+    completedAt: DateTime.utc(2026, 11, 30, 2, event % 60),
+    answers: [
+      for (var index = 0; index < round.questions.length; index++)
+        VocabularyQuizAttemptAnswer(
+          itemId: round.questions[index].sourceId,
+          contentVersion: round.questions[index].contentVersion,
+          choiceIds: [
+            for (final option in round.questions[index].options) option.id,
+          ],
+          selectedOptionId: index == 0
+              ? round.questions[index].options
+                    .firstWhere(
+                      (option) =>
+                          option.id != round.questions[index].correctOptionId,
+                    )
+                    .id
+              : round.questions[index].correctOptionId,
+        ),
+    ],
+  );
+}
+
 Map<String, Object?> _receiptFor(Map<String, Object?> request) => {
   'format_version': 'nd-quiz-attempt-result-1',
   'event_id': request['event_id'],
@@ -109,13 +142,14 @@ Future<ProviderContainer> _mount(
   CapturedReadyQuizSession? readySession,
   String Function()? eventIdGenerator,
   DateTime Function()? clock,
+  VocabularyQuizAttemptJournal? journalOverride,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 
-  final journal = _MemoryQuizAttemptJournal();
+  final journal = journalOverride ?? _MemoryQuizAttemptJournal();
   CapturedVocabularyQuizAttemptRepository attemptFactory(
     CapturedReadyQuizSession session,
   ) => CapturedVocabularyQuizAttemptRepository(
@@ -203,6 +237,7 @@ void main() {
       expect(find.text('Cần ôn lại'), findsOneWidget);
       expect(find.textContaining('わたし · tôi'), findsOneWidget);
       expect(find.byKey(const Key('quiz-save-message')), findsOneWidget);
+      expect(find.byKey(const Key('pending-quiz-panel')), findsNothing);
       expect(find.byKey(const Key('quiz-saved-receipt')), findsNothing);
       expect(find.byKey(const Key('quiz-save-retry')), findsNothing);
     },
@@ -456,4 +491,233 @@ void main() {
     expect(find.byKey(const Key('quiz-question-expression')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'shows only the captured owner pending attempts and acknowledges a validated retry',
+    (tester) async {
+      final journal = _MemoryQuizAttemptJournal();
+      final ownerAttempt = _pendingAttempt(101);
+      final otherAttempt = _pendingAttempt(102);
+      journal.records[_ownerId] = {ownerAttempt.eventId: ownerAttempt};
+      journal.records[_otherOwner] = {otherAttempt.eventId: otherAttempt};
+
+      final requests = <Map<String, Object?>>[];
+      final readySession = CapturedReadyQuizSession(
+        ownerId: _ownerId,
+        generation: 8,
+        isCurrent: (ownerId, generation) =>
+            ownerId == _ownerId && generation == 8,
+        rpc: (functionName, parameters) async {
+          expect(functionName, 'submit_vocabulary_quiz_attempt');
+          final request = Map<String, Object?>.from(
+            parameters['p_request']! as Map,
+          );
+          requests.add(request);
+          return _receiptFor(request);
+        },
+      );
+      await _mount(
+        tester,
+        _MemoryQuizRepository((_) async => _entries),
+        readySession: readySession,
+        journalOverride: journal,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('pending-quiz-panel')), findsOneWidget);
+      expect(find.text('1 lượt kiểm tra đang chờ đồng bộ'), findsOneWidget);
+      expect(
+        find.byKey(Key('pending-quiz-retry-${ownerAttempt.eventId}')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(Key('pending-quiz-retry-${otherAttempt.eventId}')),
+        findsNothing,
+      );
+
+      await tester.tap(
+        find.byKey(Key('pending-quiz-retry-${ownerAttempt.eventId}')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(requests, hasLength(1));
+      expect(requests.single, equals(ownerAttempt.toJson()));
+      expect(journal.records[_ownerId], isEmpty);
+      expect(journal.records[_otherOwner]?[otherAttempt.eventId], same(otherAttempt));
+      expect(
+        find.text('Đã đồng bộ N5: 3/4 câu đúng.'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('pending-quiz-empty')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'transient pending retry preserves the exact event and request payload',
+    (tester) async {
+      final journal = _MemoryQuizAttemptJournal();
+      final attempt = _pendingAttempt(103);
+      journal.records[_ownerId] = {attempt.eventId: attempt};
+      final requests = <Map<String, Object?>>[];
+      final readySession = CapturedReadyQuizSession(
+        ownerId: _ownerId,
+        generation: 9,
+        isCurrent: (ownerId, generation) =>
+            ownerId == _ownerId && generation == 9,
+        rpc: (functionName, parameters) async {
+          final request = Map<String, Object?>.from(
+            parameters['p_request']! as Map,
+          );
+          requests.add(request);
+          if (requests.length == 1) {
+            throw StateError('private-token-detail');
+          }
+          return _receiptFor(request);
+        },
+      );
+      await _mount(
+        tester,
+        _MemoryQuizRepository((_) async => _entries),
+        readySession: readySession,
+        journalOverride: journal,
+      );
+      await tester.pumpAndSettle();
+
+      final retry = find.byKey(Key('pending-quiz-retry-${attempt.eventId}'));
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+
+      expect(requests, hasLength(1));
+      expect(
+        find.text('Không thể kết nối để đồng bộ kết quả kiểm tra.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('private-token-detail'), findsNothing);
+      expect(journal.records[_ownerId]?[attempt.eventId], same(attempt));
+      expect(retry, findsOneWidget);
+
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+
+      expect(requests, hasLength(2));
+      expect(requests[1], equals(requests[0]));
+      expect(requests[1]['event_id'], attempt.eventId);
+      expect(journal.records[_ownerId], isEmpty);
+      expect(find.byKey(const Key('pending-quiz-success')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'late pending response after session change is not acknowledged',
+    (tester) async {
+      final journal = _MemoryQuizAttemptJournal();
+      final attempt = _pendingAttempt(104);
+      journal.records[_ownerId] = {attempt.eventId: attempt};
+      final response = Completer<Object?>();
+      var current = true;
+      Map<String, Object?>? capturedRequest;
+      final readySession = CapturedReadyQuizSession(
+        ownerId: _ownerId,
+        generation: 10,
+        isCurrent: (ownerId, generation) =>
+            current && ownerId == _ownerId && generation == 10,
+        rpc: (functionName, parameters) {
+          capturedRequest = Map<String, Object?>.from(
+            parameters['p_request']! as Map,
+          );
+          return response.future;
+        },
+      );
+      await _mount(
+        tester,
+        _MemoryQuizRepository((_) async => _entries),
+        readySession: readySession,
+        journalOverride: journal,
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(Key('pending-quiz-retry-${attempt.eventId}')),
+      );
+      await tester.pump();
+      expect(
+        find.byKey(Key('pending-quiz-retry-progress')),
+        findsOneWidget,
+      );
+
+      current = false;
+      response.complete(_receiptFor(capturedRequest!));
+      await tester.pumpAndSettle();
+
+      expect(journal.records[_ownerId]?[attempt.eventId], same(attempt));
+      expect(find.byKey(const Key('pending-quiz-success')), findsNothing);
+      expect(find.byKey(const Key('quiz-saved-receipt')), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'pending journal read failure is redacted and can be retried',
+    (tester) async {
+      final journal = _MemoryQuizAttemptJournal()..failLoad = true;
+      final readySession = CapturedReadyQuizSession(
+        ownerId: _ownerId,
+        generation: 11,
+        isCurrent: (ownerId, generation) =>
+            ownerId == _ownerId && generation == 11,
+        rpc: (_, _) async => throw StateError('unexpected-rpc'),
+      );
+      await _mount(
+        tester,
+        _MemoryQuizRepository((_) async => _entries),
+        readySession: readySession,
+        journalOverride: journal,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('pending-quiz-load-error')), findsOneWidget);
+      expect(find.textContaining('private-token-detail'), findsNothing);
+      expect(find.byKey(const Key('pending-quiz-load-retry')), findsOneWidget);
+
+      journal.failLoad = false;
+      await tester.tap(find.byKey(const Key('pending-quiz-load-retry')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('pending-quiz-empty')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'pending recovery panel fits 320px at 200 percent text',
+    (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final journal = _MemoryQuizAttemptJournal();
+      final attempt = _pendingAttempt(105);
+      journal.records[_ownerId] = {attempt.eventId: attempt};
+      final readySession = CapturedReadyQuizSession(
+        ownerId: _ownerId,
+        generation: 12,
+        isCurrent: (ownerId, generation) =>
+            ownerId == _ownerId && generation == 12,
+        rpc: (_, _) async => throw StateError('unexpected-rpc'),
+      );
+      await _mount(
+        tester,
+        _MemoryQuizRepository((_) async => _entries),
+        readySession: readySession,
+        journalOverride: journal,
+        size: const Size(320, 640),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(Key('pending-quiz-retry-${attempt.eventId}')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
 }

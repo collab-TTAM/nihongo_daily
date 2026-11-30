@@ -605,7 +605,34 @@
         18
       ],
       "reproduce": "In apps/flutter_app with Flutter 3.35.4: flutter test test/features/quiz/vocabulary_quiz_attempt_journal_io_test.dart test/features/quiz/vocabulary_quiz_attempt_repository_test.dart; flutter test --platform chrome test/features/quiz/vocabulary_quiz_attempt_journal_web_test.dart. On Windows 2022 run flutter test test/features/quiz/vocabulary_quiz_attempt_journal_io_test.dart.",
-      "limitation": "Local owner-scoped retry persistence only. The /quiz pending-replay UI, hosted signed-JWT/PostgREST acceptance, multi-device reconciliation and real learner journey remain incomplete; the default captured-session provider remains null."
+      "limitation": "Local owner-scoped retry persistence; the manual pending-recovery UI has a separate automated case. Hosted signed-JWT/PostgREST acceptance, multi-device reconciliation and the real learner journey remain incomplete; the default captured-session provider remains null."
+    },
+    {
+      "id": "quiz-pending-recovery-ui",
+      "status": "automated-baseline",
+      "scope": "Manual owner-bound recovery of durable quiz attempts from the native/browser journal using the same immutable event ID and payload, captured-session generation checks and receipt-only acknowledgement",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_screen_test.dart",
+          "contains": "shows only the captured owner pending attempts and acknowledges a validated retry"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_screen_test.dart",
+          "contains": "late pending response after session change is not acknowledged"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_screen_test.dart",
+          "contains": "pending journal read failure is redacted and can be retried"
+        }
+      ],
+      "issues": [
+        13,
+        15,
+        18
+      ],
+      "reproduce": "In apps/flutter_app with Flutter 3.35.4: flutter test test/features/quiz/vocabulary_quiz_screen_test.dart",
+      "limitation": "Manual same-device recovery only; no background sync, hosted signed-JWT/PostgREST/RLS learner proof, multi-device reconciliation or default Auth provider. The /progress dashboard remains pending."
     }
   ],
   "findings": [

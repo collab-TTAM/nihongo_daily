@@ -155,7 +155,33 @@ late-response isolation. These are local storage/adapter
 tests, not hosted learner Auth, PostgREST/RLS, multi-device sync or production
 acceptance.
 
-The /quiz pending-replay UI is not yet wired to the pending snapshot provider.
-The default captured-session provider remains null; no fake Auth or save-success
-state is enabled. The next increment is a manual owner-bound recovery panel, then
-server-history/Progress integration.
+## Manual owner-bound pending recovery — Draft PR #43
+
+The /quiz route now exposes a manual recovery panel only while a caller supplies
+a current captured ready session. It lists only that session owner's pending
+records and shows the JLPT level, completion time and answer count; it never
+displays event IDs, answer payloads or credentials. With no ready session the
+panel is absent rather than showing a fabricated signed-out/empty account state.
+
+A retry calls the existing captured-session repository with the original
+immutable attempt object. The journal's exact owner/event/payload idempotency
+check is preserved; the event ID, completion time, choice order and selections
+are not regenerated. A pending record is acknowledged only after a strictly
+validated server receipt and a still-current matching owner/generation. A
+transient transport failure keeps the record and enables explicit retry; a
+late response after account/session change cannot acknowledge it. Storage read
+and retry errors are shown through fixed safe messages.
+
+The panel is manual, not background synchronization. It does not submit under a
+different account, does not create Auth, and does not turn the default null
+session provider into a fake saved state. Local widget tests cover A/B partition
+visibility, exact retry payload, retry after a transient failure, storage-read
+failure, late-generation response and 320px/200% text. These are fixture and
+same-device journal UI checks, not hosted signed-JWT/PostgREST/RLS learner
+evidence or multi-device reconciliation.
+
+The /progress route remains an explicit no-history state until the captured
+read-history RPC and pure projection are wired to a data-backed dashboard.
+The next increment is server-history/Progress integration. PR #37's
+caller-owned Auth/vault work remains Draft pending protected hosted acceptance;
+no credentials were read and no hosted workflow was dispatched.

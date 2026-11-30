@@ -1,7 +1,7 @@
 # QA/security regression matrix — Issue #8
 
 Personal Alpha is **IN_PROGRESS**. `qa/matrix.json` is the maintained source for
-34 assurance cases, their exact test-file anchors, reproduction steps, issue owners,
+35 assurance cases, their exact test-file anchors, reproduction steps, issue owners,
 scope limits and ranked findings. `automated-baseline` means an executable test
 exists; it does **not** mean it passed on the current head or proves live integration.
 `pending-integration` means the specified scenario has not been observed. No
@@ -50,7 +50,8 @@ runner. Build artifacts do not prove an interactive app launch or live learner f
 | `review-storage` | database | Immutable original result replay, changed-input conflict and native two-session uniqueness. Storage helper race is not an atomic submit_review endpoint or updated scheduler counters. |
 | `quiz-history-rpc` | database | Owner-derived read-only quiz history, bounded stable keyset pagination, foreign-cursor rejection, retirement-safe answer results and restricted function/table privileges. SQL role fixtures are not hosted JWT/PostgREST proof. |
 | `quiz-submit-ui` | flutter | Captured-session N5 submit, validated receipt, exact-payload retry, no-session default and late-generation rejection. Injected RPC fixtures are not hosted Auth/JWT/RLS or durable restart recovery. |
-| `quiz-attempt-journal` | flutter | Owner-partitioned durable write-before-dispatch journal; native atomic-file and real browser IndexedDB close/reopen, exact replay/conflict, owner isolation and receipt-only acknowledgement. Local persistence is not the pending-replay UI, hosted Auth, multi-device sync or learner acceptance. |
+| `quiz-attempt-journal` | flutter | Owner-partitioned durable write-before-dispatch journal; native atomic-file and real browser IndexedDB close/reopen, exact replay/conflict, owner isolation and receipt-only acknowledgement. Local persistence is covered by a separate pending-recovery UI case; hosted Auth, multi-device sync or learner acceptance. |
+| `quiz-pending-recovery-ui` | flutter | Manual owner-bound recovery from the durable journal, exact-event retry, receipt-only acknowledgement, A/B isolation, stale-generation rejection and narrow/large-text layout. This is same-device fixture evidence, not hosted or multi-device acceptance. |
 | `ai-sql-receipts` | database | Private token ownership, scoped claim/completion, privileges and rollback. Helpers do not persist conversation messages/session in a real adapter transaction. |
 | `ai-claim-race` | database | Two native sessions grant exactly one dispatch owner. SQL claims do not prove upstream delivery, recovery or two distinct session events. |
 | `srs-policy` | flutter | Versioned 26 policy pairs, offsets, stale events and actual Dart wire output. Pure scheduler; no authenticated persistence, queue or integrated review UI. |
