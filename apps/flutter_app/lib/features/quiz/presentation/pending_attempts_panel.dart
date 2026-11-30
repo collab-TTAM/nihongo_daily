@@ -67,7 +67,8 @@ class _PendingVocabularyQuizAttemptsForSessionState
         const SizedBox(height: 8),
         OutlinedButton(
           key: const Key('pending-quiz-load-retry'),
-          onPressed: () => ref.invalidate(vocabularyQuizPendingAttemptsProvider),
+          onPressed: () =>
+              ref.invalidate(vocabularyQuizPendingAttemptsProvider),
           child: const Text('Tải lại hàng đợi'),
         ),
       ]),
@@ -92,10 +93,7 @@ class _PendingVocabularyQuizAttemptsForSessionState
 
         return _panel([
           if (_successMessage != null) ...[
-            Text(
-              _successMessage!,
-              key: const Key('pending-quiz-success'),
-            ),
+            Text(_successMessage!, key: const Key('pending-quiz-success')),
             const SizedBox(height: 8),
           ],
           if (records.isEmpty)
@@ -157,16 +155,11 @@ class _PendingVocabularyQuizAttemptsForSessionState
         Text('Hoàn thành: ${_formatCompletedAt(attempt.completedAt)}'),
         if (failure != null) ...[
           const SizedBox(height: 8),
-          Text(
-            failure.message,
-            key: Key('pending-quiz-error-$eventId'),
-          ),
+          Text(failure.message, key: Key('pending-quiz-error-$eventId')),
         ],
         const SizedBox(height: 8),
         if (retrying)
-          const LinearProgressIndicator(
-            key: Key('pending-quiz-retry-progress'),
-          )
+          const LinearProgressIndicator(key: Key('pending-quiz-retry-progress'))
         else if (failure?.retryable != false)
           OutlinedButton.icon(
             key: Key('pending-quiz-retry-$eventId'),
@@ -204,9 +197,7 @@ class _PendingVocabularyQuizAttemptsForSessionState
     });
 
     try {
-      final factory = ref.read(
-        vocabularyQuizAttemptRepositoryFactoryProvider,
-      );
+      final factory = ref.read(vocabularyQuizAttemptRepositoryFactoryProvider);
       final result = await factory(session).submit(record.attempt);
       if (!mounted) return;
       if (!snapshot.isCurrent ||
@@ -257,11 +248,7 @@ class _PendingVocabularyQuizAttemptsForSessionState
     }
   }
 
-  void _setFailure(
-    String eventId,
-    String message, {
-    required bool retryable,
-  }) {
+  void _setFailure(String eventId, String message, {required bool retryable}) {
     if (!mounted) return;
     setState(() {
       _failures[eventId] = _PendingRetryFailure(
@@ -288,10 +275,7 @@ class _PendingVocabularyQuizAttemptsForSessionState
 }
 
 class _PendingRetryFailure {
-  const _PendingRetryFailure({
-    required this.message,
-    required this.retryable,
-  });
+  const _PendingRetryFailure({required this.message, required this.retryable});
 
   final String message;
   final bool retryable;
