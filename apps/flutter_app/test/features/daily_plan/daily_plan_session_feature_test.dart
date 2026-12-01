@@ -86,11 +86,7 @@ void main() {
       throw const DailyPlanFailure(DailyPlanErrorCode.unauthorized);
     }
     builderCalls++;
-    return builder(
-      sdk,
-      generation,
-      () => profileReady ? generation : -1,
-    );
+    return builder(sdk, generation, () => profileReady ? generation : -1);
   }
 
   DailyPlanSessionFeature createFeature() =>
@@ -160,30 +156,33 @@ void main() {
     network.close();
   });
 
-  test('ready-session factory rejects composition before profile readiness', () async {
-    await login();
+  test(
+    'ready-session factory rejects composition before profile readiness',
+    () async {
+      await login();
 
-    expect(
-      createFeature,
-      throwsA(
-        isA<DailyPlanFailure>().having(
-          (failure) => failure.code,
-          'code',
-          DailyPlanErrorCode.unauthorized,
+      expect(
+        createFeature,
+        throwsA(
+          isA<DailyPlanFailure>().having(
+            (failure) => failure.code,
+            'code',
+            DailyPlanErrorCode.unauthorized,
+          ),
         ),
-      ),
-    );
-    expect(builderCalls, 0);
-    expect(requests, isEmpty);
+      );
+      expect(builderCalls, 0);
+      expect(requests, isEmpty);
 
-    profileReady = true;
-    final feature = createFeature();
-    expect(builderCalls, 1);
-    expect(feature.isCurrent, isTrue);
-    feature.dispose();
-    // Disposing the feature must not sign out or close its borrowed SDK owner.
-    expect(sdk.auth.currentSession, isNotNull);
-  });
+      profileReady = true;
+      final feature = createFeature();
+      expect(builderCalls, 1);
+      expect(feature.isCurrent, isTrue);
+      feature.dispose();
+      // Disposing the feature must not sign out or close its borrowed SDK owner.
+      expect(sdk.auth.currentSession, isNotNull);
+    },
+  );
 
   testWidgets(
     'ready owner installs the profile date and captured gateway into its subtree',
@@ -194,9 +193,7 @@ void main() {
 
       await tester.pumpWidget(
         feature.wrap(
-          const MaterialApp(
-            home: Scaffold(body: DailyPlanScreen()),
-          ),
+          const MaterialApp(home: Scaffold(body: DailyPlanScreen())),
         ),
       );
       await tester.pumpAndSettle();

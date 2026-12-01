@@ -90,17 +90,6 @@ jobs:
           cache: true
       - run: flutter pub get --enforce-lockfile
       - run: dart format --output=none --set-exit-if-changed .
-      - name: Daily Plan composition formatter diagnostic
-        if: failure()
-        run: |
-          for file in \
-            lib/features/daily_plan/application/daily_plan_session_feature.dart \
-            test/features/daily_plan/daily_plan_session_feature_test.dart; do
-            formatted="$(mktemp)"
-            dart format --output=show "$file" > "$formatted"
-            diff -u "$file" "$formatted" || true
-            rm -f "$formatted"
-          done
       - run: flutter analyze
       - run: flutter test
       - name: Verify pure SRS golden cases and emit actual wire payloads

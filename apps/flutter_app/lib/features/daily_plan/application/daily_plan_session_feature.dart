@@ -43,18 +43,17 @@ final class DailyPlanSessionFeature {
     DateTime Function()? now,
     Duration requestTimeout = const Duration(seconds: 15),
   }) {
-    final gateway =
-        createReadySessionAdapter<SupabaseDailyPlanSessionGateway>(
-          (client, capturedGeneration, currentGeneration) =>
-              SupabaseDailyPlanSessionGateway(
-                client: client,
-                capturedGeneration: capturedGeneration,
-                currentGeneration: currentGeneration,
-                httpClient: httpClient,
-                now: now,
-                requestTimeout: requestTimeout,
-              ),
-        );
+    final gateway = createReadySessionAdapter<SupabaseDailyPlanSessionGateway>(
+      (client, capturedGeneration, currentGeneration) =>
+          SupabaseDailyPlanSessionGateway(
+            client: client,
+            capturedGeneration: capturedGeneration,
+            currentGeneration: currentGeneration,
+            httpClient: httpClient,
+            now: now,
+            requestTimeout: requestTimeout,
+          ),
+    );
     return DailyPlanSessionFeature._(
       repository: DailyPlanRepository(gateway),
       profileDate: profileDate,
