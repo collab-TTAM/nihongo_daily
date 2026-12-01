@@ -76,7 +76,6 @@ void main() {
       email: 'fixture@example.invalid',
       password: 'TEST_ONLY_NOT_A_PASSWORD',
     );
-    await Future<void>.delayed(Duration.zero);
   }
 
   T createReadySessionAdapter<T>(
