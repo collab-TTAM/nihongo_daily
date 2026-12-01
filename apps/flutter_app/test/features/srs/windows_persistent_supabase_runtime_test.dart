@@ -2413,11 +2413,10 @@ void main() {
       final startup = PersistentAccountStartup(runtime);
       Future<void>? starting;
       var factoryCalls = 0;
-      final ReadySessionAdapterBuilder<({
-        String? ownerId,
-        int generation,
-        int Function() currentGeneration,
-      })> build = (client, generation, currentGeneration) {
+      final ReadySessionAdapterBuilder<
+        ({String? ownerId, int generation, int Function() currentGeneration})
+      >
+      build = (client, generation, currentGeneration) {
         factoryCalls++;
         return (
           ownerId: client.auth.currentSession?.user.id,

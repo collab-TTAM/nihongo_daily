@@ -19,11 +19,12 @@ import 'account_session_refresh.dart';
 
 /// Builds a feature adapter from a ready, persisted Supabase session.
 /// The SDK client is borrowed: adapters must not mutate Auth or dispose it.
-typedef ReadySessionAdapterBuilder<T> = T Function(
-  SupabaseClient client,
-  int capturedGeneration,
-  int Function() currentGeneration,
-);
+typedef ReadySessionAdapterBuilder<T> =
+    T Function(
+      SupabaseClient client,
+      int capturedGeneration,
+      int Function() currentGeneration,
+    );
 
 /// Exclusively owns an SDK client with auto-refresh disabled and no Session JSON
 /// persistence. Caller installs [account] only after [start] settles. The default
