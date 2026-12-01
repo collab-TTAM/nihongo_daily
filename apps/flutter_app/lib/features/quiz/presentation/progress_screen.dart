@@ -206,12 +206,38 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
           const SizedBox(height: 8),
           for (final item in progress.needsReview.take(5))
             Card(
-              child: ListTile(
-                title: Text(item.question.expression),
-                subtitle: Text(
-                  '${item.question.reading} · ${item.question.meaningVi} · ${item.incorrectCount} lỗi',
-                ),
-                leading: const Icon(Icons.replay_outlined),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ListTile(
+                    title: Text(item.question.expression),
+                    subtitle: Text(
+                      '${item.question.reading} · ${item.question.meaningVi} · ${item.incorrectCount} lỗi',
+                    ),
+                    leading: const Icon(Icons.replay_outlined),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        key: Key('progress-review-${item.itemId}'),
+                        onPressed: () => context.go(
+                          '/quiz',
+                          extra: CapturedVocabularyQuizTarget(
+                            ownerId: snapshot.ownerId,
+                            generation: snapshot.generation,
+                            level: _level,
+                            itemId: item.itemId,
+                            isCurrent: () => snapshot.isCurrent,
+                          ),
+                        ),
+                        icon: const Icon(Icons.replay_outlined),
+                        label: const Text('Ôn mục này'),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           if (progress.needsReview.length > 5)

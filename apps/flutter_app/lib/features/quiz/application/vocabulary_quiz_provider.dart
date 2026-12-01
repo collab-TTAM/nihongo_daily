@@ -10,7 +10,35 @@ import '../data/vocabulary_quiz_repository.dart';
 import '../domain/vocabulary_quiz.dart';
 import '../domain/vocabulary_quiz_progress.dart';
 
-typedef VocabularyQuizRequest = ({String level, int batchIndex});
+typedef VocabularyQuizRequest = ({
+  String level,
+  int batchIndex,
+  String? targetItemId,
+});
+
+final class CapturedVocabularyQuizTarget {
+  const CapturedVocabularyQuizTarget({
+    required this.ownerId,
+    required this.generation,
+    required this.level,
+    required this.itemId,
+    required bool Function() isCurrent,
+  }) : _isCurrent = isCurrent;
+
+  final String ownerId;
+  final int generation;
+  final String level;
+  final String itemId;
+  final bool Function() _isCurrent;
+
+  bool get isCurrent {
+    try {
+      return _isCurrent();
+    } catch (_) {
+      return false;
+    }
+  }
+}
 typedef VocabularyQuizAttemptRepositoryFactory =
     VocabularyQuizAttemptRepository Function(CapturedReadyQuizSession session);
 
@@ -70,6 +98,7 @@ final vocabularyQuizRoundProvider = FutureProvider.autoDispose
         level: request.level,
         entries: entries,
         batchIndex: request.batchIndex,
+        targetItemId: request.targetItemId,
       );
     });
 

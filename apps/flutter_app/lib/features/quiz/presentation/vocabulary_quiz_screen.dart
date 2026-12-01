@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../shared/widgets/page_body.dart';
 import '../../settings/application/preview_preferences.dart';
@@ -12,42 +13,103 @@ import '../domain/vocabulary_quiz.dart';
 import '../domain/vocabulary_quiz_progress.dart';
 import 'pending_attempts_panel.dart';
 
+
 class VocabularyQuizScreen extends ConsumerWidget {
-  const VocabularyQuizScreen({super.key});
+  const VocabularyQuizScreen({
+    super.key,
+    this.target,
+    this.invalidTarget = false,
+  });
+
+  final CapturedVocabularyQuizTarget? target;
+  final bool invalidTarget;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final level = ref.watch(previewLevelProvider);
+    final selectedLevel = ref.watch(previewLevelProvider);
+    final capturedSession = ref.watch(capturedReadyQuizSessionProvider);
+    final reviewTarget = target;
+    final targeted = reviewTarget != null || invalidTarget;
+
+    if (invalidTarget) {
+      return PageBody(
+        children: [
+          const PageHeading(
+            title: 'Ôn lại mục cần ôn',
+            subtitle: 'Yêu cầu ôn tập không hợp lệ.',
+          ),
+          const Text(
+            'Không thể mở mục ôn tập này. Hãy quay lại tiến độ và chọn lại.',
+            key: Key('quiz-target-invalid'),
+          ),
+        ],
+      );
+    }
+
+    if (reviewTarget != null &&
+        (!reviewTarget.isCurrent ||
+            capturedSession == null ||
+            !capturedSession.isCurrent ||
+            capturedSession.ownerId != reviewTarget.ownerId ||
+            capturedSession.generation != reviewTarget.generation ||
+            (reviewTarget.level != 'N5' && reviewTarget.level != 'N4') ||
+            reviewTarget.itemId.isEmpty ||
+            reviewTarget.itemId != reviewTarget.itemId.trim() ||
+            reviewTarget.itemId.length > 128)) {
+      return PageBody(
+        children: [
+          const PageHeading(
+            title: 'Ôn lại mục cần ôn',
+            subtitle: 'Phiên đăng nhập đã thay đổi.',
+          ),
+          const Text(
+            'Mục ôn tập thuộc phiên trước và không được chuyển sang tài khoản hiện tại. Hãy quay lại tiến độ.',
+            key: Key('quiz-target-session-changed'),
+          ),
+        ],
+      );
+    }
+
+    final level = reviewTarget?.level ?? selectedLevel.name.toUpperCase();
     return PageBody(
       children: [
-        const PageHeading(
-          title: 'Kiểm tra nhanh',
-          subtitle:
-              'Chọn cách đọc theo dữ liệu gốc. Chỉ xác nhận đã lưu khi máy chủ trả receipt hợp lệ.',
+        PageHeading(
+          title: targeted ? 'Ôn lại mục cần ôn' : 'Kiểm tra nhanh',
+          subtitle: targeted
+              ? 'Một câu từ đúng mục hiện hành. Chỉ xác nhận đã lưu khi máy chủ trả receipt hợp lệ.'
+              : 'Chọn cách đọc theo dữ liệu gốc. Chỉ xác nhận đã lưu khi máy chủ trả receipt hợp lệ.',
         ),
         const PendingVocabularyQuizAttemptsPanel(),
         const SizedBox(height: 12),
-        DropdownButton<PreviewLevel>(
-          key: const Key('quiz-level'),
-          value: level,
-          isExpanded: true,
-          items: const [
-            DropdownMenuItem(value: PreviewLevel.n5, child: Text('N5')),
-            DropdownMenuItem(
-              value: PreviewLevel.n4,
-              child: Text('N4 · chưa tích hợp'),
-            ),
-          ],
-          onChanged: (value) {
-            if (value != null) {
-              ref.read(previewLevelProvider.notifier).state = value;
-            }
-          },
-        ),
+        if (reviewTarget != null)
+          Text(
+            'Cấp độ $level · một mục từ nội dung hiện hành',
+            key: const Key('quiz-target-level'),
+          )
+        else
+          DropdownButton<PreviewLevel>(
+            key: const Key('quiz-level'),
+            value: selectedLevel,
+            isExpanded: true,
+            items: const [
+              DropdownMenuItem(value: PreviewLevel.n5, child: Text('N5')),
+              DropdownMenuItem(
+                value: PreviewLevel.n4,
+                child: Text('N4 · chưa tích hợp'),
+              ),
+            ],
+            onChanged: (value) {
+              if (value != null) {
+                ref.read(previewLevelProvider.notifier).state = value;
+              }
+            },
+          ),
         const SizedBox(height: 16),
         _VocabularyQuizRound(
-          key: ValueKey(level),
-          level: level.name.toUpperCase(),
+          key: ValueKey('$level:${reviewTarget?.itemId ?? "all"}'),
+          level: level,
+          targetItemId: reviewTarget?.itemId,
+          target: reviewTarget,
         ),
         const SizedBox(height: 16),
         const Text(
@@ -59,9 +121,16 @@ class VocabularyQuizScreen extends ConsumerWidget {
 }
 
 class _VocabularyQuizRound extends ConsumerStatefulWidget {
-  const _VocabularyQuizRound({super.key, required this.level});
+  const _VocabularyQuizRound({
+    super.key,
+    required this.level,
+    this.targetItemId,
+    this.target,
+  });
 
   final String level;
+  final String? targetItemId;
+  final CapturedVocabularyQuizTarget? target;
 
   @override
   ConsumerState<_VocabularyQuizRound> createState() =>
@@ -83,7 +152,11 @@ class _VocabularyQuizRoundState extends ConsumerState<_VocabularyQuizRound> {
 
   @override
   Widget build(BuildContext context) {
-    final request = (level: widget.level, batchIndex: _batchIndex);
+    final request = (
+      level: widget.level,
+      batchIndex: _batchIndex,
+      targetItemId: widget.targetItemId,
+    );
     final provider = vocabularyQuizRoundProvider(request);
     ref.listen(provider, (_, next) {
       next.whenData((round) {
@@ -154,6 +227,12 @@ class _VocabularyQuizRoundState extends ConsumerState<_VocabularyQuizRound> {
       return const Text(
         'Chưa có từ vựng Kanji phù hợp để tạo câu hỏi.',
         key: Key('quiz-empty'),
+      );
+    }
+    if (round.status == VocabularyQuizBuildStatus.targetUnavailable) {
+      return const Text(
+        'Mục cần ôn không còn trong nội dung hiện hành. Hãy tải lại tiến độ.',
+        key: Key('quiz-target-unavailable'),
       );
     }
     if (round.status == VocabularyQuizBuildStatus.insufficientContent) {
@@ -275,6 +354,19 @@ class _VocabularyQuizRoundState extends ConsumerState<_VocabularyQuizRound> {
       return;
     }
 
+    final target = widget.target;
+    if (target != null &&
+        (!target.isCurrent ||
+            target.ownerId != capturedSession.ownerId ||
+            target.generation != capturedSession.generation)) {
+      setState(() {
+        _submissionMessage =
+            'Phiên đăng nhập đã thay đổi. Không gửi mục ôn tập sang tài khoản khác.';
+        _retryable = false;
+      });
+      return;
+    }
+
     try {
       final attempt = VocabularyQuizAttempt.fromSession(
         eventId: ref.read(vocabularyQuizAttemptIdGeneratorProvider)(),
@@ -352,10 +444,16 @@ class _VocabularyQuizRoundState extends ConsumerState<_VocabularyQuizRound> {
   bool _isCurrentSubmission(
     VocabularyQuizAttempt attempt,
     CapturedReadyQuizSession capturedSession,
-  ) =>
-      mounted &&
-      identical(_pendingAttempt, attempt) &&
-      identical(_attemptSession, capturedSession);
+  ) {
+    final target = widget.target;
+    return mounted &&
+        identical(_pendingAttempt, attempt) &&
+        identical(_attemptSession, capturedSession) &&
+        (target == null ||
+            (target.isCurrent &&
+                target.ownerId == capturedSession.ownerId &&
+                target.generation == capturedSession.generation));
+  }
 
   void _failSubmission(
     VocabularyQuizAttempt attempt,
@@ -477,6 +575,14 @@ class _VocabularyQuizRoundState extends ConsumerState<_VocabularyQuizRound> {
         ],
         const SizedBox(height: 12),
         _submissionStatus(),
+        if (widget.target != null) ...[
+          const SizedBox(height: 8),
+          OutlinedButton(
+            key: const Key('quiz-back-to-progress'),
+            onPressed: () => context.go('/progress'),
+            child: const Text('Quay lại tiến độ'),
+          ),
+        ],
         const SizedBox(height: 12),
         OutlinedButton(
           key: const Key('quiz-restart'),

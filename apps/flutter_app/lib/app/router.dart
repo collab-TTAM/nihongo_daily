@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/home/presentation/home_screen.dart';
 import '../features/kanji/presentation/kanji_capture_screen.dart';
+import '../features/quiz/application/vocabulary_quiz_provider.dart';
 import '../features/quiz/presentation/grammar_quiz_screen.dart';
 import '../features/quiz/presentation/progress_screen.dart';
 import '../features/quiz/presentation/vocabulary_quiz_screen.dart';
@@ -61,7 +62,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/quiz',
-            builder: (context, state) => const VocabularyQuizScreen(),
+            builder: (context, state) {
+              final extra = state.extra;
+              return VocabularyQuizScreen(
+                target: extra is CapturedVocabularyQuizTarget ? extra : null,
+                invalidTarget:
+                    extra != null && extra is! CapturedVocabularyQuizTarget,
+              );
+            },
           ),
           GoRoute(
             path: '/settings',

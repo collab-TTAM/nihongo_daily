@@ -3,7 +3,7 @@
 /// This domain never persists attempts, updates SRS/mastery, or grants study
 /// minutes. A caller must supply one already selected JLPT level and its
 /// original vocabulary rows.
-enum VocabularyQuizBuildStatus { ready, empty, insufficientContent }
+enum VocabularyQuizBuildStatus { ready, empty, insufficientContent, targetUnavailable }
 
 final class VocabularyQuizEntry {
   const VocabularyQuizEntry({
@@ -92,6 +92,7 @@ final class VocabularyQuizBuilder {
     required String level,
     required List<VocabularyQuizEntry> entries,
     int batchIndex = 0,
+    String? targetItemId,
   }) {
     if (level != 'N5' && level != 'N4') {
       throw const FormatException('Unsupported JLPT level');
@@ -102,6 +103,11 @@ final class VocabularyQuizBuilder {
     if (batchIndex < 0 ||
         batchIndex > maxSourceEntries ~/ maxQuestionsPerRound) {
       throw const FormatException('Invalid quiz batch');
+    }
+    if (targetItemId != null &&
+        (batchIndex != 0 || targetItemId.isEmpty ||
+            targetItemId != targetItemId.trim() || targetItemId.length > 128)) {
+      throw const FormatException('Invalid targeted vocabulary identity');
     }
 
     final seenIds = <String>{};
@@ -143,12 +149,28 @@ final class VocabularyQuizBuilder {
       );
     }
 
+
     if (eligible.isEmpty) {
       return VocabularyQuizRound(
         level: level,
         batchIndex: batchIndex,
-        status: VocabularyQuizBuildStatus.empty,
+        status: targetItemId == null
+            ? VocabularyQuizBuildStatus.empty
+            : VocabularyQuizBuildStatus.targetUnavailable,
         eligibleCount: 0,
+        questions: const [],
+      );
+    }
+
+    final targetIndex = targetItemId == null
+        ? null
+        : eligible.indexWhere((entry) => entry.id == targetItemId);
+    if (targetItemId != null && (targetIndex == null || targetIndex < 0)) {
+      return VocabularyQuizRound(
+        level: level,
+        batchIndex: 0,
+        status: VocabularyQuizBuildStatus.targetUnavailable,
+        eligibleCount: eligible.length,
         questions: const [],
       );
     }
@@ -168,6 +190,23 @@ final class VocabularyQuizBuilder {
       );
     }
 
+    if (targetIndex != null) {
+      return VocabularyQuizRound(
+        level: level,
+        batchIndex: 0,
+        status: VocabularyQuizBuildStatus.ready,
+        eligibleCount: 1,
+        questions: [
+          _buildVocabularyQuestion(
+            level: level,
+            eligible: eligible,
+            readings: readings,
+            absoluteIndex: targetIndex,
+          ),
+        ],
+      );
+    }
+
     final start = batchIndex * maxQuestionsPerRound;
     if (start >= eligible.length) {
       return VocabularyQuizRound(
@@ -183,52 +222,14 @@ final class VocabularyQuizBuilder {
         : eligible.length;
     final questions = <VocabularyQuizQuestion>[];
 
+
     for (var absoluteIndex = start; absoluteIndex < end; absoluteIndex++) {
-      final entry = eligible[absoluteIndex];
-      final distractors = <String>[];
-      for (
-        var offset = 1;
-        offset < readings.length + 1 && distractors.length < optionCount - 1;
-        offset++
-      ) {
-        final candidate = readings[(absoluteIndex + offset) % readings.length];
-        if (candidate != entry.reading && !distractors.contains(candidate)) {
-          distractors.add(candidate);
-        }
-      }
-
-      // At least four distinct readings were checked above, so three
-      // distractors must be available without fabricating any option.
-      if (distractors.length != optionCount - 1) {
-        throw StateError('Validated reading pool became inconsistent');
-      }
-
-      final correctIndex = absoluteIndex % optionCount;
-      var distractorIndex = 0;
-      final options = <VocabularyQuizOption>[];
-      for (var slot = 0; slot < optionCount; slot++) {
-        final reading = slot == correctIndex
-            ? entry.reading
-            : distractors[distractorIndex++];
-        options.add(VocabularyQuizOption(id: reading, label: reading));
-      }
-
-      final questionId = [
-        level,
-        entry.id,
-        'v${entry.contentVersion}',
-      ].join(':');
       questions.add(
-        VocabularyQuizQuestion(
-          questionId: questionId,
-          sourceId: entry.id,
-          contentVersion: entry.contentVersion,
-          expression: entry.expression,
-          reading: entry.reading,
-          meaningVi: entry.meaningVi,
-          options: options,
-          correctOptionId: entry.reading,
-          correctOptionIndex: correctIndex,
+        _buildVocabularyQuestion(
+          level: level,
+          eligible: eligible,
+          readings: readings,
+          absoluteIndex: absoluteIndex,
         ),
       );
     }
@@ -241,6 +242,52 @@ final class VocabularyQuizBuilder {
       questions: questions,
     );
   }
+}
+
+
+VocabularyQuizQuestion _buildVocabularyQuestion({
+  required String level,
+  required List<_EligibleVocabulary> eligible,
+  required List<String> readings,
+  required int absoluteIndex,
+}) {
+  final entry = eligible[absoluteIndex];
+  final distractors = <String>[];
+  for (
+    var offset = 1;
+    offset < readings.length + 1 &&
+        distractors.length < VocabularyQuizBuilder.optionCount - 1;
+    offset++
+  ) {
+    final candidate = readings[(absoluteIndex + offset) % readings.length];
+    if (candidate != entry.reading && !distractors.contains(candidate)) {
+      distractors.add(candidate);
+    }
+  }
+  if (distractors.length != VocabularyQuizBuilder.optionCount - 1) {
+    throw StateError('Validated reading pool became inconsistent');
+  }
+  final correctIndex = absoluteIndex % VocabularyQuizBuilder.optionCount;
+  var distractorIndex = 0;
+  final options = <VocabularyQuizOption>[];
+  for (var slot = 0; slot < VocabularyQuizBuilder.optionCount; slot++) {
+    final reading = slot == correctIndex
+        ? entry.reading
+        : distractors[distractorIndex++];
+    options.add(VocabularyQuizOption(id: reading, label: reading));
+  }
+  final questionId = [level, entry.id, 'v${entry.contentVersion}'].join(':');
+  return VocabularyQuizQuestion(
+    questionId: questionId,
+    sourceId: entry.id,
+    contentVersion: entry.contentVersion,
+    expression: entry.expression,
+    reading: entry.reading,
+    meaningVi: entry.meaningVi,
+    options: options,
+    correctOptionId: entry.reading,
+    correctOptionIndex: correctIndex,
+  );
 }
 
 final class _EligibleVocabulary {
