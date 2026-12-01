@@ -212,3 +212,43 @@ pending event; no durable study-session journal or offline restart recovery is
 claimed. The time is authenticated self-report, not proof of attention,
 curriculum completion or mastery. Hosted JWT, real learner gateway, restart and
 two-device acceptance remain open.
+
+
+## Caller-owned Supabase feature composition — Draft PR #40
+
+`DailyPlanSessionFeature.fromReadySession` is the explicit composition boundary
+for the Daily Plan gateway. Its factory accepts the generic ready-session
+adapter factory exposed by PR #37; the production host passes
+`PersistentAccountStartup.createReadySessionAdapter` (or a typed forwarding
+closure). The owner factory must be called only after startup has completed
+server refresh, persisted the rotated Windows refresh secret and passed the
+own-profile readiness barrier. It rejects early construction and supplies the
+captured session/generation fence used by `SupabaseDailyPlanSessionGateway`.
+
+Example once both draft branches are integrated:
+
+```dart
+final feature = DailyPlanSessionFeature.fromReadySession(
+  createReadySessionAdapter: <T>(builder) =>
+      startup.createReadySessionAdapter<T>(builder),
+  profileDate: verifiedProfileDailyPlanDate,
+);
+runApp(feature.wrap(const NihongoDailyApp()));
+
+// Before closing the caller-owned startup/runtime:
+feature.dispose();
+await startup.close();
+```
+
+`verifiedProfileDailyPlanDate` must be derived from the ready own profile's
+IANA timezone; it is never the device clock. The feature installs the repository
+and date only inside the wrapped Riverpod subtree. It does not install a global
+provider, create credentials, mutate Auth, sign in, close the borrowed SDK/HTTP
+client, or report local save success. The default app providers remain null.
+The caller owns both startup and feature disposal order.
+
+TEST ONLY composition coverage verifies early factory rejection, profile-date
+provider installation, fixed RPC routing, A-to-B replacement and logout
+revocation, and that disposing the feature does not sign out the borrowed SDK
+client. This is component/fixture evidence, not hosted learner Auth, Windows
+Credential Manager restore, deployed RLS or multi-device acceptance.
