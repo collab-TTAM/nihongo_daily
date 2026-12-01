@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nihongo_daily/features/quiz/application/vocabulary_quiz_provider.dart';
 import 'package:nihongo_daily/features/quiz/data/vocabulary_quiz_attempt_journal.dart';
@@ -10,6 +11,7 @@ import 'package:nihongo_daily/features/quiz/data/vocabulary_quiz_repository.dart
 import 'package:nihongo_daily/features/quiz/domain/vocabulary_quiz.dart';
 import 'package:nihongo_daily/features/quiz/domain/vocabulary_quiz_progress.dart';
 import 'package:nihongo_daily/features/quiz/presentation/progress_screen.dart';
+import 'package:nihongo_daily/features/quiz/presentation/vocabulary_quiz_screen.dart';
 
 const _owner = '11111111-1111-4111-8111-111111111111';
 
@@ -287,4 +289,148 @@ void main() {
       expect(find.byKey(const Key('progress-attempt-count')), findsNothing);
     },
   );
+  testWidgets(
+    'weak-point recommendation opens a targeted quiz under the captured session',
+    (tester) async {
+      final entries = _entries(4);
+      final targetQuestion = const VocabularyQuizBuilder()
+          .build(level: 'N5', entries: entries)
+          .questions
+          .first;
+      final session = _session(
+        rpc: (name, parameters) async {
+          expect(name, 'get_vocabulary_quiz_attempt_history');
+          return _historyPage([
+            _historyItem(targetQuestion, correct: false),
+          ]);
+        },
+      );
+      final router = GoRouter(
+        initialLocation: '/progress',
+        routes: [
+          GoRoute(
+            path: '/progress',
+            builder: (context, state) => const ProgressScreen(),
+          ),
+          GoRoute(
+            path: '/quiz',
+            builder: (context, state) {
+              final extra = state.extra;
+              return VocabularyQuizScreen(
+                target: extra is CapturedVocabularyQuizTarget ? extra : null,
+                invalidTarget:
+                    extra != null && extra is! CapturedVocabularyQuizTarget,
+              );
+            },
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            capturedReadyQuizSessionProvider.overrideWithValue(session),
+            vocabularyQuizRepositoryProvider.overrideWithValue(
+              _TestQuizRepository((level) async => entries),
+            ),
+            vocabularyQuizAttemptJournalProvider.overrideWithValue(
+              _MemoryJournal(),
+            ),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      final reviewButton = find.byKey(
+        Key('progress-review-${targetQuestion.sourceId}'),
+      );
+      expect(reviewButton, findsOneWidget);
+      await tester.ensureVisible(reviewButton);
+      await tester.tap(reviewButton);
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ôn lại mục cần ôn'), findsOneWidget);
+      expect(find.byKey(const Key('quiz-target-level')), findsOneWidget);
+      expect(find.text('学生0'), findsOneWidget);
+      expect(find.text('学生1'), findsNothing);
+      expect(find.byKey(const Key('quiz-question-expression')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'weak-point target is rejected when the captured account changes before navigation',
+    (tester) async {
+      var current = true;
+      final entries = _entries(4);
+      final targetQuestion = const VocabularyQuizBuilder()
+          .build(level: 'N5', entries: entries)
+          .questions
+          .first;
+      final session = _session(
+        isCurrent: (ownerId, generation) => current,
+        rpc: (name, parameters) async {
+          expect(name, 'get_vocabulary_quiz_attempt_history');
+          return _historyPage([
+            _historyItem(targetQuestion, correct: false),
+          ]);
+        },
+      );
+      final router = GoRouter(
+        initialLocation: '/progress',
+        routes: [
+          GoRoute(
+            path: '/progress',
+            builder: (context, state) => const ProgressScreen(),
+          ),
+          GoRoute(
+            path: '/quiz',
+            builder: (context, state) {
+              final extra = state.extra;
+              return VocabularyQuizScreen(
+                target: extra is CapturedVocabularyQuizTarget ? extra : null,
+                invalidTarget:
+                    extra != null && extra is! CapturedVocabularyQuizTarget,
+              );
+            },
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            capturedReadyQuizSessionProvider.overrideWithValue(session),
+            vocabularyQuizRepositoryProvider.overrideWithValue(
+              _TestQuizRepository((level) async => entries),
+            ),
+            vocabularyQuizAttemptJournalProvider.overrideWithValue(
+              _MemoryJournal(),
+            ),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      final reviewButton = find.byKey(
+        Key('progress-review-${targetQuestion.sourceId}'),
+      );
+      expect(reviewButton, findsOneWidget);
+      current = false;
+      await tester.tap(reviewButton);
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('quiz-target-session-changed')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('quiz-question-expression')), findsNothing);
+    },
+  );
+
 }
