@@ -13,7 +13,16 @@ Overall status: IN_PROGRESS — starter baselines #1–#8 merged; real learner f
 | AI tutor | MERGED via PR #32; runtime bridge #31 / live providers #17 | #7 AI |
 | N5/N4 content pipeline | N5 seed MERGED via PR #27; expansion #26 / N4 #14 | #5 completed |
 | QA/security baseline | MERGED via PR #35; #8 inventory completed | #18 integrated release still pending |
-| Daily Plan / study sessions | Draft PR #40; typed read-only `/plan` screen; no default Auth/date or session writer | #11 / #18 pending |
+| Daily Plan / study sessions | Draft PR #40; typed `/plan` screen and captured-session Supabase SDK gateway; owner factory/default provider still pending | #11 / #20 / #15 / #18 pending |
+
+## Latest handoff — 2026-12-01 — PR #40 captured-session gateway
+
+- Branch `automation/issue-11-daily-plan`; implementation commit `d3f9b12dac820d7b980d3e5ba731d56ec570cb2c`; test-correction commit `dce35ab8d9667cb2e06a2da136596c74796d26a0`; parent for this increment `4a8d62ccdd374b199da3a7143ddecfa4e383ee67`; base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
+- Changed paths: `apps/flutter_app/lib/features/daily_plan/data/supabase_daily_plan_session_gateway.dart`, `apps/flutter_app/test/features/daily_plan/supabase_daily_plan_session_gateway_test.dart`, `docs/STUDY_SESSION_API.md`, `qa/matrix.json`. QA inventory is now 29 cases.
+- The gateway binds only the caller-owned SDK client to a captured verified user/session/access-token/expiry plus caller generation. It exposes only `get_daily_plan` and `submit_study_session`, rejects owner/arbitrary RPC fields and service-role keys, uses captured Bearer auth, bounded same-origin/no-redirect transport and safe typed errors. It does not own or close the SDK client.
+- Eleven pinned-SDK/Auth/HTTP fixture tests were authored for captured requests, owner-free payloads, refresh rotation, A/B replacement, generation and late-response revocation, timeout/status redaction, redirects, borrowed-client ownership and service-key rejection. These fixtures do not prove signature verification, hosted RLS, Windows vault restore or real learner behavior.
+- No Flutter/Dart SDK is available in the cloud authoring runtime. Exact-head Actions lookup for `dce35ab8d9667cb2e06a2da136596c74796d26a0` returned no run at observation; parent `4a8d62c` previously had all five CI jobs/steps SUCCESS, but that is not evidence for these new files. Do not claim the new tests/build pass until the exact-head latest attempt is complete.
+- Not yet composed by `PersistentSupabaseRuntime`: PR #37 keeps its SDK private. Next: verify exact-head CI, then add an owner-only factory that creates this gateway only after Windows vault restore and own-profile readiness, binds the current session generation and installs it in the Daily Plan provider. Durable pending-session restart/offline recovery and hosted learner A/B remain open. Default providers remain null; no fake Auth/save success, Auth strategy/provider, migration/RLS, N4/manifest/content, hosted deployment or production action changed.
 
 ## Historical handoff — Issue #1, 2026-10-13
 
