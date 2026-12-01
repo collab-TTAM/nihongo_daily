@@ -886,3 +886,12 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Added domain, decoder, asset-provenance and widget tests in `apps/flutter_app/test/features/quiz/grammar_quiz_test.dart`; QA inventory increases to 37 with the new `grammar-quiz` anchor. Added `docs/GRAMMAR_QUIZ.md` and updated the Flutter/QA handoff.
 - Cloud authoring runtime has no pinned Flutter/Dart SDK; no local format/analyze/test/build is claimed. A fresh exact-head Actions run is required. No Pro-owned N4/data/manifest/content tests/docs, API/schema/RLS, Auth/provider, secrets, production, merge, deployment or release changed.
 - Next: inspect every latest-attempt job and step on the final PR #43 HEAD; fix only observed diagnostics while preserving assertions. Keep PR #43 Draft and #13 open pending grammar linguistic review, durable/server-backed grammar attempts if required, hosted learner evidence and remaining Personal Alpha gates.
+
+
+## N5 grammar quiz formatter repair — 2026-12-01T08:24Z
+
+- Core run `core-20261201T0810Z-pr43-n5-grammar-quiz`; branch `automation/issue-13-n5-vocabulary-quiz`; parent HEAD `976624538d984b1c4c317a8c6d6c2096fa0fbbb6`; base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
+- Exact-head Actions [46606534559](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46606534559), attempt 1: repo-sanity, AI boundary and database succeeded; Flutter strict formatting failed and printed exact `dart format` output for four new Dart files; Windows remained in progress. Analyze/tests/wire/Web were not reached after the format failure. No full CI pass is claimed.
+- Applied only the formatter output to `grammar_quiz_repository.dart`, `grammar_quiz.dart`, `grammar_quiz_screen.dart` and `grammar_quiz_test.dart`. No assertion, test case, production behavior or CI gate changed. No local Flutter SDK is available in the cloud authoring runtime.
+- Parent recursive tree was 238 entries / 174 blobs, untruncated. The follow-up commit changes only those four existing Dart blobs; no path/mode/type changes, no N4/Pro content or other blob changes. The exact new commit SHA and full tree audit are recorded in PR #43.
+- Next: inspect every job and required step on the fresh exact-head CI after this formatting-only commit. Keep PR #43 Draft and #13 open.

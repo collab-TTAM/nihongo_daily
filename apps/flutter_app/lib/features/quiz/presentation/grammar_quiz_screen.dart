@@ -162,9 +162,8 @@ class _GrammarQuizRoundState extends ConsumerState<_GrammarQuizRound> {
           ),
           FilledButton(
             key: const Key('grammar-restart'),
-            onPressed: () => setState(
-              () => _session = GrammarQuizSession(round),
-            ),
+            onPressed: () =>
+                setState(() => _session = GrammarQuizSession(round)),
             child: const Text('Luyện lại'),
           ),
         ],
@@ -229,8 +228,7 @@ class _GrammarQuizRoundState extends ConsumerState<_GrammarQuizRound> {
                   if (question.usageNotesVi.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     const Text('Lưu ý sử dụng'),
-                    for (final note in question.usageNotesVi)
-                      Text('• $note'),
+                    for (final note in question.usageNotesVi) Text('• $note'),
                   ],
                   if (question.commonMistakes.isNotEmpty) ...[
                     const SizedBox(height: 8),

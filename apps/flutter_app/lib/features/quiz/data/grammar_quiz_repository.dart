@@ -170,9 +170,7 @@ String _requiredGrammarText(
   int maximumLength,
 ) {
   final text = value[field];
-  if (text is! String ||
-      text.trim().isEmpty ||
-      text.length > maximumLength) {
+  if (text is! String || text.trim().isEmpty || text.length > maximumLength) {
     throw FormatException('Invalid grammar field: $field');
   }
   return text;
@@ -190,9 +188,7 @@ List<String> _grammarTextList(
   }
   final result = <String>[];
   for (final item in value) {
-    if (item is! String ||
-        item.trim().isEmpty ||
-        item.length > maximumLength) {
+    if (item is! String || item.trim().isEmpty || item.length > maximumLength) {
       throw FormatException('Invalid grammar list item: $field');
     }
     result.add(item);

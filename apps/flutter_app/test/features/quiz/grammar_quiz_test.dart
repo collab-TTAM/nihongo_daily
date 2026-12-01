@@ -92,9 +92,7 @@ Future<ProviderContainer> _mount(
   addTearDown(tester.view.resetDevicePixelRatio);
 
   final container = ProviderContainer(
-    overrides: [
-      grammarQuizRepositoryProvider.overrideWithValue(repository),
-    ],
+    overrides: [grammarQuizRepositoryProvider.overrideWithValue(repository)],
   );
   container.read(previewLevelProvider.notifier).state = level;
   addTearDown(() async {
@@ -135,9 +133,7 @@ void main() {
           question.correctOptionId,
         );
         expect(
-          question.options.every(
-            (option) => _ids.contains(option.id),
-          ),
+          question.options.every((option) => _ids.contains(option.id)),
           isTrue,
         );
       }
@@ -184,44 +180,47 @@ void main() {
       expect(round.status, GrammarQuizBuildStatus.ready);
       expect(round.eligibleCount, 4);
       expect(
-        round.questions.expand((question) => question.options).any(
-          (option) => option.id == _ids[4],
-        ),
+        round.questions
+            .expand((question) => question.options)
+            .any((option) => option.id == _ids[4]),
         isFalse,
       );
     });
 
-    test('grammar quiz session accepts one answer and advances only after it', () {
-      final round = const GrammarQuizBuilder().build(
-        level: 'N5',
-        entries: _entries().take(4).toList(),
-      );
-      final session = GrammarQuizSession(round);
-      final question = round.questions.first;
-      final wrong = question.options.firstWhere(
-        (option) => option.id != question.correctOptionId,
-      );
+    test(
+      'grammar quiz session accepts one answer and advances only after it',
+      () {
+        final round = const GrammarQuizBuilder().build(
+          level: 'N5',
+          entries: _entries().take(4).toList(),
+        );
+        final session = GrammarQuizSession(round);
+        final question = round.questions.first;
+        final wrong = question.options.firstWhere(
+          (option) => option.id != question.correctOptionId,
+        );
 
-      expect(identical(session.next(question.questionId), session), isTrue);
-      final answered = session.answer(
-        questionId: question.questionId,
-        optionId: wrong.id,
-      );
-      expect(answered.answers, hasLength(1));
-      expect(answered.correctCount, 0);
-      expect(
-        identical(
-          answered.answer(
-            questionId: question.questionId,
-            optionId: question.correctOptionId,
+        expect(identical(session.next(question.questionId), session), isTrue);
+        final answered = session.answer(
+          questionId: question.questionId,
+          optionId: wrong.id,
+        );
+        expect(answered.answers, hasLength(1));
+        expect(answered.correctCount, 0);
+        expect(
+          identical(
+            answered.answer(
+              questionId: question.questionId,
+              optionId: question.correctOptionId,
+            ),
+            answered,
           ),
-          answered,
-        ),
-        isTrue,
-      );
-      expect(answered.next(question.questionId).currentIndex, 1);
-      expect(identical(answered.next('stale-question'), answered), isTrue);
-    });
+          isTrue,
+        );
+        expect(answered.next(question.questionId).currentIndex, 1);
+        expect(identical(answered.next('stale-question'), answered), isTrue);
+      },
+    );
   });
 
   group('BundledGrammarQuizRepository', () {
@@ -244,10 +243,8 @@ void main() {
       final decoded = jsonDecode(asset) as List<dynamic>;
       (decoded.first as Map<String, dynamic>)['client_score'] = 100;
       expect(
-        () => decodeGrammarQuizEntries(
-          jsonEncode(decoded),
-          expectedLevel: 'N5',
-        ),
+        () =>
+            decodeGrammarQuizEntries(jsonEncode(decoded), expectedLevel: 'N5'),
         throwsFormatException,
       );
     });
@@ -272,9 +269,7 @@ void main() {
     testWidgets('shows source explanation and examples after an answer', (
       tester,
     ) async {
-      final repository = _MemoryGrammarQuizRepository(
-        (_) async => _entries(),
-      );
+      final repository = _MemoryGrammarQuizRepository((_) async => _entries());
       await _mount(tester, repository);
 
       expect(
@@ -282,25 +277,18 @@ void main() {
         findsOneWidget,
       );
       expect(find.text(_meanings.first), findsOneWidget);
-      await tester.tap(
-        find.byKey(Key('grammar-option-${_ids[1]}')),
-      );
+      await tester.tap(find.byKey(Key('grammar-option-${_ids[1]}')));
       await tester.pumpAndSettle();
 
       expect(find.text('Chưa chính xác.'), findsOneWidget);
       expect(find.text('Mẫu câu: ${_patterns.first}'), findsOneWidget);
       expect(find.text('Giải thích: Giải thích gốc 0'), findsOneWidget);
       expect(find.text('例文0。'), findsOneWidget);
-      expect(
-        find.textContaining('Bài luyện tại thiết bị.'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Bài luyện tại thiết bị.'), findsOneWidget);
     });
 
     testWidgets('N4 stays explicitly unavailable', (tester) async {
-      final repository = _MemoryGrammarQuizRepository(
-        (_) async => _entries(),
-      );
+      final repository = _MemoryGrammarQuizRepository((_) async => _entries());
       await _mount(tester, repository, level: PreviewLevel.n4);
 
       expect(find.byKey(const Key('grammar-n4-unavailable')), findsOneWidget);
@@ -334,10 +322,9 @@ void main() {
       await _mount(tester, repository);
 
       for (var index = 0; index < 4; index++) {
-        final question = const GrammarQuizBuilder().build(
-          level: 'N5',
-          entries: _entries().take(4).toList(),
-        ).questions[index];
+        final question = const GrammarQuizBuilder()
+            .build(level: 'N5', entries: _entries().take(4).toList())
+            .questions[index];
         await tester.tap(
           find.byKey(Key('grammar-option-${question.correctOptionId}')),
         );
@@ -354,14 +341,8 @@ void main() {
     });
 
     testWidgets('fits a narrow 320px viewport', (tester) async {
-      final repository = _MemoryGrammarQuizRepository(
-        (_) async => _entries(),
-      );
-      await _mount(
-        tester,
-        repository,
-        size: const Size(320, 900),
-      );
+      final repository = _MemoryGrammarQuizRepository((_) async => _entries());
+      await _mount(tester, repository, size: const Size(320, 900));
       expect(find.text(_meanings.first), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

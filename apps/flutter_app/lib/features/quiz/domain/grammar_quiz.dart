@@ -229,8 +229,7 @@ final class GrammarQuizBuilder {
 
       questions.add(
         GrammarQuizQuestion(
-          questionId:
-              '$level:${entry.id}:v${entry.contentVersion}',
+          questionId: '$level:${entry.id}:v${entry.contentVersion}',
           sourceId: entry.id,
           contentVersion: entry.contentVersion,
           title: entry.title.trim(),
