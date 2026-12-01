@@ -17,7 +17,7 @@ const _userA = 'a2000000-0000-4000-8000-000000000001';
 const _userB = 'a2000000-0000-4000-8000-000000000002';
 const _sessionA = 'c2000000-0000-4000-8000-000000000001';
 const _sessionB = 'c2000000-0000-4000-8000-000000000002';
-const _date = DailyPlanDate('2026-12-01');
+final _date = DailyPlanDate('2026-12-01');
 
 String _segment(Object value) =>
     base64Url.encode(utf8.encode(jsonEncode(value))).replaceAll('=', '');
