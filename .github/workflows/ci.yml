@@ -90,6 +90,20 @@ jobs:
           cache: true
       - run: flutter pub get --enforce-lockfile
       - run: dart format --output=none --set-exit-if-changed .
+      - name: Show exact Daily Plan formatter diff when strict gate fails
+        if: failure()
+        run: |
+          set -eu
+          before="$RUNNER_TEMP/nd-dart-before"
+          after="$RUNNER_TEMP/nd-dart-after"
+          mkdir -p "$before" "$after"
+          cp lib/features/daily_plan/data/supabase_daily_plan_session_gateway.dart "$before/gateway.dart"
+          cp test/features/daily_plan/supabase_daily_plan_session_gateway_test.dart "$before/gateway_test.dart"
+          cp "$before/gateway.dart" "$after/gateway.dart"
+          cp "$before/gateway_test.dart" "$after/gateway_test.dart"
+          dart format "$after/gateway.dart" "$after/gateway_test.dart" >/dev/null
+          diff -u "$before/gateway.dart" "$after/gateway.dart" || true
+          diff -u "$before/gateway_test.dart" "$after/gateway_test.dart" || true
       - run: flutter analyze
       - run: flutter test
       - name: Verify pure SRS golden cases and emit actual wire payloads

@@ -559,3 +559,11 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Changed paths for this correction: `apps/flutter_app/test/features/daily_plan/study_session_recorder_test.dart` and this status document. No Auth/vault/provider, API, migration/RLS, QA gate, Pro-owned N4 content, secret, merge, deployment or release changed.
 - Cloud authoring runtime has no pinned Flutter/Dart SDK; local format/analyze/test/build were not run. A fresh exact-head Actions run must complete all five jobs and every required step, including Flutter tests, SRS/Kanji wire validation, Web release and Windows release, before CI is considered green.
 - Next: inspect all latest-attempt jobs on the new exact HEAD. Only after full CI passes, continue the durable pending-session journal and caller-owned Supabase gateway; the current recorder's pending event remains in-memory and is not restart-safe.
+
+
+## Daily Plan formatter CI handoff — 2026-12-01 UTC
+
+- PR #40 branch `automation/issue-11-daily-plan`, source HEAD `31525d25427e1184e276e7c33457582edf0cc2ff`; exact-head Actions [46545222078](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46545222078), attempt 1, completed FAILURE. `repo-sanity`, `database`, `ai-boundary` and `windows` succeeded. Flutter failed only at pinned Dart 3.35.4 strict formatting: exactly `lib/features/daily_plan/data/supabase_daily_plan_session_gateway.dart` and `test/features/daily_plan/supabase_daily_plan_session_gateway_test.dart` were changed by the formatter. Flutter analyze, tests, SRS/Kanji wire checks and Web build were skipped; they are not passes.
+- Added a temporary failure-only diagnostic immediately after the unchanged strict format gate. It formats copies of those two files and prints only unified diffs; it does not modify source, skip or soften the gate. This diagnostic must be removed in the same commit that applies the canonical formatter hunks.
+- No local Flutter/Dart SDK is available in the cloud authoring runtime. No local format/analyze/test/build pass is claimed. No Auth/provider, migration/RLS, N4/Pro content, hosted secrets, merge, deployment or release changed.
+- Next: inspect the diagnostic step on its exact HEAD, apply only the emitted Dart 3.35.4 formatting to the two files, remove the temporary step, then require complete exact-head CI.
