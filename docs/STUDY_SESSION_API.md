@@ -99,3 +99,42 @@ dispatch, local saved state, durable queue, process-restart recovery or
 multi-device synchronization is introduced by this increment. Pending state is
 lost if the route/process closes before confirmation; a durable study-session
 journal and caller-owned Supabase gateway remain separate required work.
+
+
+## Concrete captured Supabase SDK gateway — Draft PR #40
+
+`SupabaseDailyPlanSessionGateway` is the concrete PostgREST adapter for the
+existing `DailyPlanSessionGateway` / `DailyPlanStudySessionGateway` ports.
+It accepts a caller-owned configured `SupabaseClient`, a captured owner
+generation and a generation reader; it does not create Auth, choose a project,
+or dispose the SDK client.
+
+Construction validates the SDK's HTTPS `/rest/v1` origin, accepts only a
+publishable key or legacy anon JWT, and captures only user ID, JWT session ID,
+access token and expiry. It retains no refresh token. Before dispatch, after
+headers/body, and after the RPC it rechecks the exact token/session/expiry and
+caller generation. A refresh rotation, logout, account replacement, expiry or
+generation change permanently invalidates that gateway; the caller creates a
+new one only after its persistence/profile readiness barrier.
+
+Only `get_daily_plan` and `submit_study_session` are callable. Request shapes
+are checked against their fixed date/five-field contracts; owner IDs, arbitrary
+RPC names and extra fields are rejected. Each request uses an explicit captured
+Bearer header with SDK retries disabled, same-origin/path/header checks, no
+redirects, a 15-second maximum deadline, a 16 KiB request bound and a 1 MiB
+response bound. HTTP status/transport failures map to fixed typed errors; raw
+server text is never surfaced. A supplied HTTP client remains caller-owned.
+
+The new pinned-SDK TEST ONLY cases cover captured bearer/owner-free requests,
+same-user refresh rotation, A-to-B replacement, generation revocation before
+dispatch, late response rejection, service-role key rejection, status mapping,
+redirect refusal and borrowed-client ownership. The JWTs/Auth HTTP are fixtures;
+this is not hosted JWT/PostgREST, Windows Credential Manager or learner evidence.
+
+**Composition remains a separate next step:** PR #37's
+`PersistentSupabaseRuntime` still keeps its SDK client private. Its caller-owned
+factory must create this gateway only after vault persistence and own-profile
+readiness, bind the current generation, and publish it into the Daily Plan
+provider. The default provider remains null; no fake Auth or save success is
+enabled, and pending study events are still memory-only until a durable queue is
+integrated.

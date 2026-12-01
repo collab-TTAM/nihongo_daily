@@ -460,6 +460,44 @@
       ],
       "reproduce": "Exact tested commit: login -> plan -> study -> review -> quiz -> Kanji -> conversation/voice -> progress; restart/two-device sync, no critical defects; preserve rollback/recovery and evidence.",
       "limitation": "Eight starter issues closing is not a release. Production/App Store gates remain separate."
+    },
+    {
+      "id": "daily-plan-sdk-gateway",
+      "status": "automated-baseline",
+      "scope": "Caller-owned Supabase SDK gateway with captured user/session/access-token/expiry/generation, fixed Daily Plan RPCs, bounded transport and safe failures",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/lib/features/daily_plan/data/supabase_daily_plan_session_gateway.dart",
+          "contains": "class SupabaseDailyPlanSessionGateway"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/supabase_daily_plan_session_gateway_test.dart",
+          "contains": "get_daily_plan uses the captured bearer and fixed RPC request"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/supabase_daily_plan_session_gateway_test.dart",
+          "contains": "same-user refresh rotation revokes the old capability"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/supabase_daily_plan_session_gateway_test.dart",
+          "contains": "late response after generation change is discarded"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/supabase_daily_plan_session_gateway_test.dart",
+          "contains": "service-role key is rejected before any request"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/supabase_daily_plan_session_gateway_test.dart",
+          "contains": "request deadline maps to retryable network failure and cancels late response"
+        }
+      ],
+      "issues": [
+        11,
+        20
+      ],
+      "reproduce": "In apps/flutter_app with Flutter 3.35.4: flutter test test/features/daily_plan/supabase_daily_plan_session_gateway_test.dart",
+      "limitation": "Pinned-SDK Auth/HTTP fixtures only. The gateway is not yet composed by PersistentSupabaseRuntime; no hosted JWT/PostgREST, Windows vault wiring or learner acceptance is claimed."
     }
   ],
   "findings": [
