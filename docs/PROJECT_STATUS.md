@@ -1,3 +1,14 @@
+## Latest handoff — PR #37 pinned formatter correction — 2026-12-01T17:05:56Z
+
+- Run `core-20261201T1705Z-pr37-format-fix` is RELEASED. Branch `automation/issue-22-atomic-review`; parent HEAD `52181a298e66ddc528cc2bc3cd93277a7307fdb1`; base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
+- Exact-head Actions [46689633876](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46689633876), attempt 1, matches `52181a298e66ddc528cc2bc3cd93277a7307fdb1` and completed FAILURE. Repo-sanity 14/14, AI boundary 12/12, database/RLS 12/12, disposable local Supabase integration 17/17 and Windows 18/18 all completed SUCCESS. Flutter strict format failed on one test file; the failure-only diagnostic succeeded and showed only a record-type line-wrap plus a stray semicolon after a local function declaration. Flutter analyze, full tests, browser/native/wire/Web checks were skipped, not passed.
+- Applied only the pinned Dart 3.35.4 formatter output to `apps/flutter_app/test/features/srs/windows_persistent_supabase_runtime_test.dart`; no assertions, fixtures, behavior or production code changed. Removed the temporary failure-only diagnostic from `.github/workflows/ci.yml`; the strict repository-wide formatter gate and every downstream job remain unchanged.
+- Changed paths: `apps/flutter_app/test/features/srs/windows_persistent_supabase_runtime_test.dart`, `.github/workflows/ci.yml`, and `docs/PROJECT_STATUS.md`. No Auth/provider, session/vault behavior, API/schema/RLS, hosted secrets/dispatch, production, Pro-owned N4/content, merge or release change.
+- Full recursive parent/final tree audit is required before publishing. Cloud authoring has no pinned Flutter/Dart SDK; no local format/analyze/test/build is claimed. A fresh exact-head CI must verify format, analyze, full Flutter suite, browser/native/wire checks and Web/Windows release builds.
+- Next: inspect every latest-attempt job/step on the new exact HEAD; fix only observed failures. Hosted signed-JWT learner A/B, deployed PostgREST/RLS, hosted Windows fresh-process restore/expiry, physical two-device sync and full learner journey remain unproven. Keep PR #37 Draft and #20/#22/#15/#18 open.
+
+---
+
 ## Latest handoff — PR #37 pinned formatter diagnostic — 2026-12-01T16:18Z
 
 - Branch `automation/issue-22-atomic-review`; parent HEAD `de50c2e431c08ef41b6a3715609807cdc97367ac`; base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.

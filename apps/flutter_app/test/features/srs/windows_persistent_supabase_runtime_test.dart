@@ -2414,11 +2414,8 @@ void main() {
       final startup = PersistentAccountStartup(runtime);
       Future<void>? starting;
       var factoryCalls = 0;
-      ({
-        String? ownerId,
-        int generation,
-        int Function() currentGeneration,
-      }) build(
+      ({String? ownerId, int generation, int Function() currentGeneration})
+      build(
         SupabaseClient client,
         int generation,
         int Function() currentGeneration,
@@ -2429,7 +2426,7 @@ void main() {
           generation: generation,
           currentGeneration: currentGeneration,
         );
-      };
+      }
 
       try {
         starting = startup.start();
