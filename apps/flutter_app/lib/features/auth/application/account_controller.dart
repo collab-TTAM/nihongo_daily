@@ -35,7 +35,12 @@ final class AccountController<T> {
     required this.access,
     required this.ensureProfile,
     required this.buildStudyRuntime,
+    this.profileBarrierTimeout = const Duration(seconds: 20),
   }) {
+    if (profileBarrierTimeout <= Duration.zero ||
+        profileBarrierTimeout > const Duration(minutes: 2)) {
+      throw ArgumentError('Expected profile barrier timeout in (0, 2 minutes]');
+    }
     _gate = _ReadyAuth(this);
     _subscription = access.sessionChanges.listen(
       (_) => _sessionChanged(),
@@ -47,6 +52,7 @@ final class AccountController<T> {
   final AccountAccess access;
   final Future<OwnProfile> Function() ensureProfile;
   final T Function(ReviewAuth auth, Stream<void> changes) buildStudyRuntime;
+  final Duration profileBarrierTimeout;
   final _changes = StreamController<AccountState>.broadcast(sync: true);
   final _sessions = StreamController<void>.broadcast(sync: true);
   final _notifications = Queue<AccountState>();
@@ -264,7 +270,25 @@ final class AccountController<T> {
       }
       // A session replacement completes the old barrier before publishing the
       // new one. Re-read Auth after every wake so late A responses cannot settle B.
-      await settled.future.timeout(const Duration(seconds: 20));
+      try {
+        await settled.future.timeout(profileBarrierTimeout);
+      } on TimeoutException {
+        // A stalled profile is not an Auth restore failure. Convert only this
+        // exact still-current request to the existing explicit profile retry.
+        final stillCurrent = identical(_current(), session);
+        if (!_disposed &&
+            !_dead &&
+            !_logoutFence &&
+            stillCurrent &&
+            identical(_profileSession, session) &&
+            identical(_profileSettled, settled)) {
+          _block(
+            AccountPhase.profileError,
+            profileErrorSession: session,
+            message: 'Không thể tải hồ sơ học tập. Vui lòng thử lại.',
+          );
+        }
+      }
     }
   }
 

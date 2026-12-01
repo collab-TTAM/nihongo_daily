@@ -1767,12 +1767,16 @@
     {
       "id": "srs-owned-startup-vertical-slice",
       "status": "automated-baseline",
-      "scope": "Configured AccountStartupApp to caller-owned PersistentSupabaseRuntime: startup stays unpublished until the exact rotated refresh token is stored and the captured own-profile response settles; authenticated SRS queue and submit_review UI use the same captured bearer; successful receipt clears the local pending journal; logout clears the vault and revokes visible card data.",
+      "scope": "Configured AccountStartupApp to caller-owned PersistentSupabaseRuntime: startup stays unpublished until the exact rotated refresh token is stored and the captured own-profile response settles; authenticated SRS queue and submit_review UI use the same captured bearer; successful receipt clears the local pending journal; logout clears the vault and revokes visible card data. A stalled captured own-profile request times out into a redacted retryable profile error; late completion cannot replace the explicit retry result.",
       "ci_job": "flutter",
       "anchors": [
         {
           "path": "apps/flutter_app/test/features/srs/persistent_srs_study_widget_test.dart",
           "contains": "configured startup gates SRS UI until vault rotation and own profile settle"
+        },
+        {
+          "path": "apps/flutter_app/test/features/srs/account_fixtures.dart",
+          "contains": "profile timeout did not expose retryable profile error"
         }
       ],
       "issues": [

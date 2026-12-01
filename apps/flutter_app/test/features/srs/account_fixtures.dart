@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:nihongo_daily/features/auth/application/account_controller.dart';
+import 'package:nihongo_daily/features/auth/application/account_startup_controller.dart';
 import 'package:nihongo_daily/features/auth/data/own_profile_repository.dart';
 import 'package:nihongo_daily/features/srs/data/review_repository.dart';
 import 'own_profile_fixtures.dart' as profile;
@@ -50,6 +51,19 @@ final class StudyHandle {
   final Stream<void> changes;
 }
 
+final class _ProfileBarrierStartupOwner
+    implements AccountStartupRuntime<AccountController<StudyHandle>> {
+  _ProfileBarrierStartupOwner(this.account);
+  @override
+  final AccountController<StudyHandle> account;
+  @override
+  bool get canOfferLogin => false;
+  @override
+  Future<void> start() => account.waitForCurrentProfile();
+  @override
+  Future<void> close() async => account.dispose();
+}
+
 OwnProfile ownProfile([String id = owner]) =>
     decodeOwnProfile(profile.profile(id), id);
 Future<void> flush() async {
@@ -72,6 +86,9 @@ Future<void> verifyAccount(String scenario) async {
           Future.value(ownProfile(access.currentSession!.userId));
     },
     buildStudyRuntime: (auth, changes) => StudyHandle(auth, changes),
+    profileBarrierTimeout: scenario == 'startup-profile-timeout-retry'
+        ? const Duration(milliseconds: 25)
+        : const Duration(seconds: 20),
   );
   try {
     if (scenario == 'profile-barrier') {
@@ -162,6 +179,44 @@ Future<void> verifyAccount(String scenario) async {
         'profile failure did not release the startup barrier safely '
         '(calls=$profileCalls)',
       );
+    } else if (scenario == 'startup-profile-timeout-retry') {
+      delayed = Completer();
+      access.change(owner);
+      await flush();
+      final lateProfile = delayed!;
+      final startup =
+          AccountStartupController<AccountController<StudyHandle>>(
+            () async => _ProfileBarrierStartupOwner(controller),
+          );
+      try {
+        await startup.start();
+        check(
+          startup.phase == AccountStartupPhase.active &&
+              identical(startup.account, controller),
+          'profile timeout hid the account behind restore failure',
+        );
+        check(
+          controller.state.phase == AccountPhase.profileError &&
+              controller.readyRuntime == null,
+          'profile timeout did not expose retryable profile error',
+        );
+        delayed = null;
+        await controller.retryProfile();
+        check(
+          controller.state.phase == AccountPhase.ready &&
+              controller.readyRuntime != null,
+          'explicit profile retry did not recover after startup timeout',
+        );
+        lateProfile.complete(ownProfile(other));
+        await flush();
+        check(
+          controller.state.phase == AccountPhase.ready &&
+              controller.state.profile?.id == owner,
+          'late timed-out profile replaced the explicit retry result',
+        );
+      } finally {
+        await startup.close();
+      }
     } else if (scenario == 'credentials-duplicate') {
       await controller.signIn('bad', 'SECRET');
       check(access.signInCalls == 0, 'invalid credentials dispatched');
@@ -375,6 +430,7 @@ const scenarios = [
   'wait-current-profile',
   'wait-current-profile-switch',
   'wait-profile-error',
+  'startup-profile-timeout-retry',
   'credentials-duplicate',
   'sign-in-error-preserved',
   'profile-retry',

@@ -15,6 +15,15 @@ open login only when the adapter reports failed persistence, null accepted sessi
 and no study runtime. That login keeps the same runtime and existing explicit
 failed-state cleanup. Factory failure offers only explicit startup retry.
 
+The captured own-profile barrier has a bounded timeout (20 seconds by default,
+with a hard two-minute maximum). If it expires while the same Auth session and
+profile request are still current, the account controller converts that request
+to the existing redacted `profileError` state and completes startup. The host
+can then publish the account route with its explicit profile retry; it does not
+misclassify a profile stall as refresh/restore failure or offer a password login
+while an accepted session remains. A late response from the timed-out request is
+generation-fenced and cannot replace a successful explicit retry.
+
 Retry serially closes the prior runtime before constructing another. Cleanup
 failure blocks replacement and is visible; no automatic retry/backoff occurs.
 Close revokes publication, drains pending factory/start and then closes the late
