@@ -189,3 +189,19 @@ next increment is hosted A/B and Windows process-restore acceptance, followed by
 learner journey and multi-device checks. PR #37's caller-owned Auth/vault work
 remains Draft pending protected hosted acceptance; no credentials were read and
 no hosted workflow was dispatched.
+
+  
+## Targeted weak-point review — Draft PR #43
+
+The Progress card passes a typed `CapturedVocabularyQuizTarget` through
+GoRouter's in-memory `extra`. It binds the current owner and generation to the
+item ID and level, so the target cannot be replayed after an account/session
+change or copied as an arbitrary learner URL. The quiz rechecks the captured
+capability before building the question, before creating/submitting an attempt,
+and before accepting a receipt.
+
+The builder selects one exact active current-content item and uses the same
+four original same-level readings as distractors. A stale/retired item produces
+an explicit unavailable state. A successful targeted round contains one answer
+and uses the existing durable journal, idempotent RPC and receipt validation;
+there is no alternate save path or client-derived score.

@@ -153,3 +153,24 @@ Run:
 cd apps/flutter_app
 flutter test test/features/quiz/progress_screen_test.dart
 ```
+
+  
+## Targeted weak-point review
+
+A current-content `needsReview` card may open a one-question quiz for that exact
+item. The navigation carries a typed in-memory `CapturedVocabularyQuizTarget`
+containing the captured owner, generation, level and item ID plus a predicate
+bound to the Progress snapshot; no owner or item ID is placed in a learner-editable
+URL. The quiz screen rechecks that capability against the current ready session
+before loading, before submitting and before accepting a late receipt. A session
+change returns an explicit state and never transfers the target to another
+account.
+
+The builder re-resolves the item against the selected level's current active
+source and reuses only the same four distinct original readings as the normal
+quiz. An inactive, retired or missing target returns `targetUnavailable`; it
+never substitutes a neighboring item or another JLPT level. A completed targeted
+round is an ordinary immutable one-answer attempt, written to the existing
+owner-partitioned journal before the captured RPC and acknowledged only after a
+validated current-generation receipt. It adds no mastery, SRS, study-minute or
+Daily Plan credit.
