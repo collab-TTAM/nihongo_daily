@@ -1,7 +1,7 @@
 # QA/security regression matrix — Issue #8
 
 Personal Alpha is **IN_PROGRESS**. `qa/matrix.json` is the maintained source for
-35 assurance cases, their exact test-file anchors, reproduction steps, issue owners,
+37 assurance cases, their exact test-file anchors, reproduction steps, issue owners,
 scope limits and ranked findings. `automated-baseline` means an executable test
 exists; it does **not** mean it passed on the current head or proves live integration.
 `pending-integration` means the specified scenario has not been observed. No
@@ -165,3 +165,20 @@ Code baselines for #20/#22/#11 are present in open Draft PRs, but they are not a
 ## Headless Web preview launch baseline — `web-preview-launch`
 
 The Flutter job now serves the exact `build/web` artifact only on `127.0.0.1`, launches headless Chromium with an isolated temporary profile, and verifies the `Nihongo Daily` title, a mounted Flutter host element, the bootstrap script and a compiled Dart entrypoint response. Standard-library tests reject incomplete artifacts, failed browser results, missing host/entrypoint responses, non-loopback URLs and symlinks escaping the build root. The test runner imports the sibling module directly and serves no path outside the generated artifact. This is a CI artifact-launch baseline, not the pending `browser-windows-smoke` release gate: it does not cover interactive navigation, the responsive/manual browser matrix, Windows executable launch, authenticated learner state or a complete journey.
+
+
+## N5 grammar quiz baseline — `grammar-quiz`
+
+The Flutter `/grammar` route now provides a local N5 recognition exercise. The
+bundled asset is byte-for-byte equal to the canonical `data/n5/grammar.json`
+export. Questions preserve original order; four distinct active patterns and
+Vietnamese meanings are required, and every distractor is another original
+same-level pattern. Feedback displays the source explanation, usage notes,
+common mistakes and examples. Duplicate/ambiguous active patterns or meanings
+fail closed; insufficient source rows do not create fabricated choices.
+
+The widget/domain suite covers deterministic choices, duplicate rejection,
+inactive rows, one-answer/one-advance semantics, N4 unavailability, strict
+decoding, manual retry and a narrow viewport. This is an automated local-only
+baseline: it does not persist grammar attempts, derive mastery, update SRS or
+grant study minutes. N4 remains separately owned and unavailable in this route.

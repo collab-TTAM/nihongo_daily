@@ -670,6 +670,23 @@
       ],
       "reproduce": "python3 scripts/test_web_release_smoke.py; cd apps/flutter_app && flutter build web --release && python3 ../../scripts/smoke_flutter_web.py build/web",
       "limitation": "Headless CI preview launch only. It does not inspect interactive navigation, responsive/device matrix, browser console, Windows executable launch, signed-in learner state or the full learner journey; browser-windows-smoke remains pending."
+    },
+    {
+      "id": "grammar-quiz",
+      "status": "automated-baseline",
+      "scope": "N5 grammar recognition uses original Japanese patterns, Vietnamese meanings, explanations and examples; distractors come only from active same-level export rows.",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_test.dart",
+          "contains": "grammar quiz rejects duplicate active patterns and meanings"
+        }
+      ],
+      "issues": [
+        13
+      ],
+      "reproduce": "In apps/flutter_app with Flutter 3.35.4: flutter pub get --enforce-lockfile; flutter test test/features/quiz/grammar_quiz_test.dart",
+      "limitation": "N5-only and local-only. No saved grammar attempts, mastery, SRS or study-minute credit; N4 remains unavailable and linguistic review is still required."
     }
   ],
   "findings": [

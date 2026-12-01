@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/home/presentation/home_screen.dart';
 import '../features/kanji/presentation/kanji_capture_screen.dart';
+import '../features/quiz/presentation/grammar_quiz_screen.dart';
 import '../features/quiz/presentation/progress_screen.dart';
 import '../features/quiz/presentation/vocabulary_quiz_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
@@ -14,10 +15,6 @@ const previewRoutes = <String, ({String title, String description})>{
   '/vocabulary': (
     title: 'Từ vựng',
     description: 'Hán tự, cách đọc và nghĩa tiếng Việt.',
-  ),
-  '/grammar': (
-    title: 'Ngữ pháp',
-    description: 'Mẫu câu, cách dùng và ví dụ tiếng Nhật.',
   ),
   '/srs': (
     title: 'Ôn tập SRS',
@@ -53,6 +50,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/study',
             builder: (context, state) => const StudyScreen(),
+          ),
+          GoRoute(
+            path: '/grammar',
+            builder: (context, state) => const GrammarQuizScreen(),
           ),
           GoRoute(
             path: '/progress',
