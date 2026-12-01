@@ -183,7 +183,7 @@ Future<void> verifyAccount(String scenario) async {
       delayed = Completer();
       access.change(owner);
       await flush();
-      final lateProfile = delayed!;
+      final lateProfile = delayed;
       final startup = AccountStartupController<AccountController<StudyHandle>>(
         () async => _ProfileBarrierStartupOwner(controller),
       );

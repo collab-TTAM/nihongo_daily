@@ -1,3 +1,14 @@
+## PR #37 — remove analyzer-proven redundant null assertion — 2026-12-01T07:14Z
+
+- Resumed the RELEASED core lane on `automation/issue-22-atomic-review`, parent HEAD `b3a543cae0b338571b824ab0b99efd3e8a945ba8`, base `main` `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
+- Exact-head Actions [46589775130](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46589775130) reports matching source HEAD `b3a543cae0b338571b824ab0b99efd3e8a945ba8`. Five jobs succeeded completely: repo-sanity 14/14, database 12/12, AI boundary 12/12, disposable Supabase integration 17/17 and Windows 18/18. Flutter strict format passed; `flutter analyze` failed on one warning: `unnecessary_non_null_assertion` at `test/features/srs/account_fixtures.dart:186`. The complete Flutter suite and all downstream checks were skipped after analyzer failure.
+- Removed only the redundant `!` from `final lateProfile = delayed!;`. The local variable had just been assigned a non-null `Completer<OwnProfile>`; the analyzer confirms the assertion has no effect. No test control flow, assertion, production Auth/vault behavior or API contract changed.
+- Separate diff review and complete recursive tree audit are required after the commit. Cloud authoring has no pinned Flutter/Dart SDK; no local format/analyze/test/build is claimed. A fresh exact-head CI must execute all six jobs and every step before verification.
+- No hosted staging workflow dispatch, secrets, Auth/provider strategy, migration/RLS, default runtime activation, Pro-owned N4/content, merge, deployment or release changed. PR #37 stays Draft; #20/#22/#15/#18 stay open.
+- Next: inspect all latest-attempt jobs and steps on the new exact HEAD; fix only observed diagnostics. Hosted signed-JWT learner A/B, deployed PostgREST/RLS, hosted Windows learner restore/expiry, physical two-device sync and complete learner journey remain open Personal Alpha gates.
+
+---
+
 ## PR #37 — apply pinned Dart formatting and remove diagnostic — 2026-12-01T06:20Z
 
 - Core run `core-20261201T0613Z-pr37-pinned-dart-format-repair`; branch `automation/issue-22-atomic-review`; source commit `b283afe3c78aa44225935d94ff417ffae41828da`; parent `aae430b5e2659873f46806b8f82b1bbd7549fd1d`; base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
