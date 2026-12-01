@@ -126,13 +126,16 @@ VocabularyQuizAttempt _pendingAttempt(int event) {
   );
 }
 
-Map<String, Object?> _receiptFor(Map<String, Object?> request) => {
+Map<String, Object?> _receiptFor(
+  Map<String, Object?> request, {
+  int correctCount = 3,
+}) => {
   'format_version': 'nd-quiz-attempt-result-1',
   'event_id': request['event_id'],
   'level': request['level'],
   'completed_at': request['completed_at'],
   'answer_count': (request['answers'] as List).length,
-  'correct_count': 3,
+  'correct_count': correctCount,
 };
 
 Future<ProviderContainer> _mount(
@@ -144,6 +147,8 @@ Future<ProviderContainer> _mount(
   String Function()? eventIdGenerator,
   DateTime Function()? clock,
   VocabularyQuizAttemptJournal? journalOverride,
+  CapturedVocabularyQuizTarget? target,
+  bool invalidTarget = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -181,7 +186,14 @@ Future<ProviderContainer> _mount(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: const MaterialApp(home: Scaffold(body: VocabularyQuizScreen())),
+      child: MaterialApp(
+        home: Scaffold(
+          body: VocabularyQuizScreen(
+            target: target,
+            invalidTarget: invalidTarget,
+          ),
+        ),
+      ),
     ),
   );
   return container;
@@ -715,4 +727,103 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'targeted review submits one answer through the captured receipt',
+    (tester) async {
+      final requests = <Map<String, Object?>>[];
+      final readySession = CapturedReadyQuizSession(
+        ownerId: _ownerId,
+        generation: 4,
+        isCurrent: (ownerId, generation) =>
+            ownerId == _ownerId && generation == 4,
+        rpc: (functionName, parameters) async {
+          expect(functionName, 'submit_vocabulary_quiz_attempt');
+          final request = Map<String, Object?>.from(
+            parameters['p_request']! as Map,
+          );
+          requests.add(request);
+          return _receiptFor(request, correctCount: 1);
+        },
+      );
+      final target = CapturedVocabularyQuizTarget(
+        ownerId: _ownerId,
+        generation: 4,
+        level: 'N5',
+        itemId: _entries[1].id,
+        isCurrent: () => true,
+      );
+      await _mount(
+        tester,
+        _MemoryQuizRepository((level) async => _entries),
+        readySession: readySession,
+        target: target,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('quiz-target-level')), findsOneWidget);
+      expect(
+        find.text('Cấp độ N5 · một mục từ nội dung hiện hành'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('quiz-level')), findsNothing);
+      expect(find.text('学生'), findsOneWidget);
+      expect(find.text('私'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('quiz-option-がくせい')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('quiz-next')));
+      await tester.pumpAndSettle();
+
+      expect(requests, hasLength(1));
+      final answers = requests.single['answers']! as List;
+      expect(answers, hasLength(1));
+      expect((answers.single as Map)['item_id'], _entries[1].id);
+      expect(find.byKey(const Key('quiz-saved-receipt')), findsOneWidget);
+      expect(find.byKey(const Key('quiz-next-batch')), findsNothing);
+      expect(find.byKey(const Key('quiz-back-to-progress')), findsOneWidget);
+    },
+  );
+
+  testWidgets('stale target never falls through to the general quiz', (
+    tester,
+  ) async {
+    await _mount(
+      tester,
+      _MemoryQuizRepository((level) async => _entries),
+      target: CapturedVocabularyQuizTarget(
+        ownerId: _ownerId,
+        generation: 4,
+        level: 'N5',
+        itemId: 'retired-item',
+        isCurrent: () => true,
+      ),
+      readySession: CapturedReadyQuizSession(
+        ownerId: _ownerId,
+        generation: 4,
+        isCurrent: (ownerId, generation) => true,
+        rpc: (name, parameters) async => throw StateError('unexpected rpc'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('quiz-target-unavailable')), findsOneWidget);
+    expect(find.byKey(const Key('quiz-question-expression')), findsNothing);
+    expect(find.byKey(const Key('quiz-level')), findsNothing);
+  });
+
+  testWidgets('invalid route extra does not open the default quiz', (
+    tester,
+  ) async {
+    await _mount(
+      tester,
+      _MemoryQuizRepository((level) async => _entries),
+      invalidTarget: true,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('quiz-target-invalid')), findsOneWidget);
+    expect(find.byKey(const Key('quiz-question-expression')), findsNothing);
+    expect(find.byKey(const Key('quiz-level')), findsNothing);
+  });
+
 }
