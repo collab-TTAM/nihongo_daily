@@ -1,3 +1,13 @@
+## Latest handoff — PR #37 pinned formatter diagnostic — 2026-12-01T16:18Z
+
+- Branch `automation/issue-22-atomic-review`; parent HEAD `de50c2e431c08ef41b6a3715609807cdc97367ac`; base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
+- Exact-head Actions [46688873894](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46688873894) targets `de50c2e431c08ef41b6a3715609807cdc97367ac`. Flutter strict format failed because Dart 3.35.4 reformats only `windows_persistent_supabase_runtime_test.dart`; analyzer and all downstream Flutter checks were skipped. Repo-sanity (14/14), AI boundary (12/12) and database/RLS (12/12) passed. Latest observed Windows and disposable local Supabase jobs: windows=in_progress/pending, supabase-integration=completed/success; no pending/in-progress step is counted as pass.
+- Temporary, failure-only diagnostic added immediately after the strict formatter gate. It runs the pinned formatter in `--output=show` mode and emits a unified diff to the job log; the original strict gate remains unchanged. This diagnostic must be removed in the next source correction.
+- Changed paths in this diagnostic increment: `.github/workflows/ci.yml` and `docs/PROJECT_STATUS.md`. No production code, assertions, API/schema/RLS, Auth strategy/provider, Pro-owned N4/content, hosted secrets/dispatch, production, merge or release changes.
+- Cloud authoring has no Flutter/Dart SDK; no local format/analyze/test/build is claimed. Use the exact pinned CI formatter output; after applying it, remove this temporary step and require fresh exact-head full CI.
+
+---
+
 ## Latest handoff — PR #37 exact-head analyzer repair — 2026-12-01T16:08Z
 
 - Branch `automation/issue-22-atomic-review`; parent HEAD `aaa98a69d86945cde7626579022b6086029aaf2f`; base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
