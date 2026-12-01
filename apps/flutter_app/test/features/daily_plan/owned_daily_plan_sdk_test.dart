@@ -600,31 +600,20 @@ void main() {
       );
       final beforeReplay = requests
           .where(
-            (request) =>
-                request.url.path.endsWith('/submit_study_session'),
+            (request) => request.url.path.endsWith('/submit_study_session'),
           )
           .length;
       final acknowledgment = await restoredA.submit(event);
       expect(acknowledgment.latestPlan!.completedMinutes, 15);
-      expect(
-        (await studyJournal.list(wire.a)).single.acknowledged,
-        isTrue,
-      );
+      expect((await studyJournal.list(wire.a)).single.acknowledged, isTrue);
       final submissions = requests
           .where(
-            (request) =>
-                request.url.path.endsWith('/submit_study_session'),
+            (request) => request.url.path.endsWith('/submit_study_session'),
           )
           .toList();
       expect(submissions, hasLength(beforeReplay + 1));
-      expect(
-        jsonDecode(submissions.first.body),
-        {'p_request': event.toJson()},
-      );
-      expect(
-        jsonDecode(submissions.last.body),
-        {'p_request': event.toJson()},
-      );
+      expect(jsonDecode(submissions.first.body), {'p_request': event.toJson()});
+      expect(jsonDecode(submissions.last.body), {'p_request': event.toJson()});
       expect(
         submissions.first.headers['authorization'],
         'Bearer ${wire.token(wire.a, wire.sid1, now)}',
