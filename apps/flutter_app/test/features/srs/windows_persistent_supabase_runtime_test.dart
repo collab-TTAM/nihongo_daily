@@ -2402,6 +2402,94 @@ void main() {
   );
 
   test(
+    'ready-session adapter is withheld until rotation and own profile settle',
+    () async {
+      storedSecret = 'TEST_ONLY_READY_ADAPTER_SAVED_REFRESH';
+      writeWait = Completer<void>();
+      writeStarted = Completer<void>();
+      profileRequested = Completer<void>();
+      profileWait = Completer<http.Response>();
+
+      final startup = PersistentAccountStartup(runtime);
+      Future<void>? starting;
+      var factoryCalls = 0;
+      final ReadySessionAdapterBuilder<({
+        String? ownerId,
+        int generation,
+        int Function() currentGeneration,
+      })> build = (client, generation, currentGeneration) {
+        factoryCalls++;
+        return (
+          ownerId: client.auth.currentSession?.user.id,
+          generation: generation,
+          currentGeneration: currentGeneration,
+        );
+      };
+
+      try {
+        starting = startup.start();
+        await writeStarted!.future.timeout(const Duration(seconds: 5));
+
+        expect(
+          () => startup.createReadySessionAdapter(build),
+          throwsA(isA<ReviewTransportFailure>()),
+        );
+        expect(factoryCalls, 0);
+        expect(runtime.persistence.phase, SessionPersistencePhase.saving);
+        expect(runtime.account.readyRuntime, isNull);
+
+        writeWait!.complete();
+        await profileRequested!.future.timeout(const Duration(seconds: 5));
+        expect(runtime.persistence.phase, SessionPersistencePhase.ready);
+        expect(runtime.account.state.phase, AccountPhase.loadingProfile);
+        expect(
+          () => startup.createReadySessionAdapter(build),
+          throwsA(isA<ReviewTransportFailure>()),
+        );
+        expect(factoryCalls, 0);
+
+        profileWait!.complete(
+          http.Response(
+            jsonEncode(profile.profile(wire.a)),
+            200,
+            headers: {'content-type': 'application/json'},
+          ),
+        );
+        await starting.timeout(const Duration(seconds: 5));
+
+        final adapter = startup.createReadySessionAdapter(build);
+        expect(factoryCalls, 1);
+        expect(adapter.ownerId, wire.a);
+        expect(adapter.currentGeneration(), adapter.generation);
+
+        await runtime.account.signOut();
+        expect(adapter.currentGeneration(), -1);
+      } finally {
+        if (writeWait != null && !writeWait!.isCompleted) {
+          writeWait!.complete();
+        }
+        if (profileWait != null && !profileWait!.isCompleted) {
+          profileWait!.complete(
+            http.Response(
+              jsonEncode(profile.profile(authUser)),
+              200,
+              headers: {'content-type': 'application/json'},
+            ),
+          );
+        }
+        if (starting != null) {
+          try {
+            await starting.timeout(const Duration(seconds: 5));
+          } on Object {
+            // Preserve the first assertion failure while draining the fixture.
+          }
+        }
+        await startup.close().timeout(const Duration(seconds: 5));
+      }
+    },
+  );
+
+  test(
     'Windows caller close drains a held explicit refresh response before releasing owner',
     () async {
       storedSecret = 'TEST_ONLY_WINDOWS_EXPLICIT_CLOSE_SAVED';

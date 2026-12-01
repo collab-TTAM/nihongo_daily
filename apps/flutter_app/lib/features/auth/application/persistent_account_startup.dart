@@ -38,6 +38,11 @@ final class PersistentAccountStartup
     await runtime.account.waitForCurrentProfile();
   }
 
+  /// Create a feature adapter only after startup has completed its vault and
+  /// own-profile barriers. The runtime still owns the borrowed SDK client.
+  T createReadySessionAdapter<T>(ReadySessionAdapterBuilder<T> builder) =>
+      runtime.createReadySessionAdapter(builder);
+
   @override
   Future<void> close() => runtime.close();
 }

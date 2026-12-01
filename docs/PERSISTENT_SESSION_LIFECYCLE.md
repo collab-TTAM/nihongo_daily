@@ -1411,3 +1411,27 @@ It does not establish hosted signed-JWT learner A/B, deployed PostgREST/RLS,
 actual Windows Credential Manager execution for this exact held-write sequence,
 or physical multi-device sync. The existing Windows native fail-before and
 commit-then-fail probes remain separate required checks.
+
+
+## Ready-session feature adapter factory
+
+The caller-owned `PersistentAccountStartup` exposes
+`createReadySessionAdapter` only after the exact Supabase session has crossed
+both barriers: the server refresh's rotated refresh secret is acknowledged by
+the project-scoped vault, and `ensure_profile` has completed for that same
+session. The factory rejects calls while restoring/saving, before profile
+readiness, after logout, or while the owner is closing.
+
+The trusted adapter builder receives the existing SDK client as a borrowed
+dependency, the captured session generation, and a current-generation guard.
+The runtime remains the sole Auth/client owner: a feature adapter must not
+mutate Auth, close the client, select a project/key, or issue requests after its
+captured guard is revoked (which returns `-1`). This is a composition seam for
+feature-specific adapters such as the Daily Plan gateway; the default app still
+does not construct the persistent runtime or enable Auth/save-success behavior.
+
+The Windows pinned-SDK/MethodChannel regression holds the rotated-secret write
+and own-profile response independently. It proves the adapter factory is not
+invoked at either intermediate state, then captures User A only after both
+barriers and observes immediate invalidation on logout. These are TEST ONLY
+component checks, not hosted JWT/PostgREST/RLS or learner A/B acceptance.

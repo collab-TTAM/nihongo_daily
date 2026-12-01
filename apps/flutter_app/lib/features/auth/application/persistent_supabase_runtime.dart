@@ -17,6 +17,14 @@ import 'session_refresh_scheduler.dart';
 import 'account_session_notice.dart';
 import 'account_session_refresh.dart';
 
+/// Builds a feature adapter from a ready, persisted Supabase session.
+/// The SDK client is borrowed: adapters must not mutate Auth or dispose it.
+typedef ReadySessionAdapterBuilder<T> = T Function(
+  SupabaseClient client,
+  int capturedGeneration,
+  int Function() currentGeneration,
+);
+
 /// Exclusively owns an SDK client with auto-refresh disabled and no Session JSON
 /// persistence. Caller installs [account] only after [start] settles. The default
 /// application never invokes this assembly or supplies project configuration.
@@ -164,6 +172,45 @@ final class PersistentSupabaseRuntime
     });
     _refreshOperation = operation;
     return operation;
+  }
+
+  /// Builds a trusted feature adapter only from the exact session whose
+  /// rotated refresh secret is persisted and whose own profile is ready.
+  ///
+  /// The builder receives the caller-owned SDK client as a borrowed dependency.
+  /// It must not mutate Auth, close the client, select another project, or retain
+  /// an unguarded session. Every asynchronous adapter operation must compare its
+  /// captured generation with [currentGeneration]; a revoked lease returns -1.
+  T createReadySessionAdapter<T>(ReadySessionAdapterBuilder<T> builder) {
+    final session = account.readySession;
+    final generation = persistence.sessionGeneration;
+    if (_closing != null ||
+        !persistence.hasVaultOwner ||
+        persistence.phase != SessionPersistencePhase.ready ||
+        session == null ||
+        !identical(session, persistence.currentSession)) {
+      throw const ReviewTransportFailure(ReviewErrorCode.unauthorized);
+    }
+
+    int currentGeneration() {
+      if (_closing != null ||
+          persistence.phase != SessionPersistencePhase.ready ||
+          persistence.sessionGeneration != generation ||
+          !identical(account.readySession, session) ||
+          !identical(persistence.currentSession, session)) {
+        return -1;
+      }
+      return generation;
+    }
+
+    if (currentGeneration() != generation) {
+      throw const ReviewTransportFailure(ReviewErrorCode.unauthorized);
+    }
+    final adapter = builder(_client, generation, currentGeneration);
+    if (currentGeneration() != generation) {
+      throw const ReviewTransportFailure(ReviewErrorCode.unauthorized);
+    }
+    return adapter;
   }
 
   /// Shutdown preserves confirmed credentials; failed interrupted cleanup is
