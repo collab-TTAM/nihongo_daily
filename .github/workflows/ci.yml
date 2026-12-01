@@ -89,15 +89,7 @@ jobs:
           flutter-version: '3.35.4'
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - id: dart_format
-        run: dart format --output=none --set-exit-if-changed .
-      - name: Temporary Daily Plan formatter diagnostic
-        if: failure() && steps.dart_format.outcome == 'failure'
-        run: |
-          target="test/features/daily_plan/daily_plan_session_feature_test.dart"
-          formatted="$RUNNER_TEMP/daily_plan_session_feature_test.formatted.dart"
-          dart format --output=show "$target" > "$formatted"
-          diff -u "$target" "$formatted" || true
+      - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze
       - run: flutter test
       - name: Verify pure SRS golden cases and emit actual wire payloads

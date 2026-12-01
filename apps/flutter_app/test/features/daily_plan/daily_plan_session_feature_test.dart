@@ -199,9 +199,7 @@ void main() {
           Builder(
             builder: (context) {
               container = ProviderScope.containerOf(context);
-              return const MaterialApp(
-                home: Scaffold(body: DailyPlanScreen()),
-              );
+              return const MaterialApp(home: Scaffold(body: DailyPlanScreen()));
             },
           ),
         ),
