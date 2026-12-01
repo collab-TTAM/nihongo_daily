@@ -39,7 +39,8 @@ String _token(
     'iat': now.millisecondsSinceEpoch ~/ 1000,
     'fixture_generation': generation,
   });
-  return header + '.' + payload + '.' + _segment('TEST_ONLY_NOT_A_SIGNATURE');
+  final signature = _segment('TEST_ONLY_NOT_A_SIGNATURE');
+  return '$header.$payload.$signature';
 }
 
 void main() {
@@ -145,7 +146,7 @@ void main() {
       expect(requests.single.method, 'POST');
       expect(
         requests.single.headers['authorization'],
-        'Bearer ' + _token(a, sidA, now),
+        'Bearer ${_token(a, sidA, now)}',
       );
       expect(requests.single.headers['apikey'], key);
       expect(jsonDecode(requests.single.body), {
