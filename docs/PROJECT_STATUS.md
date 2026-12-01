@@ -1,3 +1,15 @@
+## Latest handoff — PR #37 ready-session adapter factory — 2026-12-01T14:21Z
+
+- Branch `automation/issue-22-atomic-review`; source commit `a1ac7cea903bf2d97625533770d8a8cc9ec229e0`; base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`; PR #37 remains Draft.
+- Changed paths: `apps/flutter_app/lib/features/auth/application/persistent_supabase_runtime.dart`, `apps/flutter_app/lib/features/auth/application/persistent_account_startup.dart`, `apps/flutter_app/test/features/srs/windows_persistent_supabase_runtime_test.dart`, and `docs/PERSISTENT_SESSION_LIFECYCLE.md`.
+- Added `ReadySessionAdapterBuilder<T>` and `createReadySessionAdapter` on the owned runtime/startup host. It refuses creation until the exact session has both a persisted rotated refresh token and a ready own-profile; it passes the borrowed SDK client, captured generation and a guard that returns `-1` after logout, replacement, profile revocation or close. The runtime remains the only Auth/client owner; adapters must not mutate Auth, close the client or select project/key.
+- Added a pinned-SDK/Windows-MethodChannel TEST ONLY regression that holds the vault rotation write and own-profile response independently, verifies the builder is not called at either intermediate state, then captures User A and observes immediate lease invalidation on logout. The new test has not yet been observed passing on this head.
+- Exact-head Actions [46666325852](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46666325852), attempt 1, matches `a1ac7cea903bf2d97625533770d8a8cc9ec229e0`. At 14:21:04Z: repo-sanity 14/14 SUCCESS; AI boundary 12/12 SUCCESS; database IN_PROGRESS (profile projection step running, queue projection and cleanup pending); disposable Supabase integration IN_PROGRESS (Flutter setup running, remaining steps pending); Windows IN_PROGRESS (Flutter setup running, remaining steps pending); Flutter job not yet published. No complete CI pass is claimed.
+- Cloud authoring runtime has no pinned Flutter/Dart SDK; no local format/analyze/test/build is claimed. No Auth/provider strategy, schema/RLS, default app activation, hosted secret/dispatch, production, or Pro-owned N4/data/content changed.
+- Next: inspect every job and step in the latest attempt on the exact final HEAD; fix only observed failures. After this owner factory is verified, wire PR #40's `SupabaseDailyPlanSessionGateway` through it after profile readiness while keeping the default provider null. Hosted signed-JWT learner A/B, hosted PostgREST/RLS, native Credential Manager fresh-process restore/expiry and physical two-device sync remain unproven.
+
+---
+
 ## PR #37 — remove analyzer-proven redundant null assertion — 2026-12-01T07:14Z
 
 - Resumed the RELEASED core lane on `automation/issue-22-atomic-review`, parent HEAD `b3a543cae0b338571b824ab0b99efd3e8a945ba8`, base `main` `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
