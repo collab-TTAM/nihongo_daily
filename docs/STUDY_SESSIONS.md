@@ -123,3 +123,10 @@ records, calculate credit by flooring each event separately, and clearly state
 that retained local records are not the full server history or cross-device
 progress. Reading this projection never dispatches a pending event, retries an
 RPC, updates a plan or grants mastery/SRS state.
+
+
+## Actual SDK A-to-B recovery fence
+
+The owned runtime regression signs in TEST ONLY account A, stages an immutable study event, and holds its submit response. After logout and a fully ready B login, B's durable recovery must return no A record. Releasing A's late success cannot acknowledge the old event under B or revive A's captured repository. A later explicit A login recovers the exact same event ID and payload and can reconcile it through the existing idempotent server contract.
+
+This uses the pinned Supabase SDK, the native journal on a real temporary directory, and TEST ONLY Auth/profile/HTTP responses. It is stronger client-runtime evidence than a port-only fixture, but not hosted signed-JWT A/B, deployed PostgREST/RLS, physical two-device synchronization or learner acceptance. The default application remains unconfigured.

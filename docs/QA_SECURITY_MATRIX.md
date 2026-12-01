@@ -1,6 +1,6 @@
 # QA/security regression matrix — Issue #8
 
-Personal Alpha is **IN_PROGRESS**. `qa/matrix.json` is the maintained source for 193 assurance cases, their exact test-file anchors, reproduction steps, issue owners,
+Personal Alpha is **IN_PROGRESS**. `qa/matrix.json` is the maintained source for 196 assurance cases, their exact test-file anchors, reproduction steps, issue owners,
 scope limits and ranked findings. `automated-baseline` means an executable test
 exists; it does **not** mean it passed on the current head or proves live integration.
 `pending-integration` means the specified scenario has not been observed. No
@@ -603,3 +603,8 @@ matrix cases); this checkpoint reconciles it to 192 after adding the new case.
 The first exact-head run [45967192813](https://github.com/collab-TTAM/nihongo_daily/actions/runs/45967192813) exposed a stale case-specific step label; it was corrected to the actual formatter/analyzer/test steps in `.github/workflows/ci.yml`. Repo-sanity failed before Flutter ran, so no playback widget pass is claimed.
 Exact-head Flutter CI is required; no hosted learner/teacher or real-grading
 acceptance is inferred.
+
+
+## Owned study-session SDK account switch — 2026-12-01
+
+A new Flutter baseline anchors an actual pinned-Supabase-SDK A-to-B regression. Account A holds a durable study-session submit across logout; account B becomes ready but cannot recover A's pending event; A's late success is fenced; and a later explicit A login can recover and replay the same immutable event. The case is automated component coverage only: Auth/profile/HTTP are TEST ONLY, and it does not establish hosted signed-JWT/RLS or physical multi-device acceptance.

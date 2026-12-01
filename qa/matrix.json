@@ -5330,6 +5330,26 @@
     ],
     "reproduce": "From apps/flutter_app run flutter test test/features/progress/progress_overview_widget_test.dart; inspect every exact-head CI job and step.",
     "limitation": "The widget uses TEST ONLY receipt and curriculum ports. This verifies empty-state presentation and avoids unnecessary content lookup; it does not prove hosted learner history, complete quiz history, mastery, SRS or Personal Alpha."
+  },
+  {
+    "id": "owned-study-session-sdk-account-switch",
+    "status": "automated-baseline",
+    "scope": "The actual pinned Supabase SDK runtime fences A's held study submit after A-to-B login, keeps A's pending event invisible to B, and lets a later explicit A login recover and replay the exact immutable event.",
+    "ci_job": "flutter",
+    "anchors": [
+      {
+        "path": "apps/flutter_app/test/features/daily_plan/owned_daily_plan_sdk_test.dart",
+        "contains": "owned SDK account switch hides A pending study and fences late response"
+      }
+    ],
+    "issues": [
+      11,
+      15,
+      20,
+      22
+    ],
+    "reproduce": "From apps/flutter_app run `flutter test test/features/daily_plan/owned_daily_plan_sdk_test.dart`; then inspect every exact-head Actions job and step.",
+    "limitation": "Uses the pinned SDK and real native local journal with TEST ONLY Auth/profile/HTTP responses. It does not prove hosted signed-JWT GoTrue/PostgREST/RLS, real learner A/B accounts, physical device sync or Personal Alpha acceptance. The default app remains unconfigured and no fake save success is enabled."
   }
   ],
   "findings": [

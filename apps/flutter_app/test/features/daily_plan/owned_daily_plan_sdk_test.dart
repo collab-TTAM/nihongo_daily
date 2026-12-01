@@ -33,6 +33,7 @@ void main() {
   late Directory directory;
   late DateTime now;
   late String secret;
+  late String authUser;
   Completer<http.Response>? profileWait;
   Completer<http.Response>? dayWait;
   Completer<http.Response>? rpcWait;
@@ -58,7 +59,7 @@ void main() {
   }
 
   http.Response profileResponse() => http.Response(
-    jsonEncode(profile.profile(wire.a)),
+    jsonEncode(profile.profile(authUser)),
     200,
     headers: {'content-type': 'application/json'},
   );
@@ -86,17 +87,22 @@ void main() {
     expect(runtime.createDailyPlanRepository(), isNotNull);
   }
 
-  Future<void> login() async {
-    await runtime.account.signIn(
-      'fixture@example.invalid',
-      'TEST_ONLY_PASSWORD',
-    );
+  Future<void> loginAs(String userId) async {
+    authUser = userId;
+    final email = userId == wire.a
+        ? 'fixture@example.invalid'
+        : 'fixture-b@example.invalid';
+    await runtime.account.signIn(email, 'TEST_ONLY_PASSWORD');
     await ready();
+    expect(runtime.account.readySession?.userId, userId);
   }
+
+  Future<void> login() => loginAs(wire.a);
 
   setUp(() async {
     now = DateTime.utc(2026, 10, 14, 3);
     secret = 'TEST_ONLY_PLAN_ROTATED_1';
+    authUser = wire.a;
     rpcStatus = 200;
     serverMinutes = 0;
     requests.clear();
@@ -113,12 +119,16 @@ void main() {
       if (request.url.path == '/auth/v1/token') {
         return http.Response(
           jsonEncode({
-            'access_token': wire.token(wire.a, wire.sid1, now),
+            'access_token': wire.token(
+              authUser,
+              authUser == wire.b ? wire.sid2 : wire.sid1,
+              now,
+            ),
             'refresh_token': secret,
             'token_type': 'bearer',
             'expires_in': 3600,
             'user': {
-              'id': wire.a,
+              'id': authUser,
               'aud': 'authenticated',
               'role': 'authenticated',
               'created_at': '2026-10-14T00:00:00Z',
@@ -521,6 +531,107 @@ void main() {
           date,
         )).completedMinutes,
         15,
+      );
+    },
+  );
+
+  test(
+    'owned SDK account switch hides A pending study and fences late response',
+    () async {
+      await runtime.start();
+      await loginAs(wire.a);
+      final event = report();
+      final aRepository = runtime.createDurableStudySessionRepository()!;
+      final heldA = Completer<http.Response>();
+      rpcWait = heldA;
+      rpcEntered = Completer<void>();
+      final aSubmit = expectLater(
+        aRepository.submit(event),
+        throwsA(unauthorized),
+      );
+      await rpcEntered!.future.timeout(const Duration(seconds: 5));
+      expect((await studyJournal.list(wire.a)).single.isPending, isTrue);
+
+      await runtime.account.signOut();
+      expect(runtime.createDurableStudySessionRepository(), isNull);
+
+      // The first HTTP request retains heldA even after the shared slot is reset.
+      rpcWait = null;
+      rpcEntered = null;
+      secret = 'TEST_ONLY_B_REFRESH';
+      await loginAs(wire.b);
+      final bRepository = runtime.createDurableStudySessionRepository()!;
+      final bSnapshot = await bRepository.recover();
+      expect(bSnapshot.pending, isEmpty);
+      expect(bSnapshot.confirmed, isEmpty);
+      expect(bSnapshot.rejected, isEmpty);
+      expect(await studyJournal.list(wire.b), isEmpty);
+      final bBootstrap = requests.lastWhere(
+        (request) => request.url.path.endsWith('/ensure_profile'),
+      );
+      expect(
+        bBootstrap.headers['authorization'],
+        'Bearer ${wire.token(wire.b, wire.sid2, now)}',
+      );
+
+      // Simulate A's server commit arriving only after B is fully ready.
+      serverMinutes = 15;
+      heldA.complete(
+        http.Response(
+          jsonEncode(plan(15)),
+          200,
+          headers: {'content-type': 'application/json'},
+        ),
+      );
+      await aSubmit;
+      expect((await studyJournal.list(wire.a)).single.isPending, isTrue);
+      expect(await studyJournal.list(wire.b), isEmpty);
+      final beforeOldRecovery = requests.length;
+      await expectLater(aRepository.recoverPending(), throwsA(unauthorized));
+      expect(requests.length, beforeOldRecovery);
+
+      await runtime.account.signOut();
+      secret = 'TEST_ONLY_A_REFRESH_AFTER_B';
+      await loginAs(wire.a);
+      final restoredA = runtime.createDurableStudySessionRepository()!;
+      expect(
+        (await restoredA.recoverPending()).single.toJson(),
+        event.toJson(),
+      );
+      final beforeReplay = requests
+          .where(
+            (request) =>
+                request.url.path.endsWith('/submit_study_session'),
+          )
+          .length;
+      final acknowledgment = await restoredA.submit(event);
+      expect(acknowledgment.latestPlan!.completedMinutes, 15);
+      expect(
+        (await studyJournal.list(wire.a)).single.acknowledged,
+        isTrue,
+      );
+      final submissions = requests
+          .where(
+            (request) =>
+                request.url.path.endsWith('/submit_study_session'),
+          )
+          .toList();
+      expect(submissions, hasLength(beforeReplay + 1));
+      expect(
+        jsonDecode(submissions.first.body),
+        {'p_request': event.toJson()},
+      );
+      expect(
+        jsonDecode(submissions.last.body),
+        {'p_request': event.toJson()},
+      );
+      expect(
+        submissions.first.headers['authorization'],
+        'Bearer ${wire.token(wire.a, wire.sid1, now)}',
+      );
+      expect(
+        submissions.last.headers['authorization'],
+        'Bearer ${wire.token(wire.a, wire.sid1, now)}',
       );
     },
   );
