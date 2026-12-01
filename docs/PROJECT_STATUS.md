@@ -895,3 +895,14 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Applied only the formatter output to `grammar_quiz_repository.dart`, `grammar_quiz.dart`, `grammar_quiz_screen.dart` and `grammar_quiz_test.dart`. No assertion, test case, production behavior or CI gate changed. No local Flutter SDK is available in the cloud authoring runtime.
 - Parent recursive tree was 238 entries / 174 blobs, untruncated. The follow-up commit changes only those four existing Dart blobs; no path/mode/type changes, no N4/Pro content or other blob changes. The exact new commit SHA and full tree audit are recorded in PR #43.
 - Next: inspect every job and required step on the fresh exact-head CI after this formatting-only commit. Keep PR #43 Draft and #13 open.
+
+
+## N5 grammar widget test harness correction — 2026-12-01T09:11Z
+
+- Exact-head Actions [46606856371](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46606856371) matched PR #43 HEAD `8db72cba0bb2b212b6efa50c29961ac1197d84f9` and completed FAILURE: repo-sanity, AI boundary, database and Windows succeeded; Flutter format/analyze succeeded, but five grammar widget tests failed. The remaining Flutter tests, Chromium IndexedDB, wire checks, Web build and browser smoke were skipped after the test failure.
+- Inspected the failed Flutter job log. The test harness mounted `GrammarQuizScreen` directly under `MaterialApp` without the `Scaffold`/Material ancestor provided by the real `AppShell`; the `DropdownButton` raised “No Material widget found”. Scrollable-page controls were also tapped without first scrolling them into view, causing off-viewport hit tests and cascading missing-feedback assertions.
+- Corrected only `apps/flutter_app/test/features/quiz/grammar_quiz_test.dart`: mount the screen under a test `Scaffold` and route all test taps through `_tapVisible`, which calls `ensureVisible` before tapping. Existing domain, N4-unavailable, feedback, retry, completion/restart and 320px assertions remain; production code is unchanged. The real router was reviewed and already supplies `AppShell`'s `Scaffold`.
+- Cloud authoring has no pinned Flutter/Dart SDK; no local format/analyze/test/build is claimed. Fresh exact-head Actions is required before accepting this correction.
+- No N4/Pro content, Auth/provider, API/schema/RLS, secrets, hosted workflow dispatch, production, merge, deployment or release changed.
+- Next: inspect every latest-attempt job and required step on the corrected exact HEAD; fix only new observed failures. Keep PR #43 Draft and Issue #13 open for the remaining user-owned history/mastery/weak-point acceptance and Personal Alpha evidence.
+

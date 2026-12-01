@@ -102,11 +102,18 @@ Future<ProviderContainer> _mount(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: const MaterialApp(home: GrammarQuizScreen()),
+      child: const MaterialApp(home: Scaffold(body: GrammarQuizScreen())),
     ),
   );
   await tester.pumpAndSettle();
   return container;
+}
+
+Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -277,8 +284,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text(_meanings.first), findsOneWidget);
-      await tester.tap(find.byKey(Key('grammar-option-${_ids[1]}')));
-      await tester.pumpAndSettle();
+      await _tapVisible(tester, find.byKey(Key('grammar-option-${_ids[1]}')));
 
       expect(find.text('Chưa chính xác.'), findsOneWidget);
       expect(find.text('Mẫu câu: ${_patterns.first}'), findsOneWidget);
@@ -307,8 +313,7 @@ void main() {
       await _mount(tester, repository);
 
       expect(find.text('Không tải được mẫu câu'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('grammar-retry')));
-      await tester.pumpAndSettle();
+      await _tapVisible(tester, find.byKey(const Key('grammar-retry')));
       expect(find.text(_meanings.first), findsOneWidget);
       expect(calls, 2);
     });
@@ -325,18 +330,16 @@ void main() {
         final question = const GrammarQuizBuilder()
             .build(level: 'N5', entries: _entries().take(4).toList())
             .questions[index];
-        await tester.tap(
+        await _tapVisible(
+          tester,
           find.byKey(Key('grammar-option-${question.correctOptionId}')),
         );
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const Key('grammar-next')));
-        await tester.pumpAndSettle();
+        await _tapVisible(tester, find.byKey(const Key('grammar-next')));
       }
 
       expect(find.text('Hoàn thành lượt luyện'), findsOneWidget);
       expect(find.text('Số câu đúng: 4 / 4'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('grammar-restart')));
-      await tester.pumpAndSettle();
+      await _tapVisible(tester, find.byKey(const Key('grammar-restart')));
       expect(find.text(_meanings.first), findsOneWidget);
     });
 
