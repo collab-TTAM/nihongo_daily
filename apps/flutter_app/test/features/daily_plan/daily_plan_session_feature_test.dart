@@ -1,4 +1,5 @@
 // TEST ONLY owner factory/JWT/HTTP fixtures; not hosted Auth or RLS proof.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -69,6 +70,7 @@ void main() {
   late SupabaseClient sdk;
   late MockClient network;
   late Future<http.Response> Function(http.Request) rpcResponse;
+  late Completer<void> rpcResponseReady;
   final requests = <http.Request>[];
 
   Future<void> login() async {
@@ -105,6 +107,7 @@ void main() {
     profileReady = false;
     builderCalls = 0;
     requests.clear();
+    rpcResponseReady = Completer<void>();
     rpcResponse = (_) async => http.Response(
       jsonEncode(_planJson()),
       200,
@@ -140,7 +143,9 @@ void main() {
         return http.Response('', 204);
       }
       requests.add(request);
-      return rpcResponse(request);
+      final response = await rpcResponse(request);
+      if (!rpcResponseReady.isCompleted) rpcResponseReady.complete();
+      return response;
     });
     sdk = SupabaseClient(
       _origin,
@@ -195,7 +200,22 @@ void main() {
           const MaterialApp(home: Scaffold(body: DailyPlanScreen())),
         ),
       );
-      await tester.pumpAndSettle();
+      // The loading indicator intentionally animates, so settling every frame
+      // is not a valid signal that the asynchronous RPC has completed.
+      await tester.pump();
+      await tester.runAsync(() async {
+        await rpcResponseReady.future.timeout(const Duration(seconds: 5));
+      });
+      expect(requests, hasLength(1));
+      await tester.pump();
+      for (
+        var frame = 0;
+        frame < 10 &&
+            find.text('0 / 120 phút đã hoàn thành').evaluate().isEmpty;
+        frame++
+      ) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
 
       expect(find.text('0 / 120 phút đã hoàn thành'), findsOneWidget);
       expect(requests, hasLength(1));
