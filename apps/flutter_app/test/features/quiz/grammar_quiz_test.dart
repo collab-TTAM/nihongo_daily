@@ -294,7 +294,10 @@ void main() {
     });
 
     testWidgets('N4 stays explicitly unavailable', (tester) async {
-      final repository = _MemoryGrammarQuizRepository((_) async => _entries());
+      final repository = _MemoryGrammarQuizRepository((level) async {
+        if (level == 'N4') throw GrammarQuizContentUnavailable(level);
+        return _entries();
+      });
       await _mount(tester, repository, level: PreviewLevel.n4);
 
       expect(find.byKey(const Key('grammar-n4-unavailable')), findsOneWidget);

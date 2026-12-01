@@ -906,3 +906,11 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - No N4/Pro content, Auth/provider, API/schema/RLS, secrets, hosted workflow dispatch, production, merge, deployment or release changed.
 - Next: inspect every latest-attempt job and required step on the corrected exact HEAD; fix only new observed failures. Keep PR #43 Draft and Issue #13 open for the remaining user-owned history/mastery/weak-point acceptance and Personal Alpha evidence.
 
+
+## N4 unavailable grammar fixture correction — 2026-12-01T09:19Z
+
+- Follow-up exact-head Actions [46614809123](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46614809123) on parent `3c3ea5db906138e3be3a47358ccbe8718906e356`: repo-sanity, AI boundary and database succeeded; Flutter format/analyze succeeded and 176 tests passed, with one grammar N4-unavailable widget test failing. The earlier Scaffold/scroll harness correction resolved the other four failures. Flutter downstream Chromium/wire/Web steps were skipped after this remaining test failure; Windows was still running at the last observation.
+- The remaining test injected a memory repository that returned N5 entries for every requested level, so the UI correctly reported a generic source/level mismatch rather than the dedicated N4-unavailable state. Corrected only that TEST ONLY fixture to throw `GrammarQuizContentUnavailable('N4')` for N4 and return N5 entries only for N5. The existing assertion that only N4 was requested remains unchanged; no N5 fallback is introduced.
+- Full tree at the parent: 238 entries / 174 blobs, untruncated. No production, data, Pro-owned N4, Auth, API/schema/RLS, or CI changes.
+- Cloud authoring has no pinned Flutter/Dart SDK; no local format/analyze/test/build is claimed. Next: inspect all jobs and steps on the fresh exact-head Actions run; preserve the N4-unavailable boundary and all assertions.
+
