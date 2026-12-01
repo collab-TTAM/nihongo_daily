@@ -953,3 +953,13 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Cloud authoring runtime has no pinned Dart/Flutter SDK, so no local formatter/analyzer/test/build is claimed. A fresh exact-head Actions run is required for the full Flutter suite, IndexedDB, wire validation, Web and Windows builds.
 - Pro-owned N4/content scope remains untouched. PR stays Draft; hosted signed-JWT learner A/B, physical two-device sync and full Personal Alpha journey remain unverified.
 - Next: inspect every latest-attempt job and step on the new exact HEAD; fix only observed diagnostics, then separately review the feature diff.
+
+
+## Progress weak-point navigation viewport regression — 2026-12-01 UTC
+
+- Resumed PR [#43](https://github.com/collab-TTAM/nihongo_daily/pull/43), branch `automation/issue-13-n5-vocabulary-quiz`, parent HEAD `9d93df6bb4c72bdc45e1315870f169b3a57ed8e6`, based on main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
+- Exact-head Actions [46633927821](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46633927821), attempt 1, targets this parent and completed FAILURE. Repo-sanity (14 steps), database (8), AI boundary (12) and Windows (10) all succeeded. Flutter strict format and analyze succeeded; its full suite reported 184 passed, 1 failed, 1 skipped. The only failure was the account-change-before-navigation Progress widget test: its review button was below the 800x600 viewport, so the tap never reached the widget; the expected safe stale-session page was consequently absent. Chromium IndexedDB, wire validation and Web build were skipped after the test failure.
+- Fixed only the test interaction by scrolling the already-found weak-point action into view and settling before invalidating the captured session and tapping it. The production session/generation guard and all assertions remain unchanged; no test was removed or weakened.
+- Changed paths: `apps/flutter_app/test/features/quiz/progress_screen_test.dart` and this status file. Pro-owned N4/content, production code, Auth/provider, API, schema/RLS and CI gates are unchanged.
+- Cloud authoring has no Flutter/Dart SDK; no local format/analyze/test/build is claimed. Require a fresh exact-head Actions run to pass strict format, analyze, full tests, Chromium IndexedDB, SRS/Kanji wire checks, Web smoke/build and Windows build before further acceptance.
+- Next: inspect every latest-attempt job and step on the new exact HEAD; retain PR #43 Draft and Issue #13 open until durable learner history, reviewed mastery/weak-point rules and Personal Alpha release gates are complete.

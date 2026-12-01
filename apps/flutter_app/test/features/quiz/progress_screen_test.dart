@@ -416,6 +416,8 @@ void main() {
         Key('progress-review-${targetQuestion.sourceId}'),
       );
       expect(reviewButton, findsOneWidget);
+      await tester.ensureVisible(reviewButton);
+      await tester.pumpAndSettle();
       current = false;
       await tester.tap(reviewButton);
       await tester.pump();
