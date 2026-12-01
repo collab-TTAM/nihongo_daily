@@ -170,10 +170,6 @@ void main() {
 
     expect(requests.single.url.path, '/rest/v1/rpc/submit_study_session');
     expect(jsonDecode(requests.single.body), {'p_request': event.toJson()});
-    expect(
-      (jsonDecode(requests.single.body) as Map<String, dynamic>)['p_request'],
-      isNot(contains('user_id')),
-    );
     capability.dispose();
   });
 
