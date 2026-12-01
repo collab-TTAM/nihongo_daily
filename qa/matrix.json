@@ -687,6 +687,31 @@
       ],
       "reproduce": "In apps/flutter_app with Flutter 3.35.4: flutter pub get --enforce-lockfile; flutter test test/features/quiz/grammar_quiz_test.dart",
       "limitation": "N5-only and local-only. No saved grammar attempts, mastery, SRS or study-minute credit; N4 remains unavailable and linguistic review is still required."
+    },
+    {
+      "id": "quiz-targeted-review",
+      "status": "automated-baseline",
+      "scope": "Current-content weak-point cards open exactly one matching quiz item; owner/generation change, stale target and unavailable content fail closed; one-answer completion uses the existing durable journal and captured receipt.",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_test.dart",
+          "contains": "builds exactly one deterministic question for an eligible target"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_screen_test.dart",
+          "contains": "targeted review submits one answer through the captured receipt"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/progress_screen_test.dart",
+          "contains": "weak-point recommendation opens a targeted quiz under the captured session"
+        }
+      ],
+      "issues": [
+        13
+      ],
+      "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/vocabulary_quiz_test.dart test/features/quiz/vocabulary_quiz_screen_test.dart test/features/quiz/progress_screen_test.dart",
+      "limitation": "N5 bundled-content and captured-session fixtures only; no N4/Pro content, hosted JWT/PostgREST learner proof, multi-device sync, certified mastery, SRS or study credit."
     }
   ],
   "findings": [

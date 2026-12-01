@@ -914,3 +914,32 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Full tree at the parent: 238 entries / 174 blobs, untruncated. No production, data, Pro-owned N4, Auth, API/schema/RLS, or CI changes.
 - Cloud authoring has no pinned Flutter/Dart SDK; no local format/analyze/test/build is claimed. Next: inspect all jobs and steps on the fresh exact-head Actions run; preserve the N4-unavailable boundary and all assertions.
 
+
+  
+## Targeted weak-point review — 2026-12-01 UTC
+
+- PR [#43](https://github.com/collab-TTAM/nihongo_daily/pull/43), branch
+  `automation/issue-13-n5-vocabulary-quiz`, parent
+  `7dc286f4301f51c4a44fff01676fff5211aef0f2`.
+- Added a one-item review action to each current-content weak-point card. The
+  action carries a typed owner/generation-bound GoRouter capability in memory;
+  it does not expose an owner or target ID in a URL. The quiz rechecks the
+  captured session before loading, submit and receipt acceptance.
+- The builder resolves the exact active item in the current selected source and
+  creates one deterministic question with four original readings. Missing,
+  inactive or retired items show an explicit unavailable state, never a
+  substitute question or JLPT level.
+- A targeted completion is a normal one-answer immutable attempt using the
+  existing write-before-dispatch journal and captured RPC receipt. No SRS,
+  mastery, study-minute or Daily Plan credit is added.
+- Regression coverage added for deterministic target selection, inactive/
+  missing target rejection, malformed target rejection, one-answer receipt
+  submission, Progress navigation and account change before navigation.
+- Paths: quiz domain/provider/screens/router, three quiz/progress test files,
+  `docs/QUIZ_PROGRESS_RULES.md`, `docs/VOCABULARY_QUIZ.md`,
+  `docs/QUIZ_ATTEMPTS.md`, `docs/QA_SECURITY_MATRIX.md`,
+  `qa/matrix.json`, and this status handoff.
+- Cloud authoring runtime has Python/Git but no Flutter or Dart executable.
+  No local format/analyze/test/build is claimed; exact-head GitHub Actions is
+  the executable verification gate. Hosted JWT/PostgREST learner acceptance,
+  multi-device sync and independent linguistic review remain outstanding.
