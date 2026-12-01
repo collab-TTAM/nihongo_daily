@@ -378,12 +378,9 @@ final class _CapturedDailyPlanHttp extends http.BaseClient {
     try {
       final pending = _inner.send(request);
       unawaited(
-        pending.then<void>(
-          (response) {
-            if (timedOut) _discard(response.stream);
-          },
-          onError: (Object _, StackTrace __) {},
-        ),
+        pending.then<void>((response) {
+          if (timedOut) _discard(response.stream);
+        }, onError: (Object _, StackTrace __) {}),
       );
       final response = await pending.timeout(
         timeout,
@@ -469,10 +466,7 @@ final class _CapturedDailyPlanHttp extends http.BaseClient {
       () => stream.listen((_) {}).cancel(),
     );
     unawaited(
-      cancellation.then<void>(
-        (_) {},
-        onError: (Object _, StackTrace __) {},
-      ),
+      cancellation.then<void>((_) {}, onError: (Object _, StackTrace __) {}),
     );
   }
 

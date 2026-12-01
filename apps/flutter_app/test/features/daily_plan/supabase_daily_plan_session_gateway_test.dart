@@ -129,69 +129,75 @@ void main() {
     network.close();
   });
 
-  test('get_daily_plan uses the captured bearer and fixed RPC request', () async {
-    await login();
-    final capability = gateway();
+  test(
+    'get_daily_plan uses the captured bearer and fixed RPC request',
+    () async {
+      await login();
+      final capability = gateway();
 
-    final result = await capability.getDailyPlan({
-      'p_request': {'date': '2026-12-01'},
-    });
-
-    expect(result, {'ok': true});
-    expect(requests, hasLength(1));
-    expect(requests.single.url.path, '/rest/v1/rpc/get_daily_plan');
-    expect(requests.single.method, 'POST');
-    expect(
-      requests.single.headers['authorization'],
-      'Bearer ' + _token(a, sidA, now),
-    );
-    expect(requests.single.headers['apikey'], key);
-    expect(
-      jsonDecode(requests.single.body),
-      {
+      final result = await capability.getDailyPlan({
         'p_request': {'date': '2026-12-01'},
-      },
-    );
-    capability.dispose();
-  });
+      });
 
-  test('submit_study_session sends only the immutable five-field request', () async {
-    await login();
-    final capability = gateway();
-    final event = CompletedStudySession(
-      clientEventId: 'd1000000-0000-4000-8000-000000000001',
-      date: DailyPlanDate('2026-12-01'),
-      area: DailyPlanArea.vocabulary,
-      startedAt: DateTime.utc(2026, 12, 1),
-      endedAt: DateTime.utc(2026, 12, 1, 0, 2),
-    );
+      expect(result, {'ok': true});
+      expect(requests, hasLength(1));
+      expect(requests.single.url.path, '/rest/v1/rpc/get_daily_plan');
+      expect(requests.single.method, 'POST');
+      expect(
+        requests.single.headers['authorization'],
+        'Bearer ' + _token(a, sidA, now),
+      );
+      expect(requests.single.headers['apikey'], key);
+      expect(jsonDecode(requests.single.body), {
+        'p_request': {'date': '2026-12-01'},
+      });
+      capability.dispose();
+    },
+  );
 
-    await capability.submitStudySession({'p_request': event.toJson()});
+  test(
+    'submit_study_session sends only the immutable five-field request',
+    () async {
+      await login();
+      final capability = gateway();
+      final event = CompletedStudySession(
+        clientEventId: 'd1000000-0000-4000-8000-000000000001',
+        date: DailyPlanDate('2026-12-01'),
+        area: DailyPlanArea.vocabulary,
+        startedAt: DateTime.utc(2026, 12, 1),
+        endedAt: DateTime.utc(2026, 12, 1, 0, 2),
+      );
 
-    expect(requests.single.url.path, '/rest/v1/rpc/submit_study_session');
-    expect(jsonDecode(requests.single.body), {'p_request': event.toJson()});
-    capability.dispose();
-  });
+      await capability.submitStudySession({'p_request': event.toJson()});
 
-  test('rejects owner fields and other request shapes before dispatch', () async {
-    await login();
-    final capability = gateway();
+      expect(requests.single.url.path, '/rest/v1/rpc/submit_study_session');
+      expect(jsonDecode(requests.single.body), {'p_request': event.toJson()});
+      capability.dispose();
+    },
+  );
 
-    await expectLater(
-      capability.getDailyPlan({
-        'p_request': {'date': '2026-12-01', 'user_id': a},
-      }),
-      throwsA(
-        isA<DailyPlanFailure>().having(
-          (failure) => failure.code,
-          'code',
-          DailyPlanErrorCode.validationFailure,
+  test(
+    'rejects owner fields and other request shapes before dispatch',
+    () async {
+      await login();
+      final capability = gateway();
+
+      await expectLater(
+        capability.getDailyPlan({
+          'p_request': {'date': '2026-12-01', 'user_id': a},
+        }),
+        throwsA(
+          isA<DailyPlanFailure>().having(
+            (failure) => failure.code,
+            'code',
+            DailyPlanErrorCode.validationFailure,
+          ),
         ),
-      ),
-    );
-    expect(requests, isEmpty);
-    capability.dispose();
-  });
+      );
+      expect(requests, isEmpty);
+      capability.dispose();
+    },
+  );
 
   test('revocation before dispatch prevents an RPC', () async {
     await login();
@@ -334,74 +340,75 @@ void main() {
     capability.dispose();
   });
 
-  test('request deadline maps to retryable network failure and cancels late response', () async {
-    await login();
-    final pending = Completer<http.Response>();
-    rpcResponse = (_) => pending.future;
-    final capability = gateway(timeout: const Duration(milliseconds: 50));
+  test(
+    'request deadline maps to retryable network failure and cancels late response',
+    () async {
+      await login();
+      final pending = Completer<http.Response>();
+      rpcResponse = (_) => pending.future;
+      final capability = gateway(timeout: const Duration(milliseconds: 50));
 
-    await expectLater(
-      capability.getDailyPlan({
-        'p_request': {'date': '2026-12-01'},
-      }),
-      throwsA(
-        isA<DailyPlanFailure>()
-            .having(
-              (failure) => failure.code,
-              'code',
-              DailyPlanErrorCode.networkUnavailable,
-            )
-            .having((failure) => failure.retryable, 'retryable', isTrue),
-      ),
-    );
-    pending.complete(
-      http.Response(
-        jsonEncode({'ok': true}),
-        200,
-        headers: {'content-type': 'application/json'},
-      ),
-    );
-    await Future<void>.delayed(Duration.zero);
-    capability.dispose();
-  });
-
-  test('redirects are rejected and borrowed clients remain caller-owned', () async {
-    await login();
-    rpcResponse = (_) async => http.Response(
-      '',
-      302,
-      headers: {'location': 'https://example.invalid/collect'},
-    );
-    final capability = gateway();
-
-    await expectLater(
-      capability.getDailyPlan({
-        'p_request': {'date': '2026-12-01'},
-      }),
-      throwsA(
-        isA<DailyPlanFailure>().having(
-          (failure) => failure.code,
-          'code',
-          DailyPlanErrorCode.internalError,
+      await expectLater(
+        capability.getDailyPlan({
+          'p_request': {'date': '2026-12-01'},
+        }),
+        throwsA(
+          isA<DailyPlanFailure>()
+              .having(
+                (failure) => failure.code,
+                'code',
+                DailyPlanErrorCode.networkUnavailable,
+              )
+              .having((failure) => failure.retryable, 'retryable', isTrue),
         ),
-      ),
-    );
-    expect(requests.single.followRedirects, isFalse);
-    capability.dispose();
-    expect(sdk.auth.currentSession, isNotNull);
+      );
+      pending.complete(
+        http.Response(
+          jsonEncode({'ok': true}),
+          200,
+          headers: {'content-type': 'application/json'},
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      capability.dispose();
+    },
+  );
 
-    tokenGeneration++;
-    await sdk.auth.refreshSession();
-    expect(sdk.auth.currentSession, isNotNull);
-  });
+  test(
+    'redirects are rejected and borrowed clients remain caller-owned',
+    () async {
+      await login();
+      rpcResponse = (_) async => http.Response(
+        '',
+        302,
+        headers: {'location': 'https://example.invalid/collect'},
+      );
+      final capability = gateway();
+
+      await expectLater(
+        capability.getDailyPlan({
+          'p_request': {'date': '2026-12-01'},
+        }),
+        throwsA(
+          isA<DailyPlanFailure>().having(
+            (failure) => failure.code,
+            'code',
+            DailyPlanErrorCode.internalError,
+          ),
+        ),
+      );
+      expect(requests.single.followRedirects, isFalse);
+      capability.dispose();
+      expect(sdk.auth.currentSession, isNotNull);
+
+      tokenGeneration++;
+      await sdk.auth.refreshSession();
+      expect(sdk.auth.currentSession, isNotNull);
+    },
+  );
 
   test('service-role key is rejected before any request', () async {
-    final serviceKey = _token(
-      a,
-      sidA,
-      now,
-      role: 'service_role',
-    );
+    final serviceKey = _token(a, sidA, now, role: 'service_role');
     final serviceClient = SupabaseClient(
       origin,
       serviceKey,
