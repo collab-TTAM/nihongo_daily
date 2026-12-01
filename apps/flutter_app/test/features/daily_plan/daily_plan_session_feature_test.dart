@@ -3,9 +3,11 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:nihongo_daily/features/daily_plan/application/daily_plan_provider.dart';
 import 'package:nihongo_daily/features/daily_plan/application/daily_plan_session_feature.dart';
 import 'package:nihongo_daily/features/daily_plan/data/daily_plan_repository.dart';
 import 'package:nihongo_daily/features/daily_plan/domain/daily_plan.dart';
@@ -70,7 +72,6 @@ void main() {
   late SupabaseClient sdk;
   late MockClient network;
   late Future<http.Response> Function(http.Request) rpcResponse;
-  late Completer<void> rpcResponseReady;
   final requests = <http.Request>[];
 
   Future<void> login() async {
@@ -107,7 +108,6 @@ void main() {
     profileReady = false;
     builderCalls = 0;
     requests.clear();
-    rpcResponseReady = Completer<void>();
     rpcResponse = (_) async => http.Response(
       jsonEncode(_planJson()),
       200,
@@ -143,9 +143,7 @@ void main() {
         return http.Response('', 204);
       }
       requests.add(request);
-      final response = await rpcResponse(request);
-      if (!rpcResponseReady.isCompleted) rpcResponseReady.complete();
-      return response;
+      return rpcResponse(request);
     });
     sdk = SupabaseClient(
       _origin,
@@ -195,27 +193,27 @@ void main() {
       profileReady = true;
       final feature = createFeature();
 
+      late ProviderContainer container;
       await tester.pumpWidget(
         feature.wrap(
-          const MaterialApp(home: Scaffold(body: DailyPlanScreen())),
+          Builder(
+            builder: (context) {
+              container = ProviderScope.containerOf(context);
+              return const MaterialApp(
+                home: Scaffold(body: DailyPlanScreen()),
+              );
+            },
+          ),
         ),
       );
-      // The loading indicator intentionally animates, so settling every frame
-      // is not a valid signal that the asynchronous RPC has completed.
-      await tester.pump();
+      // Await the actual provider result, not merely the lower-level HTTP
+      // mock response. This proves decoding and repository completion too.
       await tester.runAsync(() async {
-        await rpcResponseReady.future.timeout(const Duration(seconds: 5));
+        await container
+            .read(dailyPlanProvider.future)
+            .timeout(const Duration(seconds: 5));
       });
-      expect(requests, hasLength(1));
       await tester.pump();
-      for (
-        var frame = 0;
-        frame < 10 &&
-            find.text('0 / 120 phút đã hoàn thành').evaluate().isEmpty;
-        frame++
-      ) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
 
       expect(find.text('0 / 120 phút đã hoàn thành'), findsOneWidget);
       expect(requests, hasLength(1));
