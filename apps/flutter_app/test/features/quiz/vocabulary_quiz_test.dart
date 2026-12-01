@@ -271,57 +271,66 @@ void main() {
       );
     });
 
-    test('builds exactly one deterministic question for an eligible target', () {
-      final source = _entries();
-      final first = builder.build(
-        level: 'N5',
-        entries: source,
-        targetItemId: 'source-3',
-      );
-      final repeated = builder.build(
-        level: 'N5',
-        entries: source,
-        targetItemId: 'source-3',
-      );
+    test(
+      'builds exactly one deterministic question for an eligible target',
+      () {
+        final source = _entries();
+        final first = builder.build(
+          level: 'N5',
+          entries: source,
+          targetItemId: 'source-3',
+        );
+        final repeated = builder.build(
+          level: 'N5',
+          entries: source,
+          targetItemId: 'source-3',
+        );
 
-      expect(first.status, VocabularyQuizBuildStatus.ready);
-      expect(first.eligibleCount, 1);
-      expect(first.questions, hasLength(1));
-      expect(first.hasNextBatch, isFalse);
-      final question = first.questions.single;
-      expect(question.sourceId, 'source-3');
-      expect(question.questionId, 'N5:source-3:v1');
-      expect(question.correctOptionIndex, 3);
-      expect(
-        question.options.map((option) => option.id).toList(),
-        repeated.questions.single.options.map((option) => option.id).toList(),
-      );
-      expect(question.options.map((option) => option.id).toSet(), hasLength(4));
-      expect(
-        question.options.every(
-          (option) => source.any((entry) => entry.reading == option.id),
-        ),
-        isTrue,
-      );
-    });
+        expect(first.status, VocabularyQuizBuildStatus.ready);
+        expect(first.eligibleCount, 1);
+        expect(first.questions, hasLength(1));
+        expect(first.hasNextBatch, isFalse);
+        final question = first.questions.single;
+        expect(question.sourceId, 'source-3');
+        expect(question.questionId, 'N5:source-3:v1');
+        expect(question.correctOptionIndex, 3);
+        expect(
+          question.options.map((option) => option.id).toList(),
+          repeated.questions.single.options.map((option) => option.id).toList(),
+        );
+        expect(
+          question.options.map((option) => option.id).toSet(),
+          hasLength(4),
+        );
+        expect(
+          question.options.every(
+            (option) => source.any((entry) => entry.reading == option.id),
+          ),
+          isTrue,
+        );
+      },
+    );
 
-    test('does not substitute another item when a target is inactive or absent', () {
-      final inactive = builder.build(
-        level: 'N5',
-        entries: _entries(count: 4, active: [true, true, false, true]),
-        targetItemId: 'source-2',
-      );
-      final missing = builder.build(
-        level: 'N5',
-        entries: _entries(),
-        targetItemId: 'not-in-current-content',
-      );
+    test(
+      'does not substitute another item when a target is inactive or absent',
+      () {
+        final inactive = builder.build(
+          level: 'N5',
+          entries: _entries(count: 4, active: [true, true, false, true]),
+          targetItemId: 'source-2',
+        );
+        final missing = builder.build(
+          level: 'N5',
+          entries: _entries(),
+          targetItemId: 'not-in-current-content',
+        );
 
-      expect(inactive.status, VocabularyQuizBuildStatus.targetUnavailable);
-      expect(inactive.questions, isEmpty);
-      expect(missing.status, VocabularyQuizBuildStatus.targetUnavailable);
-      expect(missing.questions, isEmpty);
-    });
+        expect(inactive.status, VocabularyQuizBuildStatus.targetUnavailable);
+        expect(inactive.questions, isEmpty);
+        expect(missing.status, VocabularyQuizBuildStatus.targetUnavailable);
+        expect(missing.questions, isEmpty);
+      },
+    );
 
     test('rejects malformed target identity and target batch', () {
       expect(

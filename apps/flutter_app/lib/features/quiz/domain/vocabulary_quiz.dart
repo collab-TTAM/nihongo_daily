@@ -3,7 +3,12 @@
 /// This domain never persists attempts, updates SRS/mastery, or grants study
 /// minutes. A caller must supply one already selected JLPT level and its
 /// original vocabulary rows.
-enum VocabularyQuizBuildStatus { ready, empty, insufficientContent, targetUnavailable }
+enum VocabularyQuizBuildStatus {
+  ready,
+  empty,
+  insufficientContent,
+  targetUnavailable,
+}
 
 final class VocabularyQuizEntry {
   const VocabularyQuizEntry({
@@ -105,8 +110,10 @@ final class VocabularyQuizBuilder {
       throw const FormatException('Invalid quiz batch');
     }
     if (targetItemId != null &&
-        (batchIndex != 0 || targetItemId.isEmpty ||
-            targetItemId != targetItemId.trim() || targetItemId.length > 128)) {
+        (batchIndex != 0 ||
+            targetItemId.isEmpty ||
+            targetItemId != targetItemId.trim() ||
+            targetItemId.length > 128)) {
       throw const FormatException('Invalid targeted vocabulary identity');
     }
 
@@ -148,7 +155,6 @@ final class VocabularyQuizBuilder {
         ),
       );
     }
-
 
     if (eligible.isEmpty) {
       return VocabularyQuizRound(
@@ -222,7 +228,6 @@ final class VocabularyQuizBuilder {
         : eligible.length;
     final questions = <VocabularyQuizQuestion>[];
 
-
     for (var absoluteIndex = start; absoluteIndex < end; absoluteIndex++) {
       questions.add(
         _buildVocabularyQuestion(
@@ -243,7 +248,6 @@ final class VocabularyQuizBuilder {
     );
   }
 }
-
 
 VocabularyQuizQuestion _buildVocabularyQuestion({
   required String level,

@@ -943,3 +943,13 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
   No local format/analyze/test/build is claimed; exact-head GitHub Actions is
   the executable verification gate. Hosted JWT/PostgREST learner acceptance,
   multi-device sync and independent linguistic review remain outstanding.
+
+
+## Exact formatter repair — 2026-12-01 11:05 UTC
+
+- Resumed PR [#43](https://github.com/collab-TTAM/nihongo_daily/pull/43), branch `automation/issue-13-n5-vocabulary-quiz`, parent HEAD `4acf50872ad8611a5b7ab9dea82e6c287eb8bd40`, based on current main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
+- Exact-head Actions [46627737776](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46627737776) completed FAILURE only at `dart format --output=none --set-exit-if-changed .`. Pinned Dart 3.35.4 reported six files: vocabulary quiz provider/domain/screen and three quiz/progress tests. Analyzer, Flutter tests, Chromium IndexedDB, wire checks and Web build were skipped after the formatter failure; Windows, repo-sanity, database and AI boundary succeeded.
+- Applied the exact `dart format --output=show` content captured from that CI job to those six files. No logic, assertions, content, schema, RLS, Auth or CI gates were intentionally changed. QA inventory remains 38 cases.
+- Cloud authoring runtime has no pinned Dart/Flutter SDK, so no local formatter/analyzer/test/build is claimed. A fresh exact-head Actions run is required for the full Flutter suite, IndexedDB, wire validation, Web and Windows builds.
+- Pro-owned N4/content scope remains untouched. PR stays Draft; hosted signed-JWT learner A/B, physical two-device sync and full Personal Alpha journey remain unverified.
+- Next: inspect every latest-attempt job and step on the new exact HEAD; fix only observed diagnostics, then separately review the feature diff.

@@ -39,6 +39,7 @@ final class CapturedVocabularyQuizTarget {
     }
   }
 }
+
 typedef VocabularyQuizAttemptRepositoryFactory =
     VocabularyQuizAttemptRepository Function(CapturedReadyQuizSession session);
 

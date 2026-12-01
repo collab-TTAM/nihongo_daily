@@ -13,7 +13,6 @@ import '../domain/vocabulary_quiz.dart';
 import '../domain/vocabulary_quiz_progress.dart';
 import 'pending_attempts_panel.dart';
 
-
 class VocabularyQuizScreen extends ConsumerWidget {
   const VocabularyQuizScreen({
     super.key,

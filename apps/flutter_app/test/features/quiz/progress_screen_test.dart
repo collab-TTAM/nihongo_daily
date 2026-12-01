@@ -300,9 +300,7 @@ void main() {
       final session = _session(
         rpc: (name, parameters) async {
           expect(name, 'get_vocabulary_quiz_attempt_history');
-          return _historyPage([
-            _historyItem(targetQuestion, correct: false),
-          ]);
+          return _historyPage([_historyItem(targetQuestion, correct: false)]);
         },
       );
       final router = GoRouter(
@@ -373,9 +371,7 @@ void main() {
         isCurrent: (ownerId, generation) => current,
         rpc: (name, parameters) async {
           expect(name, 'get_vocabulary_quiz_attempt_history');
-          return _historyPage([
-            _historyItem(targetQuestion, correct: false),
-          ]);
+          return _historyPage([_historyItem(targetQuestion, correct: false)]);
         },
       );
       final router = GoRouter(
@@ -432,5 +428,4 @@ void main() {
       expect(find.byKey(const Key('quiz-question-expression')), findsNothing);
     },
   );
-
 }
