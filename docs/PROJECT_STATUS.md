@@ -1,3 +1,14 @@
+## PR #37 — apply pinned Dart formatting and remove diagnostic — 2026-12-01T06:20Z
+
+- Core run `core-20261201T0613Z-pr37-pinned-dart-format-repair`; branch `automation/issue-22-atomic-review`; source commit `b283afe3c78aa44225935d94ff417ffae41828da`; parent `aae430b5e2659873f46806b8f82b1bbd7549fd1d`; base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
+- Applied the exact Dart 3.35.4 output captured from [diagnostic Actions 46589346972](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46589346972): only the `AccountStartupController` constructor expression in `apps/flutter_app/test/features/srs/account_fixtures.dart` was reflowed. No test logic/assertions changed. Removed the temporary formatter-output step from `.github/workflows/ci.yml`; the repository-wide strict format gate remains unchanged.
+- Diagnostic run matches the preceding HEAD `aae430b5e2659873f46806b8f82b1bbd7549fd1d`: repo-sanity, ai-boundary and database SUCCESS; Flutter diagnostic step SUCCESS but strict format failed on the one expected file, so analyzer/full tests/wire/browser/Web checks were SKIPPED; Supabase integration and Windows were still IN_PROGRESS at last observation. This run is not final verification.
+- Separate tree review: parent tree `85a11eb38edee56d8f250406b3056a5e324c7876`, final tree `1c713d67f2d0d2c57ac47f8bc8d45d2b74d75eec`; both untruncated with 362 entries. No paths added/removed and no mode/type changes; exactly two blob changes are the formatter-only fixture and removal of the temporary CI diagnostic; all other blobs are preserved. The tree was created against the actual parent commit's tree SHA; one-parent commit; branch update used `expected_sha=aae430b5e2659873f46806b8f82b1bbd7549fd1d`, `force=false`.
+- No local Flutter/Dart SDK in the cloud authoring runtime; no local format/analyze/test/build claim. No Auth/provider strategy, vault format, migration/RLS, hosted secrets/dispatch, production, Pro-owned N4/content, merge or release changed.
+- Next: inspect every latest-attempt job/step on the final status HEAD. Keep PR #37 Draft; hosted signed-JWT learner A/B, deployed PostgREST/RLS, hosted Windows fresh-process restore/expiry and physical two-device sync remain external Personal Alpha gates.
+
+---
+
 ## PR #37 — own-profile startup timeout recovery — 2026-12-01T05:25Z
 
 - Core run `core-20261201T0514Z-pr37-profile-timeout-barrier`; branch `automation/issue-22-atomic-review`; source commit [`21a202fa1ebad6764d591f46c73641cf576bc429`](https://github.com/collab-TTAM/nihongo_daily/commit/21a202fa1ebad6764d591f46c73641cf576bc429), parent `03840d8badfed20a0feaa3ca656df1d270fe7c7c`; base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
