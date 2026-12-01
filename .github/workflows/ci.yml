@@ -222,6 +222,24 @@ jobs:
       - run: flutter pub get --enforce-lockfile
 
       - run: dart format --output=none --set-exit-if-changed .
+      - name: Capture pinned formatter output when the format gate fails
+        if: failure()
+        shell: bash
+        run: |
+          dart format --output=show lib/features/auth/application/persistent_supabase_runtime.dart > "$RUNNER_TEMP/persistent_supabase_runtime.dart"
+          dart format --output=show test/features/srs/windows_persistent_supabase_runtime_test.dart > "$RUNNER_TEMP/windows_persistent_supabase_runtime_test.dart"
+          test -s "$RUNNER_TEMP/persistent_supabase_runtime.dart"
+          test -s "$RUNNER_TEMP/windows_persistent_supabase_runtime_test.dart"
+      - name: Upload pinned formatter output
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinned-dart-format-output-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/persistent_supabase_runtime.dart
+            ${{ runner.temp }}/windows_persistent_supabase_runtime_test.dart
+          if-no-files-found: error
+          retention-days: 1
       - run: flutter analyze
       - name: Run the complete Flutter suite serially with expanded diagnostics
         run: flutter test --concurrency=1 --reporter expanded
