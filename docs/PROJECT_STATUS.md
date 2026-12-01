@@ -1,3 +1,15 @@
+## Latest handoff — PR #37 exact-head analyzer repair — 2026-12-01T16:08Z
+
+- Branch `automation/issue-22-atomic-review`; parent HEAD `aaa98a69d86945cde7626579022b6086029aaf2f`; base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
+- Exact-head Actions [46679641581](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46679641581) completed FAILURE on `aaa98a69d86945cde7626579022b6086029aaf2f`. Five jobs (repo-sanity, AI boundary, database/RLS, disposable local Supabase integration, Windows) completed successfully. Flutter strict format passed (123 files, zero changes); analyzer reported one `prefer_function_declarations_over_variables` at `windows_persistent_supabase_runtime_test.dart:2419`. The full Flutter suite, lifecycle/vault/profile checks, browser/IndexedDB, native journal/recovery, wire validation and Web build were skipped because analyzer stopped the job; they are not passes.
+- Fix: replace the local function-valued variable with an equivalent local function declaration and import the already-declared `supabase` dependency for the explicit `SupabaseClient` parameter. No test assertion, fixture response, runtime behavior, production source or CI gate changes.
+- Changed paths in this increment: `apps/flutter_app/test/features/srs/windows_persistent_supabase_runtime_test.dart` and `docs/PROJECT_STATUS.md`. Full recursive PR tree was read untruncated before writing: 362 entries / 297 blobs; all paths/modes/types will be audited after tree creation.
+- Cloud authoring has no Flutter/Dart SDK; no local format/analyze/test/build is claimed. The corrected exact-head GitHub Actions run is the verification gate.
+- No Auth/provider strategy, API/schema/RLS, hosted secrets/dispatch, production, Pro-owned N4/content, merge or release change. PR #37 remains Draft. Hosted signed-JWT learner A/B, hosted Windows fresh-process learner restore/expiry and physical two-device sync remain unproven.
+- Next: inspect every job and step on the corrected exact HEAD; after full CI passes, separately review the ready-session adapter and resume PR #40 Daily Plan gateway composition through the owner factory while keeping the default provider null.
+
+---
+
 ## Latest handoff — PR #37 pinned Dart 3.35.4 formatting repair — 2026-12-01T15:28Z
 
 - Branch `automation/issue-22-atomic-review`; source commit [`b821a5e5f1d5fe51798d30f3b5e714cacb1d8ee9`](https://github.com/collab-TTAM/nihongo_daily/commit/b821a5e5f1d5fe51798d30f3b5e714cacb1d8ee9); base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`. PR #37 remains Draft.

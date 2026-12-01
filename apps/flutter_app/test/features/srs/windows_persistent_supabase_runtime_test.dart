@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:supabase/supabase.dart';
 import 'package:nihongo_daily/features/auth/application/account_controller.dart';
 import 'package:nihongo_daily/features/auth/application/account_startup_controller.dart';
 import 'package:nihongo_daily/features/auth/application/persistent_account_startup.dart';
@@ -2413,10 +2414,15 @@ void main() {
       final startup = PersistentAccountStartup(runtime);
       Future<void>? starting;
       var factoryCalls = 0;
-      final ReadySessionAdapterBuilder<
-        ({String? ownerId, int generation, int Function() currentGeneration})
-      >
-      build = (client, generation, currentGeneration) {
+      ({
+        String? ownerId,
+        int generation,
+        int Function() currentGeneration,
+      }) build(
+        SupabaseClient client,
+        int generation,
+        int Function() currentGeneration,
+      ) {
         factoryCalls++;
         return (
           ownerId: client.auth.currentSession?.user.id,
