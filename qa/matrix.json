@@ -406,13 +406,13 @@
     {
       "id": "quiz-progress",
       "status": "pending-integration",
-      "scope": "Captured-session server quiz history, current-content progress and weak-point review",
+      "scope": "Captured-session vocabulary and grammar server history, exact current-content progress, recall evidence and weak-point review",
       "issues": [
         13,
         18
       ],
-      "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/progress_screen_test.dart test/features/quiz/vocabulary_quiz_progress_test.dart",
-      "limitation": "The app-default captured session remains null; N4 quiz content is unavailable in the core bundle; CI/widget fixtures do not prove hosted A/B, physical multi-device sync or mastery/SRS credit.",
+      "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/progress_screen_test.dart test/features/quiz/vocabulary_quiz_progress_test.dart test/features/quiz/grammar_quiz_progress_test.dart test/features/quiz/grammar_quiz_history_repository_test.dart",
+      "limitation": "The app-default captured session remains null; core N4 vocabulary/grammar content is unavailable. N4 grammar progress shows server aggregates only. CI/widget fixtures do not prove hosted A/B, deployed RLS, physical multi-device sync or mastery/SRS credit.",
       "anchors": [
         {
           "path": "apps/flutter_app/test/features/quiz/progress_screen_test.dart",
@@ -421,6 +421,30 @@
         {
           "path": "apps/flutter_app/test/features/quiz/progress_screen_test.dart",
           "contains": "a late response after account change never renders captured history"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/progress_screen_test.dart",
+          "contains": "captured N5 grammar history projects current items and weak points"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/progress_screen_test.dart",
+          "contains": "N4 grammar history totals remain visible without bundled N4 content"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/progress_screen_test.dart",
+          "contains": "grammar history errors are redacted and retry reloads the captured read"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/progress_screen_test.dart",
+          "contains": "late grammar history response after account change is never rendered"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_progress_test.dart",
+          "contains": "current grammar answers produce transparent recall evidence"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_progress_test.dart",
+          "contains": "changed content version or option order is not current practice"
         }
       ]
     },

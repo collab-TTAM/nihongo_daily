@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../shared/widgets/page_body.dart';
+import '../application/grammar_quiz_provider.dart';
 import '../application/vocabulary_quiz_provider.dart';
+import '../data/grammar_quiz_history_repository.dart';
 import '../data/vocabulary_quiz_attempt_repository.dart';
 import '../data/vocabulary_quiz_repository.dart';
 import '../domain/vocabulary_quiz.dart';
@@ -64,13 +66,16 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
       );
     }
 
-    final state = ref.watch(vocabularyQuizProgressProvider(_level));
+    final vocabularyState = ref.watch(vocabularyQuizProgressProvider(_level));
+    final grammarState = ref.watch(grammarQuizProgressProvider(_level));
     return PageBody(
       children: [
         heading,
         levelSelector,
         const SizedBox(height: 16),
-        state.when(
+        Text('Từ vựng', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
+        vocabularyState.when(
           loading: () => const _ProgressLoading(key: Key('progress-loading')),
           error: (error, stackTrace) {
             final unavailableContent = error is QuizContentUnavailable;
@@ -85,7 +90,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                   : Icons.cloud_off_outlined,
               title: unavailableContent
                   ? 'Nội dung quiz $_level chưa khả dụng'
-                  : 'Không thể tải tiến độ',
+                  : 'Không thể tải tiến độ từ vựng',
               message: _safeErrorMessage(error),
               action: _canRetry(error)
                   ? FilledButton.tonalIcon(
@@ -106,10 +111,47 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                 icon: Icons.sync_problem_outlined,
                 title: 'Phiên đăng nhập đã thay đổi',
                 message:
-                    'Dữ liệu của phiên cũ không được hiển thị. Hãy chờ tài khoản hiện tại sẵn sàng rồi tải lại.',
+                    'Dữ liệu từ vựng của phiên cũ không được hiển thị. Hãy chờ tài khoản hiện tại sẵn sàng rồi tải lại.',
               );
             }
             return _buildSnapshot(context, snapshot);
+          },
+        ),
+        const Divider(height: 32),
+        Text('Ngữ pháp', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
+        grammarState.when(
+          loading: () => const _ProgressLoading(
+            key: Key('progress-grammar-loading'),
+          ),
+          error: (error, stackTrace) => _ProgressNotice(
+            key: const Key('progress-grammar-load-error'),
+            icon: Icons.cloud_off_outlined,
+            title: 'Không thể tải lịch sử ngữ pháp',
+            message: _safeGrammarErrorMessage(error),
+            action: _canRetryGrammar(error)
+                ? FilledButton.tonalIcon(
+                    key: const Key('progress-grammar-retry'),
+                    onPressed: () {
+                      ref.invalidate(grammarQuizHistoryProvider(_level));
+                      ref.invalidate(grammarQuizProgressProvider(_level));
+                    },
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Thử tải lại'),
+                  )
+                : null,
+          ),
+          data: (snapshot) {
+            if (snapshot == null || !snapshot.isCurrent) {
+              return const _ProgressNotice(
+                key: Key('progress-grammar-session-changed'),
+                icon: Icons.sync_problem_outlined,
+                title: 'Phiên đăng nhập đã thay đổi',
+                message:
+                    'Lịch sử ngữ pháp của phiên cũ không được hiển thị. Hãy chờ tài khoản hiện tại sẵn sàng rồi tải lại.',
+              );
+            }
+            return _buildGrammarSnapshot(context, snapshot);
           },
         ),
       ],
@@ -250,6 +292,130 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
       ],
     );
   }
+
+  Widget _buildGrammarSnapshot(
+    BuildContext context,
+    GrammarQuizProgressSnapshot snapshot,
+  ) {
+    final progress = snapshot.progress;
+    final metrics = <Widget>[
+      _ProgressMetric(
+        label: 'Lượt ngữ pháp đã lưu',
+        value: '${progress.attemptCount}',
+        valueKey: 'progress-grammar-attempt-count',
+      ),
+      if (snapshot.contentAvailable) ...[
+        _ProgressMetric(
+          label: 'Câu khớp nội dung hiện hành',
+          value: '${progress.currentAnswerCount}',
+          valueKey: 'progress-grammar-current-answer-count',
+        ),
+        _ProgressMetric(
+          label: 'Câu đúng đã đối chiếu',
+          value: '${progress.currentCorrectCount}',
+          valueKey: 'progress-grammar-current-correct-count',
+        ),
+        _ProgressMetric(
+          label: 'Mẫu đã luyện',
+          value:
+              '${progress.practicedCurrentItemCount} / ${progress.eligibleCurrentItemCount}',
+          valueKey: 'progress-grammar-practiced-current',
+        ),
+        _ProgressMetric(
+          label: 'Mẫu chưa luyện',
+          value: '${progress.unpracticedCurrentItemCount}',
+          valueKey: 'progress-grammar-unpracticed-current',
+        ),
+        _ProgressMetric(
+          label: 'Mẫu cần ôn',
+          value: '${progress.needsReview.length}',
+          valueKey: 'progress-grammar-needs-review-count',
+        ),
+        _ProgressMetric(
+          label: 'Mốc nhớ lại',
+          value: '${progress.recallMilestoneCurrentItemCount}',
+          valueKey: 'progress-grammar-recall-milestones',
+        ),
+      ] else ...[
+        _ProgressMetric(
+          label: 'Câu trả lời máy chủ xác nhận',
+          value: '${progress.serverAnswerCount}',
+          valueKey: 'progress-grammar-server-answer-count',
+        ),
+        _ProgressMetric(
+          label: 'Câu đúng theo máy chủ',
+          value: '${progress.serverCorrectCount}',
+          valueKey: 'progress-grammar-server-correct-count',
+        ),
+      ],
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!snapshot.contentAvailable)
+          const _ProgressNotice(
+            key: Key('progress-grammar-content-unavailable'),
+            icon: Icons.menu_book_outlined,
+            title: 'Chưa có nội dung ngữ pháp N4 trong bản core',
+            message:
+                'Lịch sử N4 vẫn được đọc từ máy chủ. Bản này chỉ hiển thị tổng số đã xác nhận; chưa đối chiếu phiên bản nội dung, chưa đề xuất mẫu cần ôn và không thay thế nội dung do người phụ trách N4 quản lý.',
+          ),
+        Wrap(spacing: 12, runSpacing: 12, children: metrics),
+        const SizedBox(height: 16),
+        if (progress.attemptCount == 0)
+          _ProgressNotice(
+            key: const Key('progress-grammar-empty'),
+            icon: Icons.menu_book_outlined,
+            title: 'Chưa có lượt quiz ngữ pháp được máy chủ xác nhận',
+            message: snapshot.contentAvailable
+                ? 'Khi có lượt N5 đã lưu, câu trả lời sẽ được đối chiếu với đúng phiên bản mẫu ngữ pháp hiện hành.'
+                : 'Chưa có lịch sử ngữ pháp N4 cho tài khoản hiện tại.',
+            action: snapshot.contentAvailable && _level == 'N5'
+                ? FilledButton.icon(
+                    key: const Key('progress-grammar-cta'),
+                    onPressed: () => context.go('/grammar'),
+                    icon: const Icon(Icons.menu_book_outlined),
+                    label: const Text('Làm bài ngữ pháp N5'),
+                  )
+                : null,
+          )
+        else if (!snapshot.contentAvailable)
+          const Text(
+            'Tổng số trên đây là lịch sử do máy chủ xác nhận, không phải đối chiếu nội dung hiện hành hay bằng chứng mastery.',
+          )
+        else if (progress.needsReview.isEmpty)
+          const Text(
+            'Chưa có mẫu ngữ pháp hiện hành nào cần ôn theo câu trả lời gần nhất.',
+          )
+        else ...[
+          Text(
+            'Các mẫu ngữ pháp cần ôn',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          for (final item in progress.needsReview.take(5))
+            Card(
+              child: ListTile(
+                key: Key('progress-grammar-review-${item.itemId}'),
+                leading: const Icon(Icons.replay_outlined),
+                title: Text(item.question.pattern),
+                subtitle: Text(
+                  '${item.question.meaningVi} · ${item.incorrectCount} lỗi',
+                ),
+              ),
+            ),
+          if (progress.needsReview.length > 5)
+            Text('Còn ${progress.needsReview.length - 5} mẫu ngữ pháp cần ôn khác.'),
+        ],
+        const SizedBox(height: 16),
+        const Text(
+          'Mốc nhớ lại ngữ pháp dùng nd-quiz-recall-1: ba lần đúng cách nhau ít nhất 24 giờ. Đây chỉ là bằng chứng nhớ lại minh bạch, không phải mastery và không cấp điểm SRS, thời gian học hay tiến độ Daily Plan.',
+        ),
+      ],
+    );
+  }
+
 }
 
 String _safeErrorMessage(Object error) {
@@ -273,6 +439,26 @@ String _safeErrorMessage(Object error) {
 
 bool _canRetry(Object error) =>
     error is VocabularyQuizRepositoryFailure && error.retryable;
+
+
+String _safeGrammarErrorMessage(Object error) {
+  if (error is GrammarQuizHistorySessionChanged) {
+    return 'Phiên đăng nhập đã thay đổi trong lúc tải lịch sử ngữ pháp. Dữ liệu cũ không được hiển thị.';
+  }
+  if (error is GrammarQuizHistorySessionUnavailable) {
+    return 'Chưa có phiên đăng nhập hợp lệ để tải lịch sử ngữ pháp.';
+  }
+  if (error is GrammarQuizHistoryTooLarge) {
+    return 'Lịch sử ngữ pháp quá lớn để tải an toàn trong một lần.';
+  }
+  if (error is GrammarQuizHistoryRepositoryFailure) {
+    return error.messageVi;
+  }
+  return 'Không thể tải lịch sử ngữ pháp. Hãy thử lại sau.';
+}
+
+bool _canRetryGrammar(Object error) =>
+    error is GrammarQuizHistoryRepositoryFailure && error.retryable;
 
 class _ProgressLoading extends StatelessWidget {
   const _ProgressLoading({super.key});

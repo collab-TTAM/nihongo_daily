@@ -172,3 +172,27 @@ recall summary without awarding mastery, SRS state or study minutes.
 Run flutter test test/features/quiz/grammar_quiz_history_repository_test.dart
 with the pinned Flutter SDK. These captured-session/fixture tests are not hosted
 signed-JWT/PostgREST evidence or Personal Alpha learner acceptance.
+
+
+## Captured-session grammar progress
+
+The /progress route now loads grammar history independently from vocabulary
+history, using the captured ready-session capability and the existing
+owner-derived get_grammar_quiz_attempt_history RPC. The default session
+provider remains null. Loading, retryable error, empty history and late
+owner/generation invalidation are separate from the vocabulary section.
+
+For bundled N5 grammar, the provider builds every deterministic question batch.
+The projection counts a saved answer as current practice only when the target
+ID, content version, exact ordered option IDs, option versions and server
+answer key still match the current source. A latest matching wrong answer is
+listed as a weak-point candidate using the existing original grammar pattern.
+The nd-quiz-recall-1 milestone is transparent recall evidence only; it is not
+mastery and never writes SRS, study minutes or Daily Plan progress.
+
+The core bundle does not include N4 grammar content. N4 history may still be
+read independently from the server and display only server-confirmed attempt,
+answer and correct totals. It does not display N4 item-level practice, weak
+points or recall, and it does not load, replace or modify Pro-owned N4 content.
+Fixture/widget coverage is not hosted signed-JWT/PostgREST/RLS learner evidence
+or multi-device synchronization.

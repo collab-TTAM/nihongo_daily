@@ -193,3 +193,26 @@ not yet render grammar history. A later UI increment must add separate
 loading/error/empty states and a transparent grammar recall summary; it must not
 call recall mastery, write SRS state or grant study minutes/Daily Plan credit.
 This adapter and its fixture tests are not hosted learner or multi-device proof.
+
+
+## Grammar history and recall projection
+
+The captured-session grammar history provider now feeds /progress independently
+from the vocabulary history provider. For N5, it loads the complete bundled
+grammar source and builds all deterministic batches before matching history.
+Only an answer with the same item ID, content version, exact ordered option IDs,
+option versions and server correct option contributes to current-content
+counters or recall evidence. Latest matching wrong answers become weak-point
+candidates tied to existing original grammar patterns.
+
+The projection also retains server-confirmed attempt/answer/correct totals. When
+N4 grammar content is unavailable in the core bundle, /progress displays those
+aggregate totals only; it does not claim current-content matching or recall and
+does not substitute or edit Pro-owned N4 material. Loading, retryable errors,
+empty history and captured-generation changes are handled independently from
+vocabulary history. The default captured-session provider remains null.
+
+Grammar recall uses the same nd-quiz-recall-1 three-correct-observations /
+24-hour-gap rule. It is descriptive recall evidence, not mastery, SRS, study
+minutes or Daily Plan credit. Widget/domain fixtures are not hosted learner or
+multi-device acceptance.
