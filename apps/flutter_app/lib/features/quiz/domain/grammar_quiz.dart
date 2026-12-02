@@ -334,7 +334,6 @@ final class GrammarQuizSession {
   }
 }
 
-
 /// Immutable, owner-free request snapshot for one completed grammar quiz round.
 /// It is not persisted or submitted by the current local-only grammar screen.
 final class GrammarQuizAttemptAnswer {
@@ -430,13 +429,15 @@ final class GrammarQuizAttempt {
           selectedOptionId is! String) {
         throw const FormatException('Invalid grammar quiz answer');
       }
-      answers.add(GrammarQuizAttemptAnswer(
-        itemId: itemId,
-        contentVersion: contentVersion,
-        choiceIds: rawChoiceIds.cast<String>(),
-        choiceVersions: rawChoiceVersions.cast<int>(),
-        selectedOptionId: selectedOptionId,
-      ));
+      answers.add(
+        GrammarQuizAttemptAnswer(
+          itemId: itemId,
+          contentVersion: contentVersion,
+          choiceIds: rawChoiceIds.cast<String>(),
+          choiceVersions: rawChoiceVersions.cast<int>(),
+          selectedOptionId: selectedOptionId,
+        ),
+      );
     }
     final attempt = GrammarQuizAttempt(
       eventId: eventId,
@@ -465,13 +466,17 @@ final class GrammarQuizAttempt {
           !question.options.any((option) => option.id == answer.optionId)) {
         throw const FormatException('Incomplete grammar quiz attempt');
       }
-      answers.add(GrammarQuizAttemptAnswer(
-        itemId: question.sourceId,
-        contentVersion: question.contentVersion,
-        choiceIds: question.options.map((option) => option.id).toList(),
-        choiceVersions: question.options.map((option) => option.contentVersion).toList(),
-        selectedOptionId: answer.optionId,
-      ));
+      answers.add(
+        GrammarQuizAttemptAnswer(
+          itemId: question.sourceId,
+          contentVersion: question.contentVersion,
+          choiceIds: question.options.map((option) => option.id).toList(),
+          choiceVersions: question.options
+              .map((option) => option.contentVersion)
+              .toList(),
+          selectedOptionId: answer.optionId,
+        ),
+      );
     }
     final attempt = GrammarQuizAttempt(
       eventId: eventId,
@@ -523,7 +528,8 @@ Map<String, Object?> _grammarAttemptObject(Object? value, Set<String> fields) {
   if (value is! Map) throw const FormatException('Invalid grammar quiz fields');
   final result = <String, Object?>{};
   for (final entry in value.entries) {
-    if (entry.key is! String) throw const FormatException('Invalid grammar quiz fields');
+    if (entry.key is! String)
+      throw const FormatException('Invalid grammar quiz fields');
     result[entry.key as String] = entry.value;
   }
   if (result.length != fields.length || !fields.every(result.containsKey)) {
@@ -533,7 +539,8 @@ Map<String, Object?> _grammarAttemptObject(Object? value, Set<String> fields) {
 }
 
 DateTime _grammarAttemptUtc(Object? value) {
-  if (value is! String) throw const FormatException('Invalid grammar quiz completion time');
+  if (value is! String)
+    throw const FormatException('Invalid grammar quiz completion time');
   try {
     final parsed = DateTime.parse(value);
     if (!parsed.isUtc || parsed.toIso8601String() != value) {
