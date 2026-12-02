@@ -74,7 +74,13 @@ select grammar_quiz_test.assert_true((select response_json->>'correct_count'='1'
 select grammar_quiz_test.assert_true((select response_json->>'code'='SYNC_CONFLICT' from grammar_quiz_test.responses where label='changed-replay'),'A changed payload under the same event ID conflicts');
 select grammar_quiz_test.assert_true((select response_json->>'code'='VALIDATION_FAILURE' from grammar_quiz_test.responses where label='extra-field'),'unknown top-level field rejected');
 select grammar_quiz_test.assert_true((select response_json->>'code'='VALIDATION_FAILURE' from grammar_quiz_test.responses where label='nested-extra-field'),'unknown answer field rejected');
-select grammar_quiz_test.assert_true((select response_json->>'code'='VALIDATION_FAILURE' from grammar_quiz_test.responses where label in ('wrong-version','wrong-choice-version','fabricated-choice','inactive-choice','duplicate-choice','duplicate-item','future','old-date','empty','wrong-format','wrong-level')),'invalid content, shape, date, level and duplicate values rejected');
+select grammar_quiz_test.assert_true(
+  (select count(*) = 11
+      and bool_and(response_json->>'code' = 'VALIDATION_FAILURE')
+   from grammar_quiz_test.responses
+   where label in ('wrong-version','wrong-choice-version','fabricated-choice','inactive-choice','duplicate-choice','duplicate-item','future','old-date','empty','wrong-format','wrong-level')),
+  'all eleven invalid content, shape, date, level and duplicate inputs are rejected'
+);
 select grammar_quiz_test.assert_true((select response_json->>'code'='UNAUTHORIZED' from grammar_quiz_test.responses where label='missing-profile'),'missing profile cannot submit grammar attempts');
 select grammar_quiz_test.assert_true((select response_json->>'code'='UNAUTHORIZED' from grammar_quiz_test.responses where label='missing-auth'),'missing Auth cannot submit grammar attempts');
 select grammar_quiz_test.assert_true((select count(*)=2 from public.grammar_quiz_attempt_events),'A and B have two isolated event receipts');

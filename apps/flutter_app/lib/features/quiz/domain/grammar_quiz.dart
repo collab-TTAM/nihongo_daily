@@ -528,8 +528,9 @@ Map<String, Object?> _grammarAttemptObject(Object? value, Set<String> fields) {
   if (value is! Map) throw const FormatException('Invalid grammar quiz fields');
   final result = <String, Object?>{};
   for (final entry in value.entries) {
-    if (entry.key is! String)
+    if (entry.key is! String) {
       throw const FormatException('Invalid grammar quiz fields');
+    }
     result[entry.key as String] = entry.value;
   }
   if (result.length != fields.length || !fields.every(result.containsKey)) {
@@ -539,8 +540,9 @@ Map<String, Object?> _grammarAttemptObject(Object? value, Set<String> fields) {
 }
 
 DateTime _grammarAttemptUtc(Object? value) {
-  if (value is! String)
+  if (value is! String) {
     throw const FormatException('Invalid grammar quiz completion time');
+  }
   try {
     final parsed = DateTime.parse(value);
     if (!parsed.isUtc || parsed.toIso8601String() != value) {
