@@ -190,6 +190,22 @@ void main() {
     );
   });
 
+
+  test('grammar history totals must match validated answers', () async {
+    final record = _record(event: 1);
+    record['correct_count'] = 0;
+    final repository = CapturedGrammarQuizHistoryRepository(
+      captureSession: () => _session(
+        rpc: (_, __) async => _page([record]),
+      ),
+    );
+
+    await expectLater(
+      repository.loadAllHistory('N5'),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
   test('history cursor must match the final page record', () async {
     final items = [
       for (var event = 100; event >= 1; event--) _record(event: event),
@@ -282,7 +298,12 @@ void main() {
           calls++;
           return calls == 1
               ? _page(firstItems, hasMore: true)
-              : _page([firstItems.last]);
+              : _page([
+                  _record(
+                    event: 1,
+                    completedAt: '2026-12-01T05:00:00.000000Z',
+                  ),
+                ]);
         },
       ),
     );

@@ -94,10 +94,11 @@ errors map to fixed Vietnamese messages; raw server messages and exception
 details are never surfaced. The Riverpod repository provider remains null
 unless a caller injects a current ready-session capability.
 
-The adapter is now paired with a separate durable queue. The current grammar
-screen is still local practice and does not call this provider or display saved
-success. History RPC/projection, manual pending-recovery UI, hosted learner
-acceptance and mastery/SRS/study-credit integration remain separate work.
+The adapter is paired with a separate durable queue. The grammar screen submits
+and offers manual pending recovery only when a current captured session is
+injected; the default session provider remains null. The read-only history
+adapter is not yet rendered in /progress. Hosted learner acceptance and
+mastery/SRS/study-credit integration remain separate work.
 
 
 ## Durable grammar-attempt journal — Draft PR #43
