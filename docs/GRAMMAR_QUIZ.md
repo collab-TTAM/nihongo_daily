@@ -44,7 +44,7 @@ capability. A completed round is written to the local owner partition before RPC
 dispatch and acknowledged only after a strictly validated receipt and a still
 current owner/generation. Saved success displays the server receipt separately
 from the provisional local score. The default session provider remains null.
-The additive owner-derived read-only grammar history RPC is now available with bounded keyset pagination and server-validated answer snapshots. The captured-session Flutter history adapter and Progress projection remain pending; hosted JWT/PostgREST proof is not included.
+The additive owner-derived read-only grammar history RPC is now available with bounded keyset pagination and server-validated answer snapshots. A captured-session read-only Flutter history adapter is now implemented; the /progress projection remains pending. Hosted JWT/PostgREST proof is not included.
 N4 remains unavailable in the current core bundle and no Pro-owned N4 content
 is changed.
 
@@ -53,11 +53,12 @@ is changed.
 This increment is N5-only. N4 remains explicitly unavailable and is not
 substituted with N5 data. Answers exist only in the mounted in-memory round;
 route exit/reload discards them. The server submit RPC, strict captured-session adapter and same-device durable
-retry journal now exist, but the screen does not invoke them yet and must remain
-local-only. No grammar history RPC or manual pending-recovery UI is included.
-The screen therefore never displays saved success, awards mastery, changes SRS,
-or grants study minutes/Daily Plan credit. Vocabulary quiz history and its
-server-backed progress projection remain separate.
+retry journal are integrated into the grammar route when a caller supplies a
+current ready session. Without that capability the default remains local-only.
+The route displays a server receipt only after strict validation and does not
+award mastery, change SRS or grant study minutes/Daily Plan credit. The additive
+history RPC and captured-session read-only history adapter exist, but /progress
+does not yet render grammar history. Vocabulary quiz history remains separate.
 
 The strict decoder bounds source size, entry count, fields, arrays and text;
 checks UUIDs, content versions, difficulty, active flags and example shape; and
@@ -117,10 +118,10 @@ dispatch. Pending records can be read only for the captured owner/generation.
 The journal is bounded to 100 pending records per owner, 500 total and 2 MiB.
 Corrupt state fails closed without deleting it; exact replay is idempotent and
 changed payload under the same owner/event ID conflicts. This is same-device
-recovery infrastructure, not multi-device sync. The /grammar screen remains
-local-only until a separate UI integration adds manual pending recovery and
-receipt-only saved state. No mastery, SRS, study-minute or Daily Plan credit is
-created by this queue.
+recovery infrastructure, not multi-device sync. The /grammar screen now exposes
+manual pending recovery and receipt-only saved state when a current captured
+session is supplied; the default provider remains null. No mastery, SRS,
+study-minute or Daily Plan credit is created by this queue.
 
 
 ## Captured-session submission and manual pending recovery
@@ -138,6 +139,34 @@ The pending panel is available only for a current captured session. It lists
 level, completion time and answer count, not event IDs or answer payloads. A
 manual retry uses the original journal record and the same idempotent RPC. A/B
 session changes fence stale results; the normal app default still has no Auth
-or saved-success provider. This is same-device recovery, not background sync,
-hosted learner proof, multi-device reconciliation, grammar history, mastery,
-SRS or study-minute credit.
+or captured-session provider. This is same-device recovery, not background sync,
+hosted learner proof, multi-device reconciliation, mastery, SRS or study-minute
+credit.
+
+
+## Captured-session read-only history adapter — Draft PR #43
+
+CapturedGrammarQuizHistoryRepository calls the owner-derived
+get_grammar_quiz_attempt_history RPC through one CapturedReadyQuizSession
+captured for the complete read. The request contains only the level, paired
+keyset cursor and bounded page size; it never sends user_id or owner_id.
+The caller-provided capability owns the authenticated RPC and generation check.
+
+The adapter preserves the exact six-digit UTC cursor text returned by SQL,
+validates descending (completed_at, event_id) ordering across pages, rejects
+duplicate events/cursors and caps a read at 100 pages / 10,000 records. Each
+answer snapshot is checked for exact fields, four unique choices and versions,
+selected/correct option membership, target content-version agreement,
+correctness agreement and record-level totals. Unknown fields and malformed
+snapshots fail closed. Server and transport failures use fixed safe Vietnamese
+messages; raw server text and exception details are never surfaced.
+
+grammarQuizHistoryProvider remains null when no caller supplies a current
+ready-session capability. It checks the same owner/generation after the complete
+read. The /progress screen has not yet been updated to render this history;
+the next increment will add loading/error/empty states and a transparent grammar
+recall summary without awarding mastery, SRS state or study minutes.
+
+Run flutter test test/features/quiz/grammar_quiz_history_repository_test.dart
+with the pinned Flutter SDK. These captured-session/fixture tests are not hosted
+signed-JWT/PostgREST evidence or Personal Alpha learner acceptance.

@@ -850,6 +850,32 @@
       ],
       "reproduce": "On an empty disposable PostgreSQL 17 database: bash scripts/test_database.sh (see supabase/README.md)",
       "limitation": "TEST ONLY SQL role fixtures verify auth.uid(), owner predicates, pagination and grants; they are not hosted signed-JWT/PostgREST evidence or captured-session Flutter integration. The default captured-session provider remains null."
+    },
+    {
+      "id": "grammar-quiz-history-adapter",
+      "status": "automated-baseline",
+      "scope": "Captured-session read-only grammar history adapter validates exact answer snapshots, server totals, stable microsecond keyset pagination, owner/generation fencing, duplicate events and bounded reads.",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_history_repository_test.dart",
+          "contains": "captured grammar history follows exact microsecond keyset cursor and owner scope"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_history_repository_test.dart",
+          "contains": "late grammar history response is discarded after session generation changes"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_history_repository_test.dart",
+          "contains": "malformed grammar answer snapshots fail closed"
+        }
+      ],
+      "issues": [
+        13,
+        18
+      ],
+      "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/grammar_quiz_history_repository_test.dart",
+      "limitation": "Captured-session RPC fixtures only; /progress rendering, hosted signed-JWT/PostgREST/RLS, multi-device sync, mastery, SRS and study-credit evidence remain pending. The default session provider remains null."
     }
   ],
   "findings": [

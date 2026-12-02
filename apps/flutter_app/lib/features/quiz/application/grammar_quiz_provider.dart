@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/grammar_quiz_attempt_journal_factory.dart';
 import '../data/grammar_quiz_attempt_repository.dart';
+import '../data/grammar_quiz_history_repository.dart';
 import '../data/grammar_quiz_repository.dart';
 import 'vocabulary_quiz_provider.dart';
 import '../domain/grammar_quiz.dart';
@@ -48,4 +49,24 @@ final grammarQuizRoundProvider = FutureProvider.autoDispose
       final repository = ref.watch(grammarQuizRepositoryProvider);
       final entries = await repository.load(level);
       return const GrammarQuizBuilder().build(level: level, entries: entries);
+    });
+
+
+/// Loads only server-confirmed grammar attempts for one captured ready session.
+/// The default app session provider remains null.
+final grammarQuizHistoryProvider = FutureProvider.autoDispose
+    .family<GrammarQuizHistorySnapshot?, String>((ref, level) async {
+      final session = ref.watch(capturedReadyQuizSessionProvider);
+      if (session == null || !session.isCurrent) return null;
+
+      final repository = CapturedGrammarQuizHistoryRepository(
+        captureSession: () => session,
+      );
+      final snapshot = await repository.loadAllHistory(level);
+      if (!session.isCurrent || !snapshot.isCurrent) return null;
+      if (snapshot.ownerId != session.ownerId ||
+          snapshot.generation != session.generation) {
+        throw const GrammarQuizHistorySessionChanged();
+      }
+      return snapshot;
     });

@@ -1135,3 +1135,14 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Next: inspect every latest-attempt job and step on the new exact HEAD; fix
   only observed diagnostics. Then integrate grammar history/progress without
   promoting quiz recall to certified mastery.
+
+
+## Grammar quiz captured-session history adapter — 2026-12-02T17:10Z
+
+- PR #43 branch automation/issue-13-n5-vocabulary-quiz; parent HEAD fb825df4ab1c8e9d119b47d0b3a3de7f08e700a8; base main 61604bc21da64a0dd94dbb97ba3c4b1d035430a6.
+- Added CapturedGrammarQuizHistoryRepository and grammarQuizHistoryProvider for the additive owner-derived get_grammar_quiz_attempt_history RPC. The adapter captures one ready-session capability for the whole bounded read, sends only level/cursor/limit, preserves exact six-digit UTC cursor text and checks the captured owner/generation before returning.
+- Strict parsing covers response/record/answer fields, four unique choice IDs and versions, target-version agreement, selected/correct membership, correctness agreement, totals, stable descending timestamp/event order, cross-page order, duplicate event IDs/cursors and the 100-page / 10,000-record ceiling. Server/transport errors are fixed and redacted. No URL/key/owner/token input, default Auth, mastery, SRS or study-minute write was added.
+- New tests cover two-page same-timestamp UUID tie ordering, exact cursor replay, N4 history independent of bundled content, missing session, unsupported level, malformed answer/version/count, cursor mismatch, duplicate cross-page event, redacted server/transport failures and late generation change.
+- Updated docs/GRAMMAR_QUIZ.md, docs/QA_SECURITY_MATRIX.md and qa/matrix.json; QA inventory now records 44 cases. No N4/Pro content, content manifest, canonical curriculum, SQL/RLS, frozen contracts, Auth/provider strategy or production configuration changed.
+- Local pinned Flutter/Dart SDK is not available in this cloud authoring runtime; no local formatter/analyzer/test/build pass is claimed. The previous branch run is on an older SHA and is not evidence for this increment. Exact-head GitHub Actions must verify the new source.
+- Next: inspect every latest-attempt job and step on the final PR HEAD. If green, wire the history provider into /progress with independent loading/error/empty states and a transparent grammar recall summary; do not call recall mastery or SRS. Keep PR #43 Draft and #13 open pending hosted signed-JWT/PostgREST A/B, content review, multi-device and Personal Alpha evidence.
