@@ -1,3 +1,15 @@
+## Grammar quiz read-only history RPC — 2026-12-02T16:36Z
+
+- PR #43 branch `automation/issue-13-n5-vocabulary-quiz`; source commit `ffd8e8b47ced9e728305ba64890aac8c7f705b3d`; base `main` `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
+- Added additive migration `supabase/migrations/20261202163600_grammar_quiz_attempt_history.sql` with owner-derived `get_grammar_quiz_attempt_history`: authenticated `auth.uid()` + owned-profile check, N5/N4 validation, paired receipt-owned cursor, page size 1–100, descending timestamp/event keyset order, immutable server-validated answer snapshots only, fixed errors, empty search path, explicit owner predicate and EXECUTE only for `authenticated`.
+- Extended `supabase/tests/grammar_quiz_attempts.sql` for A/B isolation, equal-time stable tie order, two-page cursor traversal, foreign cursor rejection, invalid level/limit/partial cursor, missing Auth/profile, answer snapshot allowlist and authenticated-only execute. No table grants, RLS, append-only trigger, submit RPC, SRS, mastery or study-minute mutation changed.
+- Updated `docs/API_CONTRACTS.md`, `docs/GRAMMAR_QUIZ.md`, `supabase/README.md` and `qa/matrix.json`; added automated case `grammar-quiz-history-rpc`.
+- Source commit tree audit: 247 → 248 untruncated entries; exactly one new migration path, no removals or mode/type changes, all unmodified blobs byte-identical. Six intended blobs changed.
+- Exact-head Actions has not yet returned a workflow run for source commit `ffd8e8b47ced9e728305ba64890aac8c7f705b3d` at the last observation. The cloud authoring runtime has no PostgreSQL 17 or pinned Flutter/Dart SDK; no local SQL/Flutter execution or hosted learner proof is claimed. The new database test must pass on exact-head CI before this increment is accepted.
+- Remaining: Flutter captured-session history adapter and Progress projection; hosted signed-JWT/PostgREST/RLS A/B; independent linguistic review; physical multi-device sync; mastery/SRS/study-credit remain intentionally separate. PR #43 stays Draft and Issue #13 stays open.
+- Next: inspect every exact-head CI job/step; fix only observed failures. If green, implement the captured-session grammar history adapter and Progress projection without promoting quiz recall to certified mastery.
+
+
 ## Latest handoff — Grammar Quiz durable attempt journal — 2026-12-02T11:36Z
 
 - PR: https://github.com/collab-TTAM/nihongo_daily/pull/43
