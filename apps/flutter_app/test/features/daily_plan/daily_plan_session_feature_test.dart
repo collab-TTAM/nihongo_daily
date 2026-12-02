@@ -203,13 +203,16 @@ void main() {
           ),
         ),
       );
-      // Await the actual provider result, not merely the lower-level HTTP
-      // mock response. This proves decoding and repository completion too.
-      await tester.runAsync(() async {
-        await container
-            .read(dailyPlanProvider.future)
-            .timeout(const Duration(seconds: 5));
-      });
+      // Drive the fake-async widget clock. The provider starts during
+      // pumpWidget, so awaiting its future through runAsync can strand work
+      // scheduled in the test zone. Bounded pumps let MockClient streams and
+      // Riverpod notifications finish without waiting on a real-time timeout.
+      var planState = container.read(dailyPlanProvider);
+      for (var attempt = 0; planState.isLoading && attempt < 50; attempt++) {
+        await tester.pump(const Duration(milliseconds: 10));
+        planState = container.read(dailyPlanProvider);
+      }
+      expect(planState.hasValue, isTrue);
       await tester.pump();
 
       expect(find.text('0 / 120 phút đã hoàn thành'), findsOneWidget);
