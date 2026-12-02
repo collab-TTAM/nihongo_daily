@@ -184,3 +184,13 @@ inactive rows, one-answer/one-advance semantics, N4 unavailability, strict
 decoding, manual retry and a narrow viewport. This is an automated local-only
 baseline: it does not persist grammar attempts, derive mastery, update SRS or
 grant study minutes. N4 remains separately owned and unavailable in this route.
+
+
+## Grammar quiz completion and pending recovery — Draft PR #43
+
+The `grammar-quiz-submit-ui` case covers the completed-round captured-session
+boundary, provisional-vs-server score, exact immutable retry, same-device
+pending recovery, and late-response fencing. It is an automated Flutter widget
+baseline only. Hosted signed-JWT/PostgREST/RLS, multi-device reconciliation,
+grammar history, mastery/SRS/study credit, independent linguistic review and
+the full learner journey remain pending.

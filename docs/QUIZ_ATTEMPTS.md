@@ -205,3 +205,28 @@ four original same-level readings as distractors. A stale/retired item produces
 an explicit unavailable state. A successful targeted round contains one answer
 and uses the existing durable journal, idempotent RPC and receipt validation;
 there is no alternate save path or client-derived score.
+
+
+## Captured-session grammar quiz submission UI — Draft PR #43
+
+The N5 `/grammar` route now uses `CapturedGrammarQuizAttemptRepository`
+only when a caller injects a current `CapturedReadyQuizSession`. The app
+provider remains null by default. Completing a round creates one immutable
+`nd-grammar-quiz-attempt-1` snapshot with a UUIDv4 and canonical UTC instant;
+the repository writes it to the separate owner-partitioned
+`nd-grammar-quiz-journal-1` before calling
+`submit_grammar_quiz_attempt(p_request)`. No owner ID, client score or
+correctness flag is sent.
+
+The route displays the server receipt only after strict event/level/time/count
+validation and a still-current matching owner/generation. The local score is
+labelled provisional. A retryable failure retains the exact attempt object,
+event ID and payload. The manual pending panel lists only level, completion
+time and answer count and replays the original record after a same-device
+remount/restart. It does not run background sync.
+
+A stale or changed session cannot publish saved success or retry under another
+account. Fixed safe messages hide raw RPC/storage exceptions. No default Auth,
+fake save success, grammar history projection, mastery, SRS or study-minute
+credit is enabled. Widget fixtures and local journal tests are not hosted
+signed-JWT/PostgREST/RLS learner evidence or multi-device sync.

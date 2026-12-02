@@ -686,7 +686,7 @@
         13
       ],
       "reproduce": "In apps/flutter_app with Flutter 3.35.4: flutter pub get --enforce-lockfile; flutter test test/features/quiz/grammar_quiz_test.dart",
-      "limitation": "N5-only and local-only. No saved grammar attempts, mastery, SRS or study-minute credit; N4 remains unavailable and linguistic review is still required."
+      "limitation": "N5-only. Captured-session submission and manual same-device pending recovery are implemented in PR #43; no grammar history projection, hosted learner proof, mastery, SRS or study-minute credit. N4 remains unavailable and independent linguistic review is outstanding."
     },
     {
       "id": "grammar-quiz-submit-rpc",
@@ -757,7 +757,7 @@
         13
       ],
       "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/grammar_quiz_attempt_repository_test.dart",
-      "limitation": "The captured-session adapter now writes to the separate durable grammar journal before RPC and acknowledges only a validated receipt. The grammar screen remains local-only; manual recovery UI, history projection, hosted JWT/PostgREST proof, mastery, SRS and study credit are not included."
+      "limitation": "The captured-session adapter is now wired to the N5 grammar completion UI and manual pending-recovery panel. Widget/fixture evidence does not prove hosted signed-JWT/PostgREST, multi-device sync, grammar history, mastery, SRS or study credit; the default session provider remains null."
     },
     {
       "id": "grammar-quiz-attempt-journal",
@@ -796,7 +796,38 @@
         18
       ],
       "reproduce": "In apps/flutter_app with Flutter 3.35.4: flutter test test/features/quiz/grammar_quiz_attempt_journal_io_test.dart test/features/quiz/grammar_quiz_attempt_repository_test.dart; flutter test --platform chrome test/features/quiz/vocabulary_quiz_attempt_journal_web_test.dart. On Windows 2022 run flutter test test/features/quiz/grammar_quiz_attempt_journal_io_test.dart.",
-      "limitation": "Same-device owner-scoped queue and captured-session repository only. The /grammar screen still does not invoke the repository or expose manual pending recovery; no grammar history projection, hosted signed-JWT/PostgREST proof, multi-device reconciliation, mastery, SRS or study credit. The default captured-session provider remains null."
+      "limitation": "Same-device owner-scoped queue, captured-session completion UI and manual recovery only. No grammar history projection, hosted signed-JWT/PostgREST proof, multi-device reconciliation, mastery, SRS or study credit; the default captured-session provider remains null."
+    },
+    {
+      "id": "grammar-quiz-submit-ui",
+      "status": "automated-baseline",
+      "scope": "Completed N5 grammar round submits only through a caller-captured ready session; provisional score is separate from receipt, retry preserves immutable event ID/payload, manual pending recovery is owner/generation-bound, and late responses cannot publish saved success.",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_test.dart",
+          "contains": "completed grammar round submits only with a captured session"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_test.dart",
+          "contains": "retry preserves the exact immutable grammar attempt"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_test.dart",
+          "contains": "pending grammar attempts survive remount and retry the original event"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_test.dart",
+          "contains": "late grammar receipt after session change is not shown as saved"
+        }
+      ],
+      "issues": [
+        13,
+        15,
+        18
+      ],
+      "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/grammar_quiz_test.dart",
+      "limitation": "Widget/fixture capability tests are not hosted signed-JWT/PostgREST/RLS learner proof, multi-device reconciliation, grammar history, certified mastery, SRS or study credit. The default captured-session provider remains null."
     }
   ],
   "findings": [

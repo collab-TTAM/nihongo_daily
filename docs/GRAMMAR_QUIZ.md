@@ -38,11 +38,12 @@ authenticated or service-role clients. Exact replay returns the original receipt
 changed payload under the same owner/event ID returns `SYNC_CONFLICT`. The RPC
 does not update SRS, `MASTERED`, study minutes or Daily Plan progress.
 
-This is a server receipt boundary. A typed captured-session receipt adapter and separate durable grammar-attempt
-journal are now available in Draft PR #43. The repository writes the immutable
-attempt to the local owner partition before RPC dispatch and acknowledges it only
-after a strictly validated current-generation receipt. The current /grammar screen
-is still local-only and does not invoke the repository or display saved success.
+This is a server receipt boundary. The /grammar route now invokes the typed
+captured-session repository only when the caller supplies a current ready-session
+capability. A completed round is written to the local owner partition before RPC
+dispatch and acknowledged only after a strictly validated receipt and a still
+current owner/generation. Saved success displays the server receipt separately
+from the provisional local score. The default session provider remains null.
 No grammar history projection or hosted JWT/PostgREST proof is included.
 N4 remains unavailable in the current core bundle and no Pro-owned N4 content
 is changed.
@@ -120,3 +121,23 @@ recovery infrastructure, not multi-device sync. The /grammar screen remains
 local-only until a separate UI integration adds manual pending recovery and
 receipt-only saved state. No mastery, SRS, study-minute or Daily Plan credit is
 created by this queue.
+
+
+## Captured-session submission and manual pending recovery
+
+When a round completes, the route captures the current caller-owned ready
+session, creates one immutable owner-free attempt with a UUIDv4 and UTC
+completion instant, and calls the existing repository. The repository persists
+the exact event ID and payload before dispatching
+`submit_grammar_quiz_attempt(p_request)`. The route displays the server-derived
+receipt only while the same owner/generation remains current. A transport or
+local-acknowledgement failure retains the same attempt for explicit retry; no
+new event ID, timestamp, answer order or selection is generated.
+
+The pending panel is available only for a current captured session. It lists
+level, completion time and answer count, not event IDs or answer payloads. A
+manual retry uses the original journal record and the same idempotent RPC. A/B
+session changes fence stale results; the normal app default still has no Auth
+or saved-success provider. This is same-device recovery, not background sync,
+hosted learner proof, multi-device reconciliation, grammar history, mastery,
+SRS or study-minute credit.

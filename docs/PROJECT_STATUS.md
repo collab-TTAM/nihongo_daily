@@ -1085,3 +1085,41 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Changed implementation paths are exactly the three files above; this status handoff records the observed failure and correction. No Pro-owned N4/data/content, Auth strategy, migration, RPC/schema/RLS, hosted secrets/dispatch, production, merge or release changed.
 - Cloud authoring has no pinned Flutter/Dart SDK; no local format/analyze/test/build is claimed. A fresh exact-head Actions run must pass strict format, analyze, full Flutter suite, Chrome IndexedDB, SRS/Kanji wire validation, Web release and Windows release before this increment is accepted.
 - Next: inspect every latest-attempt job and required step on the new exact HEAD. If green, wire the grammar screen to the captured-session journal with explicit pending/retry UI and receipt-only success. Keep PR #43 Draft and Issue #13 open; hosted learner A/B, independent linguistic review, mastery/weak-point and full Personal Alpha journey remain pending.
+
+
+## Grammar quiz captured-session submission and pending recovery — 2026-12-02T16:09Z
+
+- PR #43 branch `automation/issue-13-n5-vocabulary-quiz`; starting HEAD
+  `93b4ea424c80b568ea7635d28d15e982567ae09e`; base main
+  `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
+- Connected the N5 `/grammar` completion flow to the existing
+  `CapturedGrammarQuizAttemptRepository`. The default captured-session
+  provider remains null; no fake Auth or save-success path is enabled.
+- A completed round creates one immutable owner-free attempt using the existing
+  secure UUIDv4 generator and UTC clock. The repository writes the exact payload
+  to the grammar journal before RPC and acknowledges only after the strict
+  receipt/current-generation checks. The local score is labelled provisional.
+- Added a manual owner-bound pending panel for same-device recovery. It displays
+  only level, completion time and answer count; retry uses the original event ID
+  and payload. Account/generation changes suppress stale success. No owner ID is
+  added to RPC parameters; raw errors remain redacted.
+- Paths: `apps/flutter_app/lib/features/quiz/presentation/grammar_quiz_screen.dart`,
+  new `pending_grammar_quiz_attempts_panel.dart`,
+  `apps/flutter_app/test/features/quiz/grammar_quiz_test.dart`,
+  `docs/GRAMMAR_QUIZ.md`, `docs/QUIZ_ATTEMPTS.md`, `qa/matrix.json`,
+  `docs/QA_SECURITY_MATRIX.md`, and this status file.
+- New widget cases cover null-default local completion, captured-session
+  receipt success, exact immutable retry, pending-record recovery and a late
+  response after session invalidation. Existing repository/journal tests remain
+  in the full Flutter suite.
+- The authoring runtime has no pinned Flutter/Dart SDK; no local format,
+  analyze, widget test or release build is claimed. The parent exact-head CI
+  [46879162439](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46879162439)
+  passed all five jobs, but it predates this change. A new exact-head Actions
+  run is required before this increment can be accepted.
+- Limits: no grammar history projection, hosted signed-JWT/PostgREST learner
+  proof, multi-device reconciliation, independent linguistic review, mastery,
+  SRS or study-minute credit. PR #43 remains Draft and Issue #13 remains open.
+- Next: inspect every latest-attempt job and step on the new exact HEAD; fix
+  only observed diagnostics. Then integrate grammar history/progress without
+  promoting quiz recall to certified mastery.

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,7 +7,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nihongo_daily/features/quiz/application/grammar_quiz_provider.dart';
+import 'package:nihongo_daily/features/quiz/application/vocabulary_quiz_provider.dart'
+    show
+        capturedReadyQuizSessionProvider,
+        vocabularyQuizAttemptClockProvider,
+        vocabularyQuizAttemptIdGeneratorProvider;
+import 'package:nihongo_daily/features/quiz/data/grammar_quiz_attempt_journal.dart';
+import 'package:nihongo_daily/features/quiz/data/grammar_quiz_attempt_repository.dart';
 import 'package:nihongo_daily/features/quiz/data/grammar_quiz_repository.dart';
+import 'package:nihongo_daily/features/quiz/data/vocabulary_quiz_attempt_repository.dart'
+    show CapturedReadyQuizSession;
 import 'package:nihongo_daily/features/quiz/domain/grammar_quiz.dart';
 import 'package:nihongo_daily/features/quiz/presentation/grammar_quiz_screen.dart';
 import 'package:nihongo_daily/features/settings/application/preview_preferences.dart';
@@ -85,6 +95,10 @@ Future<ProviderContainer> _mount(
   _MemoryGrammarQuizRepository repository, {
   PreviewLevel level = PreviewLevel.n5,
   Size size = const Size(800, 900),
+  CapturedReadyQuizSession? capturedSession,
+  GrammarQuizAttemptRepository? attemptRepository,
+  String Function()? eventIdGenerator,
+  DateTime Function()? clock,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -92,12 +106,25 @@ Future<ProviderContainer> _mount(
   addTearDown(tester.view.resetDevicePixelRatio);
 
   final container = ProviderContainer(
-    overrides: [grammarQuizRepositoryProvider.overrideWithValue(repository)],
+    overrides: [
+      grammarQuizRepositoryProvider.overrideWithValue(repository),
+      if (capturedSession != null)
+        capturedReadyQuizSessionProvider.overrideWithValue(capturedSession),
+      if (attemptRepository != null)
+        grammarQuizAttemptRepositoryProvider.overrideWithValue(attemptRepository),
+      if (eventIdGenerator != null)
+        vocabularyQuizAttemptIdGeneratorProvider.overrideWithValue(
+          eventIdGenerator,
+        ),
+      if (clock != null)
+        vocabularyQuizAttemptClockProvider.overrideWithValue(clock),
+    ],
   );
   container.read(previewLevelProvider.notifier).state = level;
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox.shrink());
     container.dispose();
+    await attemptRepository?.close();
   });
   await tester.pumpWidget(
     UncontrolledProviderScope(
@@ -116,8 +143,148 @@ Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+const _owner = '11111111-1111-4111-8111-111111111111';
+
+final class _MemoryGrammarQuizAttemptJournal
+    implements GrammarQuizAttemptJournal {
+  final Map<String, Map<String, GrammarQuizAttempt>> _records = {};
+  bool failEnqueue = false;
+  bool failAcknowledge = false;
+  bool closed = false;
+
+  void seed(String ownerId, GrammarQuizAttempt attempt) {
+    _records.putIfAbsent(ownerId, () {})[attempt.eventId] =
+        GrammarQuizAttempt.fromJson(attempt.toJson());
+  }
+
+  List<GrammarQuizAttempt> pendingFor(String ownerId) {
+    final records = _records[ownerId];
+    return List.unmodifiable(
+      records == null ? <GrammarQuizAttempt>[] : records.values,
+    );
+  }
+
+  @override
+  Future<void> enqueue(String ownerId, GrammarQuizAttempt attempt) async {
+    if (closed || failEnqueue) {
+      throw const GrammarQuizJournalFailure(GrammarQuizJournalError.unavailable);
+    }
+    final records = _records.putIfAbsent(ownerId, () => {});
+    final existing = records[attempt.eventId];
+    if (existing != null &&
+        jsonEncode(existing.toJson()) != jsonEncode(attempt.toJson())) {
+      throw const GrammarQuizJournalFailure(GrammarQuizJournalError.conflict);
+    }
+    records[attempt.eventId] = GrammarQuizAttempt.fromJson(attempt.toJson());
+  }
+
+  @override
+  Future<List<GrammarQuizAttempt>> loadPending(String ownerId) async {
+    if (closed) {
+      throw const GrammarQuizJournalFailure(GrammarQuizJournalError.unavailable);
+    }
+    final attempts = pendingFor(ownerId).toList()
+      ..sort((left, right) {
+        final time = left.completedAt.compareTo(right.completedAt);
+        return time == 0 ? left.eventId.compareTo(right.eventId) : time;
+      });
+    return List.unmodifiable(attempts);
+  }
+
+  @override
+  Future<void> acknowledge(String ownerId, String eventId) async {
+    if (closed || failAcknowledge) {
+      throw const GrammarQuizJournalFailure(GrammarQuizJournalError.unavailable);
+    }
+    _records[ownerId]?.remove(eventId);
+  }
+
+  @override
+  Future<void> close() async {
+    closed = true;
+  }
+}
+
+final class _SessionHarness {
+  _SessionHarness(this.onRpc);
+
+  final Future<Object?> Function(String, Map<String, Object?>) onRpc;
+  final requests = <Map<String, Object?>>[];
+  bool current = true;
+
+  late final CapturedReadyQuizSession session = CapturedReadyQuizSession(
+    ownerId: _owner,
+    generation: 7,
+    isCurrent: (ownerId, generation) =>
+        current && ownerId == _owner && generation == 7,
+    rpc: (name, parameters) async {
+      requests.add(Map<String, Object?>.from(parameters));
+      return onRpc(name, parameters);
+    },
+  );
+}
+
+Map<String, Object?> _grammarReceipt(Map<String, Object?> parameters) {
+  final request = parameters['p_request']! as Map<String, Object?>;
+  final answers = request['answers']! as List<Object?>;
+  return {
+    'format_version': 'nd-grammar-quiz-attempt-result-1',
+    'event_id': request['event_id'],
+    'level': request['level'],
+    'completed_at': request['completed_at'],
+    'answer_count': answers.length,
+    'correct_count': answers.length,
+  };
+}
+
+GrammarQuizAttempt _completedAttempt() {
+  final round = const GrammarQuizBuilder().build(
+    level: 'N5',
+    entries: _entries(),
+  );
+  var session = GrammarQuizSession(round);
+  for (final question in round.questions) {
+    session = session.answer(
+      questionId: question.questionId,
+      optionId: question.correctOptionId,
+    );
+    session = session.next(question.questionId);
+  }
+  return GrammarQuizAttempt.fromSession(
+    eventId: '33333333-3333-4333-8333-333333333301',
+    completedAt: DateTime.utc(2026, 12, 2, 8),
+    session: session,
+  );
+}
+
+Future<void> _completeRound(
+  WidgetTester tester, {
+  bool settleFinal = true,
+}) async {
+  final round = const GrammarQuizBuilder().build(
+    level: 'N5',
+    entries: _entries(),
+  );
+  for (var index = 0; index < round.questions.length; index++) {
+    final question = round.questions[index];
+    await _tapVisible(
+      tester,
+      find.byKey(Key('grammar-option-' + question.correctOptionId)),
+    );
+    final next = find.byKey(const Key('grammar-next'));
+    await tester.ensureVisible(next);
+    await tester.pumpAndSettle();
+    await tester.tap(next);
+    if (index == round.questions.length - 1 && !settleFinal) {
+      await tester.pump();
+    } else {
+      await tester.pumpAndSettle();
+    }
+  }
+}
+
 void main() {
-  group('GrammarQuizBuilder', () {
+  group('GrammarQuizBuilder', {
     test('preserves source order and uses only original patterns', () {
       final round = const GrammarQuizBuilder().build(
         level: 'N5',
@@ -290,7 +457,10 @@ void main() {
       expect(find.text('Mẫu câu: ${_patterns.first}'), findsOneWidget);
       expect(find.text('Giải thích: Giải thích gốc 0'), findsOneWidget);
       expect(find.text('例文0。'), findsOneWidget);
-      expect(find.textContaining('Bài luyện tại thiết bị.'), findsOneWidget);
+      expect(
+        find.textContaining('Kết quả chỉ được xác nhận đã lưu'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('N4 stays explicitly unavailable', (tester) async {
@@ -321,7 +491,7 @@ void main() {
       expect(calls, 2);
     });
 
-    testWidgets('finishes and restarts a local round without saving it', (
+    testWidgets('completed round stays local when no captured session is injected', (
       tester,
     ) async {
       final repository = _MemoryGrammarQuizRepository(
@@ -341,10 +511,165 @@ void main() {
       }
 
       expect(find.text('Hoàn thành lượt luyện'), findsOneWidget);
-      expect(find.text('Số câu đúng: 4 / 4'), findsOneWidget);
+      expect(find.text('Điểm tạm thời: 4 / 4'), findsOneWidget);
+      expect(
+        find.textContaining('Chưa có phiên đăng nhập sẵn sàng.'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('grammar-saved-receipt')), findsNothing);
       await _tapVisible(tester, find.byKey(const Key('grammar-restart')));
       expect(find.text(_meanings.first), findsOneWidget);
     });
+
+    testWidgets(
+      'completed grammar round submits only with a captured session',
+      (tester) async {
+        final journal = _MemoryGrammarQuizAttemptJournal();
+        final harness = _SessionHarness(
+          (_, parameters) async => _grammarReceipt(parameters),
+        );
+        final repository = CapturedGrammarQuizAttemptRepository(
+          captureSession: () => harness.session,
+          journal: journal,
+        );
+        await _mount(
+          tester,
+          _MemoryGrammarQuizRepository((_) async => _entries()),
+          capturedSession: harness.session,
+          attemptRepository: repository,
+          eventIdGenerator: () =>
+              '33333333-3333-4333-8333-333333333302',
+          clock: () => DateTime.utc(2026, 12, 2, 8),
+        );
+
+        await _completeRound(tester);
+
+        expect(find.byKey(const Key('grammar-saved-receipt')), findsOneWidget);
+        expect(harness.requests, hasLength(1));
+        expect(
+          (harness.requests.single['p_request']! as Map)['event_id'],
+          '33333333-3333-4333-8333-333333333302',
+        );
+        expect(journal.pendingFor(_owner), isEmpty);
+      },
+    );
+
+    testWidgets(
+      'retry preserves the exact immutable grammar attempt',
+      (tester) async {
+        final journal = _MemoryGrammarQuizAttemptJournal();
+        var calls = 0;
+        final harness = _SessionHarness((_, parameters) async {
+          calls++;
+          if (calls == 1) throw StateError('private transport detail');
+          return _grammarReceipt(parameters);
+        });
+        final repository = CapturedGrammarQuizAttemptRepository(
+          captureSession: () => harness.session,
+          journal: journal,
+        );
+        await _mount(
+          tester,
+          _MemoryGrammarQuizRepository((_) async => _entries()),
+          capturedSession: harness.session,
+          attemptRepository: repository,
+          eventIdGenerator: () =>
+              '33333333-3333-4333-8333-333333333303',
+          clock: () => DateTime.utc(2026, 12, 2, 8),
+        );
+
+        await _completeRound(tester);
+
+        expect(find.byKey(const Key('grammar-save-retry')), findsOneWidget);
+        expect(find.text('private transport detail'), findsNothing);
+        final originalRequest = jsonEncode(harness.requests.single);
+        await _tapVisible(
+          tester,
+          find.byKey(const Key('grammar-save-retry')),
+        );
+
+        expect(find.byKey(const Key('grammar-saved-receipt')), findsOneWidget);
+        expect(harness.requests, hasLength(2));
+        expect(jsonEncode(harness.requests[1]), originalRequest);
+        expect(journal.pendingFor(_owner), isEmpty);
+      },
+    );
+
+    testWidgets(
+      'pending grammar attempts survive remount and retry the original event',
+      (tester) async {
+        final journal = _MemoryGrammarQuizAttemptJournal();
+        final attempt = _completedAttempt();
+        journal.seed(_owner, attempt);
+        final harness = _SessionHarness(
+          (_, parameters) async => _grammarReceipt(parameters),
+        );
+        final repository = CapturedGrammarQuizAttemptRepository(
+          captureSession: () => harness.session,
+          journal: journal,
+        );
+        await _mount(
+          tester,
+          _MemoryGrammarQuizRepository((_) async => _entries()),
+          capturedSession: harness.session,
+          attemptRepository: repository,
+        );
+
+        expect(
+          find.byKey(const Key('pending-grammar-quiz-count')),
+          findsOneWidget,
+        );
+        await _tapVisible(
+          tester,
+          find.byKey(
+            Key('pending-grammar-quiz-retry-' + attempt.eventId),
+          ),
+        );
+
+        expect(
+          find.byKey(const Key('pending-grammar-quiz-success')),
+          findsOneWidget,
+        );
+        expect(harness.requests, hasLength(1));
+        expect(
+          (harness.requests.single['p_request']! as Map)['event_id'],
+          attempt.eventId,
+        );
+        expect(journal.pendingFor(_owner), isEmpty);
+      },
+    );
+
+    testWidgets(
+      'late grammar receipt after session change is not shown as saved',
+      (tester) async {
+        final journal = _MemoryGrammarQuizAttemptJournal();
+        final response = Completer<Object?>();
+        final harness = _SessionHarness((_, __) => response.future);
+        final repository = CapturedGrammarQuizAttemptRepository(
+          captureSession: () => harness.session,
+          journal: journal,
+        );
+        await _mount(
+          tester,
+          _MemoryGrammarQuizRepository((_) async => _entries()),
+          capturedSession: harness.session,
+          attemptRepository: repository,
+          eventIdGenerator: () =>
+              '33333333-3333-4333-8333-333333333304',
+          clock: () => DateTime.utc(2026, 12, 2, 8),
+        );
+
+        await _completeRound(tester, settleFinal: false);
+        await tester.pump();
+        expect(harness.requests, hasLength(1));
+        expect(find.byKey(const Key('grammar-save-progress')), findsOneWidget);
+        harness.current = false;
+        response.complete(_grammarReceipt(harness.requests.single));
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(find.byKey(const Key('grammar-saved-receipt')), findsNothing);
+      },
+    );
 
     testWidgets('fits a narrow 320px viewport', (tester) async {
       final repository = _MemoryGrammarQuizRepository((_) async => _entries());

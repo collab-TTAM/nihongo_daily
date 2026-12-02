@@ -1,11 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/widgets/page_body.dart';
 import '../../settings/application/preview_preferences.dart';
 import '../application/grammar_quiz_provider.dart';
+import '../application/vocabulary_quiz_provider.dart'
+    show
+        capturedReadyQuizSessionProvider,
+        vocabularyQuizAttemptClockProvider,
+        vocabularyQuizAttemptIdGeneratorProvider;
+import '../data/grammar_quiz_attempt_repository.dart';
 import '../data/grammar_quiz_repository.dart';
+import '../data/vocabulary_quiz_attempt_repository.dart'
+    show CapturedReadyQuizSession;
 import '../domain/grammar_quiz.dart';
+import 'pending_grammar_quiz_attempts_panel.dart';
 
 class GrammarQuizScreen extends ConsumerWidget {
   const GrammarQuizScreen({super.key});
@@ -13,6 +24,10 @@ class GrammarQuizScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final level = ref.watch(previewLevelProvider);
+    final capturedSession = ref.watch(capturedReadyQuizSessionProvider);
+    final sessionKey = capturedSession != null && capturedSession.isCurrent
+        ? capturedSession.ownerId + ':' + capturedSession.generation.toString()
+        : 'signed-out';
     return PageBody(
       children: [
         const PageHeading(
@@ -38,12 +53,14 @@ class GrammarQuizScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         const Text(
-          'Bài luyện tại thiết bị. Câu trả lời chưa được lưu lên máy chủ và '
-          'không thay đổi SRS, mốc nhớ lại hoặc thời gian học.',
+          'Kết quả chỉ được xác nhận đã lưu khi máy chủ trả receipt hợp lệ. '
+          'Bài luyện không tự thay đổi SRS, mốc nhớ lại hoặc thời gian học.',
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+        const PendingGrammarQuizAttemptsPanel(),
+        const SizedBox(height: 12),
         _GrammarQuizRound(
-          key: ValueKey(level),
+          key: ValueKey(level.name + ':' + sessionKey),
           level: level.name.toUpperCase(),
         ),
       ],
@@ -62,6 +79,15 @@ class _GrammarQuizRound extends ConsumerStatefulWidget {
 
 class _GrammarQuizRoundState extends ConsumerState<_GrammarQuizRound> {
   GrammarQuizSession? _session;
+  GrammarQuizAttempt? _pendingAttempt;
+  CapturedReadyQuizSession? _attemptSession;
+  GrammarQuizAttemptReceipt? _savedReceipt;
+  String? _submissionMessage;
+  bool _isSubmitting = false;
+  bool _retryable = false;
+
+  bool get _canStartAnotherRound =>
+      _pendingAttempt == null || _savedReceipt != null;
 
   @override
   Widget build(BuildContext context) {
@@ -152,18 +178,26 @@ class _GrammarQuizRoundState extends ConsumerState<_GrammarQuizRound> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Số câu đúng: ${session.correctCount} / '
-                    '${round.questions.length}',
+                    'Điểm tạm thời: ' +
+                        session.correctCount.toString() +
+                        ' / ' +
+                        round.questions.length.toString(),
                     key: const Key('grammar-quiz-score'),
                   ),
                 ],
               ),
             ),
           ),
+          _submissionStatus(),
+          const SizedBox(height: 8),
           FilledButton(
             key: const Key('grammar-restart'),
-            onPressed: () =>
-                setState(() => _session = GrammarQuizSession(round)),
+            onPressed: _canStartAnotherRound
+                ? () => setState(() {
+                    _session = GrammarQuizSession(round);
+                    _clearSubmission();
+                  })
+                : null,
             child: const Text('Luyện lại'),
           ),
         ],
@@ -271,6 +305,209 @@ class _GrammarQuizRoundState extends ConsumerState<_GrammarQuizRound> {
     );
   }
 
+  void _submitCompletedAttempt(GrammarQuizSession completed) {
+    if (_pendingAttempt != null || _isSubmitting || _savedReceipt != null) {
+      return;
+    }
+    final capturedSession = ref.read(capturedReadyQuizSessionProvider);
+    if (capturedSession == null || !capturedSession.isCurrent) {
+      setState(() {
+        _submissionMessage =
+            'Chưa có phiên đăng nhập sẵn sàng. Kết quả chỉ là tạm thời; chưa có dữ liệu được lưu.';
+        _retryable = false;
+      });
+      return;
+    }
+
+    try {
+      final attempt = GrammarQuizAttempt.fromSession(
+        eventId: ref.read(vocabularyQuizAttemptIdGeneratorProvider)(),
+        completedAt: ref.read(vocabularyQuizAttemptClockProvider)().toUtc(),
+        session: completed,
+      );
+      setState(() {
+        _pendingAttempt = attempt;
+        _attemptSession = capturedSession;
+        _isSubmitting = true;
+        _submissionMessage = null;
+        _retryable = false;
+      });
+      unawaited(_submitAttempt(attempt, capturedSession));
+    } on Object {
+      setState(() {
+        _submissionMessage = 'Không thể chuẩn bị lượt luyện để đồng bộ.';
+        _retryable = false;
+      });
+    }
+  }
+
+  Future<void> _submitAttempt(
+    GrammarQuizAttempt attempt,
+    CapturedReadyQuizSession capturedSession,
+  ) async {
+    try {
+      final repository = ref.read(grammarQuizAttemptRepositoryProvider);
+      if (repository == null) {
+        throw const GrammarQuizAttemptSessionUnavailable();
+      }
+      final result = await repository.submit(attempt);
+      if (!_isCurrentSubmission(attempt, capturedSession)) return;
+      if (!result.isCurrent ||
+          result.ownerId != capturedSession.ownerId ||
+          result.generation != capturedSession.generation) {
+        _failSubmission(
+          attempt,
+          capturedSession,
+          'Phiên đăng nhập đã thay đổi. Lượt chờ vẫn được giữ trên thiết bị.',
+        );
+        return;
+      }
+      setState(() {
+        _savedReceipt = result.receipt;
+        _isSubmitting = false;
+        _submissionMessage = null;
+        _retryable = false;
+      });
+      ref.invalidate(grammarQuizPendingAttemptsProvider);
+    } on GrammarQuizAttemptSessionChanged {
+      _failSubmission(
+        attempt,
+        capturedSession,
+        'Phiên đăng nhập đã thay đổi. Lượt chờ vẫn được giữ trên thiết bị.',
+      );
+    } on GrammarQuizAttemptSessionUnavailable {
+      _failSubmission(
+        attempt,
+        capturedSession,
+        'Phiên đăng nhập không còn sẵn sàng. Kết quả chưa được xác nhận đã lưu.',
+      );
+    } on GrammarQuizAttemptRepositoryFailure catch (error) {
+      _failSubmission(
+        attempt,
+        capturedSession,
+        error.messageVi,
+        retryable: error.retryable,
+      );
+    } on Object {
+      _failSubmission(
+        attempt,
+        capturedSession,
+        'Không thể xác nhận kết quả luyện ngữ pháp. Dữ liệu chờ không bị xóa.',
+      );
+    }
+  }
+
+  bool _isCurrentSubmission(
+    GrammarQuizAttempt attempt,
+    CapturedReadyQuizSession capturedSession,
+  ) {
+    final active = ref.read(capturedReadyQuizSessionProvider);
+    return mounted &&
+        identical(_pendingAttempt, attempt) &&
+        identical(_attemptSession, capturedSession) &&
+        capturedSession.isCurrent &&
+        active != null &&
+        active.isCurrent &&
+        active.ownerId == capturedSession.ownerId &&
+        active.generation == capturedSession.generation;
+  }
+
+  void _failSubmission(
+    GrammarQuizAttempt attempt,
+    CapturedReadyQuizSession capturedSession,
+    String message, {
+    bool retryable = false,
+  }) {
+    if (!_isCurrentSubmission(attempt, capturedSession)) return;
+    setState(() {
+      _isSubmitting = false;
+      _submissionMessage = message;
+      _retryable = retryable;
+    });
+    ref.invalidate(grammarQuizPendingAttemptsProvider);
+  }
+
+  void _retrySubmission() {
+    final attempt = _pendingAttempt;
+    final capturedSession = _attemptSession;
+    if (attempt == null ||
+        capturedSession == null ||
+        !_retryable ||
+        _isSubmitting) {
+      return;
+    }
+    if (!_isCurrentSubmission(attempt, capturedSession)) {
+      _failSubmission(
+        attempt,
+        capturedSession,
+        'Phiên đăng nhập đã thay đổi. Không gửi lại lượt này sang tài khoản khác.',
+      );
+      return;
+    }
+    setState(() {
+      _isSubmitting = true;
+      _submissionMessage = null;
+      _retryable = false;
+    });
+    unawaited(_submitAttempt(attempt, capturedSession));
+  }
+
+  Widget _submissionStatus() {
+    if (_isSubmitting) {
+      return const Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LinearProgressIndicator(key: Key('grammar-save-progress')),
+          SizedBox(height: 8),
+          Text('Đang gửi kết quả đến tài khoản…'),
+        ],
+      );
+    }
+
+    final receipt = _savedReceipt;
+    if (receipt != null) {
+      return Text(
+        'Đã lưu vào tài khoản: ' +
+            receipt.correctCount.toString() +
+            '/' +
+            receipt.answerCount.toString() +
+            ' câu đúng.',
+        key: const Key('grammar-saved-receipt'),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          _submissionMessage ??
+              'Chưa có phiên đăng nhập sẵn sàng. Kết quả chỉ là tạm thời; chưa có dữ liệu được lưu.',
+          key: const Key('grammar-save-message'),
+        ),
+        if (_retryable) ...[
+          const SizedBox(height: 8),
+          const Text(
+            'Lần thử lại giữ nguyên mã và nội dung lượt luyện để máy chủ có thể trả receipt gốc.',
+          ),
+          OutlinedButton(
+            key: const Key('grammar-save-retry'),
+            onPressed: _retrySubmission,
+            child: const Text('Thử đồng bộ lại'),
+          ),
+        ],
+      ],
+    );
+  }
+
+  void _clearSubmission() {
+    _pendingAttempt = null;
+    _attemptSession = null;
+    _savedReceipt = null;
+    _submissionMessage = null;
+    _isSubmitting = false;
+    _retryable = false;
+  }
+
   void _answer(
     GrammarQuizSession session,
     GrammarQuizQuestion question,
@@ -288,6 +525,7 @@ class _GrammarQuizRoundState extends ConsumerState<_GrammarQuizRound> {
     final next = session.next(questionId);
     if (identical(next, session)) return;
     setState(() => _session = next);
+    if (next.isComplete) _submitCompletedAttempt(next);
   }
 }
 
