@@ -93,7 +93,7 @@ insert into grammar_quiz_test.responses select 'history-a-foreign-cursor',public
   1
 );
 
-select grammar_quiz_test.assert_true((select count(client_event_id)=1 from public.grammar_quiz_attempt_events),'B sees only B event even when reusing A event UUID');
+select grammar_quiz_test.assert_true((select count(client_event_id)=2 from public.grammar_quiz_attempt_events),'B sees two own immutable grammar events even when reusing A event UUID');
 select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000003',true);
 insert into grammar_quiz_test.responses select 'missing-profile',public.submit_grammar_quiz_attempt(request_json) from grammar_quiz_test.requests where label='valid';
 insert into grammar_quiz_test.responses select 'missing-profile-history',public.get_grammar_quiz_attempt_history('N5',null,null,1);

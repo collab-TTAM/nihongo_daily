@@ -1,3 +1,13 @@
+## Latest CI follow-up — PR #43 — 2026-12-02T21:28Z
+
+- Parent/exact-head run [46973789010](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46973789010), attempt 1, targets `138059f7cf9108df8d681442184bd87e55b635b9`. `repo-sanity` and `ai-boundary` passed; `database` and `flutter` failed; `windows` remained in progress at last observation.
+- Database failure at `supabase/tests/grammar_quiz_attempts.sql:96`: owner B has two distinct valid event receipts (`owner-b` and `owner-b-second`), so the B-only isolation count is two. Corrected the fixture assertion/message only; ownership, RPC, RLS and grants are unchanged.
+- Flutter's pinned Dart 3.35.4 formatter reported only `apps/flutter_app/test/features/quiz/grammar_quiz_test.dart` changed after the syntax fix. Applied that exact formatter output, without retaining the formatter summary line.
+- The in-progress Windows job may be cancelled by the next push; no result is inferred. This runtime has no local Flutter/Dart/PostgreSQL SDK; no local format/analyze/test/build pass is claimed. New exact-head Actions is required.
+- PR #43 stays Draft; Issue #13 stays open. No N4/Pro scope, Auth/default provider, schema/RLS, hosted secret, production or release gate changed. Next: inspect every latest-attempt job/step on the new exact head.
+
+---
+
 ## Latest exact-head CI repair — PR #43 — 2026-12-02T21:15Z
 
 - Branch `automation/issue-13-n5-vocabulary-quiz`; parent/exact failed CI head `e434da3edde73cd9dec287fa7c83a6a5358d064d`; base `main` `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`. [Actions run 46940668066](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46940668066), attempt 1, targets this exact head and completed with `repo-sanity` and `ai-boundary` SUCCESS, and `database`, `flutter`, `windows` FAILURE.
