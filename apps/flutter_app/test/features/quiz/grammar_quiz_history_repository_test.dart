@@ -110,7 +110,10 @@ void main() {
       expect(calls.first['p_before_completed_at'], isNull);
       expect(calls.first['p_before_event_id'], isNull);
       expect(calls.first['p_limit'], 100);
-      expect(calls[1]['p_before_completed_at'], firstItems.last['completed_at']);
+      expect(
+        calls[1]['p_before_completed_at'],
+        firstItems.last['completed_at'],
+      );
       expect(calls[1]['p_before_event_id'], _eventId(1));
       expect(calls.every((call) => !call.containsKey('user_id')), isTrue);
       expect(calls.every((call) => !call.containsKey('owner_id')), isTrue);
@@ -121,7 +124,12 @@ void main() {
       expect(snapshot.records.first.eventId, _eventId(100));
       expect(snapshot.records[99].eventId, _eventId(1));
       expect(snapshot.records.last.eventId, _eventId(0));
-      expect(snapshot.records.first.answers.single.choiceVersions, [1, 1, 1, 1]);
+      expect(snapshot.records.first.answers.single.choiceVersions, [
+        1,
+        1,
+        1,
+        1,
+      ]);
       expect(snapshot.isCurrent, isTrue);
     },
   );
@@ -174,14 +182,12 @@ void main() {
 
   test('malformed grammar answer snapshots fail closed', () async {
     final record = _record(event: 1);
-    final answer = (record['answer_results']! as List).single
-        as Map<String, Object?>;
+    final answer =
+        (record['answer_results']! as List).single as Map<String, Object?>;
     answer['choice_versions'] = [1, 1, 1];
 
     final repository = CapturedGrammarQuizHistoryRepository(
-      captureSession: () => _session(
-        rpc: (_, __) async => _page([record]),
-      ),
+      captureSession: () => _session(rpc: (_, __) async => _page([record])),
     );
 
     await expectLater(
@@ -190,14 +196,11 @@ void main() {
     );
   });
 
-
   test('grammar history totals must match validated answers', () async {
     final record = _record(event: 1);
     record['correct_count'] = 0;
     final repository = CapturedGrammarQuizHistoryRepository(
-      captureSession: () => _session(
-        rpc: (_, __) async => _page([record]),
-      ),
+      captureSession: () => _session(rpc: (_, __) async => _page([record])),
     );
 
     await expectLater(
@@ -299,10 +302,7 @@ void main() {
           return calls == 1
               ? _page(firstItems, hasMore: true)
               : _page([
-                  _record(
-                    event: 1,
-                    completedAt: '2026-12-01T05:00:00.000000Z',
-                  ),
+                  _record(event: 1, completedAt: '2026-12-01T05:00:00.000000Z'),
                 ]);
         },
       ),

@@ -121,9 +121,8 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
         Text('Ngữ pháp', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
         grammarState.when(
-          loading: () => const _ProgressLoading(
-            key: Key('progress-grammar-loading'),
-          ),
+          loading: () =>
+              const _ProgressLoading(key: Key('progress-grammar-loading')),
           error: (error, stackTrace) => _ProgressNotice(
             key: const Key('progress-grammar-load-error'),
             icon: Icons.cloud_off_outlined,
@@ -406,7 +405,9 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
               ),
             ),
           if (progress.needsReview.length > 5)
-            Text('Còn ${progress.needsReview.length - 5} mẫu ngữ pháp cần ôn khác.'),
+            Text(
+              'Còn ${progress.needsReview.length - 5} mẫu ngữ pháp cần ôn khác.',
+            ),
         ],
         const SizedBox(height: 16),
         const Text(
@@ -415,7 +416,6 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
       ],
     );
   }
-
 }
 
 String _safeErrorMessage(Object error) {
@@ -439,7 +439,6 @@ String _safeErrorMessage(Object error) {
 
 bool _canRetry(Object error) =>
     error is VocabularyQuizRepositoryFailure && error.retryable;
-
 
 String _safeGrammarErrorMessage(Object error) {
   if (error is GrammarQuizHistorySessionChanged) {

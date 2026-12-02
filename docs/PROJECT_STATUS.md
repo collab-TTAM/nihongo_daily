@@ -1,3 +1,14 @@
+## Latest exact-head CI repair — PR #43 — 2026-12-02T21:15Z
+
+- Branch `automation/issue-13-n5-vocabulary-quiz`; parent/exact failed CI head `e434da3edde73cd9dec287fa7c83a6a5358d064d`; base `main` `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`. [Actions run 46940668066](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46940668066), attempt 1, targets this exact head and completed with `repo-sanity` and `ai-boundary` SUCCESS, and `database`, `flutter`, `windows` FAILURE.
+- Database log identifies `supabase/tests/grammar_quiz_attempts.sql:78`: owner A submits a second distinct valid event after exact replay, so the correct isolated event count is two, not one. The assertion and message now reflect the existing fixture; RPC, migration, RLS and privileges are unchanged.
+- Flutter/Windows logs identify an accidental formatter diagnostic appended as source line 299 of `pending_grammar_quiz_attempts_panel.dart`; it is removed. The pinned Dart 3.35.4 formatter also reported seven existing Dart files requiring its exact output; those seven outputs are applied. The same formatter log found a malformed `GrammarQuizBuilder` group callback in `grammar_quiz_test.dart`; it is corrected to a callback, not a set literal.
+- Changed paths: `supabase/tests/grammar_quiz_attempts.sql`; `apps/flutter_app/lib/features/quiz/presentation/pending_grammar_quiz_attempts_panel.dart`; `apps/flutter_app/test/features/quiz/grammar_quiz_test.dart`; seven formatter-reported Dart paths; and this status file. No N4/Pro-owned content, manifest, data README or content-test paths are touched.
+- This cloud authoring runtime has no pinned Flutter/Dart/PostgreSQL SDK; no local format/analyze/test/build is claimed. Run 46940668066 is the pre-fix failing evidence, not a pass. A new exact-head Actions attempt is required before accepting this repair.
+- PR #43 remains Draft and Issue #13 remains open. No merge, Auth/default-provider change, RPC/schema/RLS change, hosted secret use, deployment, mastery/SRS/study-credit promotion or Personal Alpha release is claimed. Next: inspect all jobs and steps on the new exact PR head; continue hosted A/B, Windows restore, sync and learner acceptance separately.
+
+---
+
 ## Grammar quiz read-only history RPC — 2026-12-02T16:36Z
 
 - PR #43 branch `automation/issue-13-n5-vocabulary-quiz`; source commit `ffd8e8b47ced9e728305ba64890aac8c7f705b3d`; base `main` `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.

@@ -52,7 +52,6 @@ final grammarQuizRoundProvider = FutureProvider.autoDispose
       return const GrammarQuizBuilder().build(level: level, entries: entries);
     });
 
-
 /// Loads only server-confirmed grammar attempts for one captured ready session.
 /// The default app session provider remains null.
 final grammarQuizHistoryProvider = FutureProvider.autoDispose
@@ -71,7 +70,6 @@ final grammarQuizHistoryProvider = FutureProvider.autoDispose
       }
       return snapshot;
     });
-
 
 final class GrammarQuizProgressSnapshot {
   const GrammarQuizProgressSnapshot._({

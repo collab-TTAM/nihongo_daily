@@ -1,5 +1,4 @@
-import 'vocabulary_quiz_attempt_repository.dart'
-    show CapturedReadyQuizSession;
+import 'vocabulary_quiz_attempt_repository.dart' show CapturedReadyQuizSession;
 
 final class GrammarQuizHistoryRepositoryFailure implements Exception {
   const GrammarQuizHistoryRepositoryFailure({
@@ -235,10 +234,7 @@ final class CapturedGrammarQuizHistoryRepository
     }
   }
 
-  _HistoryPage _parsePage(
-    Map<String, Object?> raw, {
-    required String level,
-  }) {
+  _HistoryPage _parsePage(Map<String, Object?> raw, {required String level}) {
     final page = _strictObject(raw, const {
       'format_version',
       'level',
@@ -428,10 +424,7 @@ final class CapturedGrammarQuizHistoryRepository
 }
 
 final class _HistoryCursor {
-  const _HistoryCursor({
-    required this.completedAtWire,
-    required this.eventId,
-  });
+  const _HistoryCursor({required this.completedAtWire, required this.eventId});
 
   final String completedAtWire;
   final String eventId;

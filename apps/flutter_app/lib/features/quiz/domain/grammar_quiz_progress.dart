@@ -116,17 +116,14 @@ GrammarQuizProgress deriveGrammarQuizProgress({
       final correct = answer.isCorrect;
       final previous = progressByItem[answer.itemId];
       final evidence =
-          (previous?.recallEvidence ?? const QuizRecallEvidence.empty()).observe(
-            correct: correct,
-            completedAt: event.completedAt,
-          );
+          (previous?.recallEvidence ?? const QuizRecallEvidence.empty())
+              .observe(correct: correct, completedAt: event.completedAt);
       currentAnswerCount++;
       if (correct) currentCorrectCount++;
       progressByItem[answer.itemId] = GrammarQuizItemProgress(
         question: question,
         answerCount: (previous?.answerCount ?? 0) + 1,
-        incorrectCount:
-            (previous?.incorrectCount ?? 0) + (correct ? 0 : 1),
+        incorrectCount: (previous?.incorrectCount ?? 0) + (correct ? 0 : 1),
         lastAnswerCorrect: correct,
         lastCompletedAt: event.completedAt,
         recallEvidence: evidence,

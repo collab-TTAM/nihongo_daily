@@ -284,7 +284,7 @@ Future<void> _completeRound(
 }
 
 void main() {
-  group('GrammarQuizBuilder', {
+  group('GrammarQuizBuilder', () {
     test('preserves source order and uses only original patterns', () {
       final round = const GrammarQuizBuilder().build(
         level: 'N5',

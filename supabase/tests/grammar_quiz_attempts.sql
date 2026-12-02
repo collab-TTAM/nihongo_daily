@@ -75,7 +75,7 @@ insert into grammar_quiz_test.responses select 'history-a-invalid-limit',public.
 insert into grammar_quiz_test.responses select 'history-a-partial-cursor',public.get_grammar_quiz_attempt_history('N5','2026-12-01T05:00:00Z'::timestamptz,null,1);
 
 select grammar_quiz_test.assert_true((select response_json->>'format_version'='nd-grammar-quiz-attempt-result-1' from grammar_quiz_test.responses where label='first'),'A first grammar attempt returns a server receipt');
-select grammar_quiz_test.assert_true((select count(client_event_id)=1 from public.grammar_quiz_attempt_events),'A sees one own immutable grammar event after replay and invalid inputs');
+select grammar_quiz_test.assert_true((select count(client_event_id)=2 from public.grammar_quiz_attempt_events),'A sees two own immutable grammar events after replay and invalid inputs');
 select grammar_quiz_test.expect_error('select request_json from public.grammar_quiz_attempt_events','42501','authenticated cannot read raw grammar attempt requests');
 select grammar_quiz_test.expect_error('select answer_results_json from public.grammar_quiz_attempt_events','42501','authenticated cannot read raw grammar answer results');
 select grammar_quiz_test.expect_error('insert into public.grammar_quiz_attempt_events(user_id,client_event_id) values (''a1000000-0000-4000-8000-000000000001'',''a3000000-0000-4000-8000-000000000099'')','42501','authenticated cannot insert grammar events directly');

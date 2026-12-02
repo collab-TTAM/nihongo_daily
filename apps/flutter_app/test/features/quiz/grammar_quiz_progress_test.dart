@@ -52,7 +52,9 @@ GrammarQuizHistoryRecord _record({
     for (final id in ids)
       id == question.correctOptionId
           ? version
-          : question.options.firstWhere((option) => option.id == id).contentVersion,
+          : question.options
+                .firstWhere((option) => option.id == id)
+                .contentVersion,
   ];
   final selected = correct
       ? question.correctOptionId
@@ -197,7 +199,9 @@ void main() {
           itemId: question.sourceId,
           contentVersion: 1,
           choiceIds: question.options.map((option) => option.id).toList(),
-          choiceVersions: question.options.map((option) => option.contentVersion).toList(),
+          choiceVersions: question.options
+              .map((option) => option.contentVersion)
+              .toList(),
           selectedOptionId: question.correctOptionId,
           correctOptionId: question.correctOptionId,
           isCorrect: true,

@@ -46,7 +46,6 @@ class _TestQuizRepository implements VocabularyQuizRepository {
   }
 }
 
-
 class _TestGrammarRepository implements GrammarQuizRepository {
   _TestGrammarRepository(this.loader);
 
@@ -414,7 +413,9 @@ void main() {
         ProviderScope(
           overrides: [
             capturedReadyQuizSessionProvider.overrideWithValue(session),
-            grammarQuizProgressProvider.overrideWith((ref, level) async => null),
+            grammarQuizProgressProvider.overrideWith(
+              (ref, level) async => null,
+            ),
             vocabularyQuizRepositoryProvider.overrideWithValue(
               _TestQuizRepository((level) async => entries),
             ),
@@ -533,11 +534,7 @@ void main() {
             expect(parameters.containsKey('user_id'), isFalse);
             expect(parameters.containsKey('owner_id'), isFalse);
             return _grammarHistoryPage([
-              _grammarHistoryItem(
-                question,
-                event: 1,
-                correct: false,
-              ),
+              _grammarHistoryItem(question, event: 1, correct: false),
             ]);
           }
           expect(name, 'get_vocabulary_quiz_attempt_history');
@@ -580,7 +577,10 @@ void main() {
       );
       expect(find.text(question.pattern), findsOneWidget);
       expect(find.textContaining('mastery'), findsOneWidget);
-      expect(find.byKey(const Key('progress-grammar-content-unavailable')), findsNothing);
+      expect(
+        find.byKey(const Key('progress-grammar-content-unavailable')),
+        findsNothing,
+      );
     },
   );
 
@@ -602,17 +602,14 @@ void main() {
           expect(name, 'get_grammar_quiz_attempt_history');
           grammarHistoryCalls++;
           expect(parameters['p_level'], 'N4');
-          return _grammarHistoryPage(
-            [
-              _grammarHistoryItem(
-                n4Question,
-                event: 1,
-                correct: true,
-                level: 'N4',
-              ),
-            ],
-            level: 'N4',
-          );
+          return _grammarHistoryPage([
+            _grammarHistoryItem(
+              n4Question,
+              event: 1,
+              correct: true,
+              level: 'N4',
+            ),
+          ], level: 'N4');
         },
       );
 
@@ -636,7 +633,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('progress-n4-unavailable')), findsOneWidget);
-      expect(find.byKey(const Key('progress-grammar-content-unavailable')), findsOneWidget);
+      expect(
+        find.byKey(const Key('progress-grammar-content-unavailable')),
+        findsOneWidget,
+      );
       expect(vocabularyHistoryCalls, 1);
       expect(grammarHistoryCalls, 2);
       expect(
@@ -686,7 +686,10 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('progress-grammar-load-error')), findsOneWidget);
+      expect(
+        find.byKey(const Key('progress-grammar-load-error')),
+        findsOneWidget,
+      );
       expect(find.textContaining('private-grammar-secret'), findsNothing);
       await tester.tap(find.byKey(const Key('progress-grammar-retry')));
       await tester.pump();
@@ -736,10 +739,12 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.byKey(const Key('progress-grammar-attempt-count')), findsNothing);
+      expect(
+        find.byKey(const Key('progress-grammar-attempt-count')),
+        findsNothing,
+      );
       expect(find.byKey(const Key('progress-no-session')), findsOneWidget);
       expect(find.text(question.pattern), findsNothing);
     },
   );
-
 }
