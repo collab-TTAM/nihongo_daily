@@ -51,8 +51,9 @@ is changed.
 ## Scope and limits
 
 This increment is N5-only. N4 remains explicitly unavailable and is not
-substituted with N5 data. Answers exist only in the mounted in-memory round;
-route exit/reload discards them. The server submit RPC, strict captured-session adapter and same-device durable
+substituted with N5 data. Answers for an incomplete round exist only in the
+mounted in-memory round; route exit/reload discards an incomplete round.
+Completed attempts are separately journaled before RPC dispatch. The server submit RPC, strict captured-session adapter and same-device durable
 retry journal are integrated into the grammar route when a caller supplies a
 current ready session. Without that capability the default remains local-only.
 The route displays a server receipt only after strict validation and does not

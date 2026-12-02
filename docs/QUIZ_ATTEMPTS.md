@@ -230,3 +230,25 @@ account. Fixed safe messages hide raw RPC/storage exceptions. No default Auth,
 fake save success, grammar history projection, mastery, SRS or study-minute
 credit is enabled. Widget fixtures and local journal tests are not hosted
 signed-JWT/PostgREST/RLS learner evidence or multi-device sync.
+
+
+## Captured-session grammar history adapter — Draft PR #43
+
+CapturedGrammarQuizHistoryRepository reads the owner-derived
+get_grammar_quiz_attempt_history RPC through one caller-captured
+CapturedReadyQuizSession for the entire bounded read. The request sends only
+level, paired cursor and page size; owner identity is derived by auth.uid().
+The default session provider remains null.
+
+The adapter preserves the exact six-digit UTC cursor, validates stable
+descending (completed_at, event_id) order across pages, rejects duplicate
+events/cursors and bounds a read to 100 pages / 10,000 receipts. It validates
+the exact answer-result fields, four unique choice IDs and versions, target
+content-version agreement, selected/correct option membership, correctness and
+record totals. Late owner/generation changes discard the result. Server and
+transport errors use fixed safe messages; raw messages and exception details are
+not surfaced.
+
+The adapter is not yet rendered by /progress. It does not derive mastery, mutate
+SRS, award study minutes or update Daily Plan. Fixture tests are not hosted
+signed-JWT/PostgREST/RLS or multi-device learner evidence.

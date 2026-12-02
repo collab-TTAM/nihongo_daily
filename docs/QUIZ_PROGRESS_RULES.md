@@ -141,8 +141,10 @@ reads server-confirmed history; neither proves hosted A/B or multi-device sync.
   still match current content, current items practiced, latest-answer review
   candidates and the transparent `nd-quiz-recall-1` milestone.
 - Recall evidence is not mastery. It never changes SRS, study minutes or Daily
-  Plan progress. N4 content unavailability is explicit and does not trigger an
-  N4 history read in the current core bundle.
+  Plan progress. The current /progress screen does not issue an N4 vocabulary
+  history read when N4 vocabulary content is unavailable. The separate grammar
+  history adapter can read N4 receipts when explicitly requested without
+  requiring or changing Pro-owned N4 content; /progress does not yet call it.
 - Widget regressions cover no-session behavior, full multi-batch matching,
   N4-unavailable behavior, redacted retry and a late response after account
   change. These tests are component evidence, not hosted learner acceptance.
@@ -174,3 +176,20 @@ round is an ordinary immutable one-answer attempt, written to the existing
 owner-partitioned journal before the captured RPC and acknowledged only after a
 validated current-generation receipt. It adds no mastery, SRS, study-minute or
 Daily Plan credit.
+
+
+## Grammar history adapter — read-only, not yet projected
+
+The additive grammar history adapter is independent of the bundled grammar
+content. grammarQuizHistoryProvider watches only
+capturedReadyQuizSessionProvider and remains null when the app has no caller-
+supplied ready-session capability. For an explicit N5 or N4 request,
+CapturedGrammarQuizHistoryRepository uses the captured owner's authenticated
+RPC, paired microsecond keyset cursor and bounded pagination. It rejects stale
+generations, malformed answer snapshots and duplicate/out-of-order pages.
+
+The current /progress screen remains the vocabulary recall dashboard and does
+not yet render grammar history. A later UI increment must add separate
+loading/error/empty states and a transparent grammar recall summary; it must not
+call recall mastery, write SRS state or grant study minutes/Daily Plan credit.
+This adapter and its fixture tests are not hosted learner or multi-device proof.

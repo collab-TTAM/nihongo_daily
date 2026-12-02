@@ -19,6 +19,7 @@ learning_item_type: VOCABULARY | KANJI | GRAMMAR
 - daily_plans(id, user_id, plan_date, target_minutes, plan_json, completed_minutes, generated_at, updated_at)
 - quiz_attempts(id, user_id, quiz_type, item_type, item_id, question_json, answer_json, is_correct, score, duration_ms, occurred_at)
 - vocabulary_quiz_attempt_events(id, user_id, client_event_id, jlpt_level, completed_at, answer_count, correct_count, request_json, answer_results_json, response_json, created_at)
+- grammar_quiz_attempt_events(id, user_id, client_event_id, jlpt_level, completed_at, answer_count, correct_count, request_json, answer_results_json, response_json, created_at)
 - kanji_attempts(id, user_id, kanji_id, stroke_payload, score_total, score_shape, score_order, score_direction, score_balance)
 - conversation_scenarios(id, jlpt_level, title_vi, title_ja, description_vi, system_context, target_grammar, target_vocabulary, difficulty, content_version, is_active)
 - conversation_sessions(id, user_id, scenario_id, jlpt_level, started_at, ended_at, summary_json, score_json)
@@ -98,6 +99,19 @@ append-only receipt table with a unique `(user_id, client_event_id)` key.
 the provisioned profile and exact active grammar target/distractor versions,
 and stores server-derived correctness. Authenticated clients can read only
 summary columns; direct writes and raw request/answer-result reads are denied.
-The RPC does not mutate `user_learning_items`, review events, study sessions or
-Daily Plan state. This additive feature-specific request is outside frozen
-contract v0.1 and is not yet wired into the local-only grammar screen.
+The read-only `get_grammar_quiz_attempt_history` RPC derives the caller from
+`auth.uid()`, requires the owned profile, accepts N5/N4 with a paired
+timestamp/event keyset cursor and a page size of 1–100, and orders by descending
+`(completed_at, client_event_id)`. It returns only immutable receipt summaries
+and server-validated answer snapshots; raw requests, stored responses and owner
+IDs are not exposed. The SECURITY DEFINER function uses an empty search_path,
+fully qualified references, an explicit owner predicate and authenticated-only
+EXECUTE. Direct table grants and RLS remain unchanged.
+
+The N5 grammar route uses the captured-session submit adapter only when a caller
+injects a current ready-session capability; the default provider remains null.
+CapturedGrammarQuizHistoryRepository consumes the read-only history RPC through
+that same kind of capability. The `/progress` screen does not yet render grammar
+history. Neither RPC mutates `user_learning_items`, review events, study
+sessions or Daily Plan state. This feature-specific request is outside frozen
+contract v0.1.

@@ -14,6 +14,8 @@ Every endpoint authenticates using Supabase Auth and derives the user from verif
 | submit_review | Supabase RPC | submit_review_request / submit_review_response |
 | submit_vocabulary_quiz_attempt | Supabase RPC | nd-quiz-attempt-1 / nd-quiz-attempt-result-1 |
 | get_vocabulary_quiz_attempt_history | Supabase RPC | nd-quiz-attempt-history-1 |
+| submit_grammar_quiz_attempt | Supabase RPC | nd-grammar-quiz-attempt-1 / nd-grammar-quiz-attempt-result-1 |
+| get_grammar_quiz_attempt_history | Supabase RPC | nd-grammar-quiz-attempt-history-1 |
 | evaluate_kanji | Edge Function | evaluate_kanji_request / evaluate_kanji_response |
 | tutor_explain | Edge Function | tutor_explain_request / tutor_explain_response |
 | correct_sentence | Edge Function | correct_sentence_request / correct_sentence_response |
@@ -81,11 +83,15 @@ function has an empty search path, fully qualified references, an explicit
 table grants and RLS remain unchanged.
 
 The captured-session vocabulary history adapter now powers `/progress`; its default
-session provider remains null. The additive grammar history RPC below is available
-for the next captured-session Flutter adapter and Progress projection.
+session provider remains null. CapturedGrammarQuizHistoryRepository now binds
+the additive grammar history RPC below through one caller-captured ready-session
+capability, preserves the exact microsecond keyset cursor and rejects malformed
+answer snapshots or generation changes. The grammar `/progress` projection
+remains pending.
 
 The read-only `get_grammar_quiz_attempt_history` RPC uses the same owner-derived
-contract for immutable grammar receipts. It accepts N5/N4, a paired timestamp/event
+contract for immutable grammar receipts and returns
+`nd-grammar-quiz-attempt-history-1`. It accepts N5/N4, a paired timestamp/event
 cursor and a page size of 1–100 (default 50). The cursor must identify a receipt
 owned by the current `auth.uid()` at the requested level. Pages are ordered by
 descending `(completed_at, client_event_id)`, including deterministic tie
