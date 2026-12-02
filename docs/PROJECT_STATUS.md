@@ -1019,3 +1019,21 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
   Actions run is required; this repair is not yet marked passed. Next: inspect
   the database SQL tests, Dart analyze/full suite, Web and Windows results on
   the final status head.
+
+
+## Grammar quiz CI validation follow-up — 2026-12-02 UTC
+
+- Exact-head run [46802740221](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46802740221)
+  targeted `ce23f34b5f5870fdf14317c44fd9f19986d5fab1`. Repo-sanity and AI
+  boundary completed SUCCESS; Dart format completed SUCCESS. Database migrations,
+  RLS baseline and earlier SQL checks ran, then the grammar test failed because
+  one assertion used a scalar subquery over eleven invalid-input rows. Flutter
+  analyze reported two `curly_braces_in_flow_control_structures` infos in the
+  new codec; the Windows job was still in progress at the observation time.
+- Fix commit `7adaa849dd118b3fc58450401709b7c509cb00bd` changes the SQL assertion
+  to verify exactly eleven rows with `bool_and(code = VALIDATION_FAILURE)` and
+  adds the two required Dart braces. It preserves every negative case and does
+  not weaken the analyzer or SQL checks.
+- A new exact-head run is required on the fix/status head. No successful database,
+  analyze, full Flutter test, Web build or Windows build is claimed from run
+  46802740221.
