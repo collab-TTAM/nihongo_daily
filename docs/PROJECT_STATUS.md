@@ -963,3 +963,36 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Changed paths: `apps/flutter_app/test/features/quiz/progress_screen_test.dart` and this status file. Pro-owned N4/content, production code, Auth/provider, API, schema/RLS and CI gates are unchanged.
 - Cloud authoring has no Flutter/Dart SDK; no local format/analyze/test/build is claimed. Require a fresh exact-head Actions run to pass strict format, analyze, full tests, Chromium IndexedDB, SRS/Kanji wire checks, Web smoke/build and Windows build before further acceptance.
 - Next: inspect every latest-attempt job and step on the new exact HEAD; retain PR #43 Draft and Issue #13 open until durable learner history, reviewed mastery/weak-point rules and Personal Alpha release gates are complete.
+
+
+## Grammar quiz attempt receipt increment — 2026-12-02 UTC
+
+- Core writer run `core-20261202T0309Z-pr43-grammar-attempt-rpc` on branch
+  `automation/issue-13-n5-vocabulary-quiz`, based on main
+  `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`. Source implementation commit:
+  `6c8841692cbf6820b47ac55e0a02d27e6f6168a2`.
+- Added strict immutable `nd-grammar-quiz-attempt-1` owner-free Dart snapshots,
+  including exact ordered choice IDs/versions and completed-round validation.
+  The current grammar screen remains local-only; no save-success UI was enabled.
+- Added additive `grammar_quiz_attempt_events` and
+  `submit_grammar_quiz_attempt(jsonb)`: verified `auth.uid()` + profile,
+  active same-level target/distractor/version checks, distinct original patterns
+  and meanings, server-derived correctness, append-only owner-scoped receipts,
+  exact replay and changed-payload conflict. No SRS, MASTERED, study-minute or
+  Daily Plan writes; frozen v0.1 contracts and Pro-owned N4 files are untouched.
+- Native SQL tests cover A/B isolation, missing identity/profile, malformed and
+  stale content, duplicate choices/items, direct-write/raw-column denial,
+  replay/conflict and unchanged SRS counters. A two-session test observes actual
+  advisory-lock contention for identical and changed concurrent requests.
+- Added the `grammar-quiz-submit-rpc` QA case (39 total) and wired both SQL and
+  concurrency tests into `scripts/test_database.sh`. The full recursive tree
+  preserved all 238 original entries and added exactly three intended paths;
+  seven original file blobs changed and 167 original blobs remained byte-identical.
+  Local PostgreSQL and Flutter SDK are unavailable in this authoring runtime,
+  so no local SQL/Dart execution is claimed.
+- Exact-head GitHub Actions is required for migration/role/concurrency, Dart
+  format/analyze/full Flutter tests and Web/Windows builds. This increment does
+  not wire the grammar screen to Auth/RPC/history and is not hosted JWT/PostgREST
+  learner proof. Next: inspect every exact-head CI job/step, fix only observed
+  failures, then add the captured-session grammar submit/history adapter without
+  enabling default Auth or saved-success simulation.
