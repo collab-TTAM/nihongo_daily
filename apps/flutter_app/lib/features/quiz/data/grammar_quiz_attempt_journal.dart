@@ -239,9 +239,7 @@ final class TransactionalGrammarQuizAttemptJournal
 
   void _requireUuid(String value) {
     if (!_uuid.hasMatch(value)) {
-      throw const GrammarQuizJournalFailure(
-        GrammarQuizJournalError.corrupt,
-      );
+      throw const GrammarQuizJournalFailure(GrammarQuizJournalError.corrupt);
     }
   }
 
