@@ -57,11 +57,24 @@ void main() {
     expect(find.textContaining('Chấm điểm: chưa khả dụng'), findsOneWidget);
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-      2,
+      3,
     );
     await tester.tap(find.byIcon(Icons.today_outlined));
     await tester.pumpAndSettle();
     expect(find.text('120 phút mỗi ngày'), findsOneWidget);
+  });
+
+  testWidgets('Daily Plan navigation opens without inventing an account', (
+    tester,
+  ) async {
+    await mountApp(tester, size: const Size(375, 812));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.calendar_today_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('Kế hoạch hằng ngày'), findsOneWidget);
+    expect(find.text('Chưa kết nối tài khoản học tập'), findsOneWidget);
+    expect(find.textContaining('BẢN XEM TRƯỚC'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('desktop starts with a clearly labeled demo allocation', (
@@ -217,7 +230,7 @@ void main() {
       expect(find.byType(NavigationBar), findsOneWidget);
       expect(find.byType(NavigationRail), findsNothing);
       expect(tester.takeException(), isNull);
-      for (final path in ['/study', '/settings', '/kanji', '/ai']) {
+      for (final path in ['/plan', '/study', '/settings', '/kanji', '/ai']) {
         container.read(routerProvider).go(path);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: path);

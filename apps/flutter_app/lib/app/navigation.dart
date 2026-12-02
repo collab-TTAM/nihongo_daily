@@ -10,6 +10,7 @@ class AppDestination {
 
 const appDestinations = [
   AppDestination('/', 'Hôm nay', Icons.today_outlined),
+  AppDestination('/plan', 'Kế hoạch', Icons.calendar_today_outlined),
   AppDestination('/study', 'Học tập', Icons.menu_book_outlined),
   AppDestination('/kanji', 'Kanji', Icons.draw_outlined),
   AppDestination('/ai', 'Trợ lý AI', Icons.chat_bubble_outline),
@@ -19,16 +20,17 @@ const appDestinations = [
 
 int destinationIndex(String path) {
   return switch (path) {
+    '/plan' => 1,
     '/study' ||
     '/vocabulary' ||
     '/grammar' ||
     '/srs' ||
     '/quiz' ||
-    '/listening' => 1,
-    '/kanji' => 2,
-    '/ai' || '/conversation' => 3,
-    '/progress' => 4,
-    '/settings' || '/auth' => 5,
+    '/listening' => 2,
+    '/kanji' => 3,
+    '/ai' || '/conversation' => 4,
+    '/progress' => 5,
+    '/settings' || '/auth' => 6,
     _ => 0,
   };
 }

@@ -298,6 +298,52 @@
       "limitation": "Only pure Dart and storage helper tests currently exist."
     },
     {
+      "id": "daily-plan-screen",
+      "status": "automated-baseline",
+      "scope": "Typed /plan screen with fail-closed no-session/profile-date states, loading, empty, redacted offline retry, server data and seven-block accessible rendering; one active timer, server-confirmed completed-session submit and explicit same-event retry",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/daily_plan_screen_test.dart",
+          "contains": "server plan renders seven blocks and preserves over-target minutes"
+        },
+        {
+          "path": "apps/flutter_app/lib/features/daily_plan/application/daily_plan_provider.dart",
+          "contains": "profileDailyPlanDateProvider"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/study_session_recorder_test.dart",
+          "contains": "successful timer submits one immutable event and waits for server confirmation"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/study_session_recorder_test.dart",
+          "contains": "manual retry reuses the exact immutable event after network failure"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/profile_local_plan_date_test.dart",
+          "contains": "profile date follows Vietnam timezone across exact local midnight"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/profile_local_plan_date_test.dart",
+          "contains": "IANA DST gap and fold do not shift the profile calendar day"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/daily_plan_session_feature_test.dart",
+          "contains": "ready profile timezone is read only after owner readiness"
+        },
+        {
+          "path": "apps/flutter_app/lib/features/daily_plan/application/daily_plan_session_feature.dart",
+          "contains": "fromReadyProfile"
+        }
+      ],
+      "issues": [
+        11,
+        18
+      ],
+      "reproduce": "In apps/flutter_app with Flutter 3.35.4: flutter test test/features/daily_plan/daily_plan_screen_test.dart",
+      "limitation": "Default repository/profile-date providers are null; no default Auth/session gateway, live study timer/write, hosted learner proof or multi-device acceptance."
+    },
+    {
       "id": "daily-plan",
       "status": "pending-integration",
       "scope": "Profile-local dates and persistent session aggregation",
@@ -306,7 +352,7 @@
         18
       ],
       "reproduce": "At local midnight and timezone changes: generate/retry existing plan, record duplicate sessions, exceed target, restart; verify progress preserved and unavailable AI BLOCKED.",
-      "limitation": "Home shows a process-local preview allocation; no get_daily_plan/session write service."
+      "limitation": "The draft now contains additive get_daily_plan/session SQL, a typed repository and read-only /plan screen; default Auth/profile-date composition, live session recording, hosted JWT and multi-device acceptance remain unverified."
     },
     {
       "id": "study-flows",
@@ -430,6 +476,44 @@
       ],
       "reproduce": "Exact tested commit: login -> plan -> study -> review -> quiz -> Kanji -> conversation/voice -> progress; restart/two-device sync, no critical defects; preserve rollback/recovery and evidence.",
       "limitation": "Eight starter issues closing is not a release. Production/App Store gates remain separate."
+    },
+    {
+      "id": "daily-plan-sdk-gateway",
+      "status": "automated-baseline",
+      "scope": "Caller-owned Supabase SDK gateway with captured user/session/access-token/expiry/generation, fixed Daily Plan RPCs, bounded transport and safe failures",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/lib/features/daily_plan/data/supabase_daily_plan_session_gateway.dart",
+          "contains": "class SupabaseDailyPlanSessionGateway"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/supabase_daily_plan_session_gateway_test.dart",
+          "contains": "get_daily_plan uses the captured bearer and fixed RPC request"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/supabase_daily_plan_session_gateway_test.dart",
+          "contains": "same-user refresh rotation revokes the old capability"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/supabase_daily_plan_session_gateway_test.dart",
+          "contains": "late response after generation change is discarded"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/supabase_daily_plan_session_gateway_test.dart",
+          "contains": "service-role key is rejected before any request"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/supabase_daily_plan_session_gateway_test.dart",
+          "contains": "request deadline maps to retryable network failure and cancels late response"
+        }
+      ],
+      "issues": [
+        11,
+        20
+      ],
+      "reproduce": "In apps/flutter_app with Flutter 3.35.4: flutter test test/features/daily_plan/supabase_daily_plan_session_gateway_test.dart",
+      "limitation": "Pinned-SDK Auth/HTTP fixtures only. The gateway is not yet composed by PersistentSupabaseRuntime; no hosted JWT/PostgREST, Windows vault wiring or learner acceptance is claimed."
     }
   ],
   "findings": [
