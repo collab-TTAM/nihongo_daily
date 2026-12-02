@@ -737,7 +737,7 @@ void main() {
       await tester.pump();
 
       expect(find.byKey(const Key('progress-grammar-attempt-count')), findsNothing);
-      expect(find.byKey(const Key('progress-grammar-load-error')), findsOneWidget);
+      expect(find.byKey(const Key('progress-no-session')), findsOneWidget);
       expect(find.text(question.pattern), findsNothing);
     },
   );
