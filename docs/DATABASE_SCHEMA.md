@@ -88,3 +88,16 @@ Local SQL/PGlite evidence is not evidence of a deployed Supabase instance.
 Timezone alias compatibility: Asia/Saigon is accepted at provisioning/settings
 writes and stored as Asia/Ho_Chi_Minh. Both denote Vietnam UTC+7; canonical storage
 avoids backward-link omissions in native tzdata. No wire endpoint changed.
+
+
+## Additive grammar quiz receipt ledger
+
+The grammar quiz increment adds `grammar_quiz_attempt_events`, an owner-scoped,
+append-only receipt table with a unique `(user_id, client_event_id)` key.
+`submit_grammar_quiz_attempt(jsonb)` derives identity from `auth.uid()`, checks
+the provisioned profile and exact active grammar target/distractor versions,
+and stores server-derived correctness. Authenticated clients can read only
+summary columns; direct writes and raw request/answer-result reads are denied.
+The RPC does not mutate `user_learning_items`, review events, study sessions or
+Daily Plan state. This additive feature-specific request is outside frozen
+contract v0.1 and is not yet wired into the local-only grammar screen.

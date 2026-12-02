@@ -43,11 +43,16 @@ final class GrammarQuizEntry {
 }
 
 final class GrammarQuizOption {
-  const GrammarQuizOption({required this.id, required this.label});
+  const GrammarQuizOption({
+    required this.id,
+    required this.label,
+    required this.contentVersion,
+  });
 
-  /// The ID and pattern both come from an active row in the original export.
+  /// The ID, pattern and version all come from an active original row.
   final String id;
   final String label;
+  final int contentVersion;
 }
 
 final class GrammarQuizQuestion {
@@ -223,7 +228,11 @@ final class GrammarQuizBuilder {
             ? entry
             : distractors[distractorIndex++];
         options.add(
-          GrammarQuizOption(id: option.id, label: option.pattern.trim()),
+          GrammarQuizOption(
+            id: option.id,
+            label: option.pattern.trim(),
+            contentVersion: option.contentVersion,
+          ),
         );
       }
 
@@ -322,5 +331,216 @@ final class GrammarQuizSession {
       return this;
     }
     return GrammarQuizSession._(round, currentIndex + 1, answers);
+  }
+}
+
+
+/// Immutable, owner-free request snapshot for one completed grammar quiz round.
+/// It is not persisted or submitted by the current local-only grammar screen.
+final class GrammarQuizAttemptAnswer {
+  GrammarQuizAttemptAnswer({
+    required this.itemId,
+    required this.contentVersion,
+    required List<String> choiceIds,
+    required List<int> choiceVersions,
+    required this.selectedOptionId,
+  }) : choiceIds = List.unmodifiable(choiceIds),
+       choiceVersions = List.unmodifiable(choiceVersions);
+
+  final String itemId;
+  final int contentVersion;
+  final List<String> choiceIds;
+  final List<int> choiceVersions;
+  final String selectedOptionId;
+
+  Map<String, Object> toJson() => {
+    'item_id': itemId,
+    'content_version': contentVersion,
+    'choice_ids': List<String>.of(choiceIds),
+    'choice_versions': List<int>.of(choiceVersions),
+    'selected_option_id': selectedOptionId,
+  };
+}
+
+final class GrammarQuizAttempt {
+  static const formatVersion = 'nd-grammar-quiz-attempt-1';
+
+  GrammarQuizAttempt({
+    required this.eventId,
+    required this.level,
+    required this.completedAt,
+    required List<GrammarQuizAttemptAnswer> answers,
+  }) : answers = List.unmodifiable(answers);
+
+  final String eventId;
+  final String level;
+  final DateTime completedAt;
+  final List<GrammarQuizAttemptAnswer> answers;
+
+  /// No owner, score or correctness flag is serialized; the server derives them.
+  Map<String, Object> toJson() {
+    _validateGrammarAttempt(this);
+    return {
+      'format_version': formatVersion,
+      'event_id': eventId,
+      'level': level,
+      'completed_at': completedAt.toIso8601String(),
+      'answers': [for (final answer in answers) answer.toJson()],
+    };
+  }
+
+  factory GrammarQuizAttempt.fromJson(Object? value) {
+    final map = _grammarAttemptObject(value, const {
+      'format_version',
+      'event_id',
+      'level',
+      'completed_at',
+      'answers',
+    });
+    if (map['format_version'] != formatVersion) {
+      throw const FormatException('Unsupported grammar quiz attempt format');
+    }
+    final eventId = map['event_id'];
+    final level = map['level'];
+    final completedAt = _grammarAttemptUtc(map['completed_at']);
+    final rawAnswers = map['answers'];
+    if (eventId is! String || level is! String || rawAnswers is! List) {
+      throw const FormatException('Invalid grammar quiz attempt');
+    }
+    final answers = <GrammarQuizAttemptAnswer>[];
+    for (final raw in rawAnswers) {
+      final answer = _grammarAttemptObject(raw, const {
+        'item_id',
+        'content_version',
+        'choice_ids',
+        'choice_versions',
+        'selected_option_id',
+      });
+      final itemId = answer['item_id'];
+      final contentVersion = answer['content_version'];
+      final rawChoiceIds = answer['choice_ids'];
+      final rawChoiceVersions = answer['choice_versions'];
+      final selectedOptionId = answer['selected_option_id'];
+      if (itemId is! String ||
+          contentVersion is! int ||
+          rawChoiceIds is! List ||
+          rawChoiceIds.any((choice) => choice is! String) ||
+          rawChoiceVersions is! List ||
+          rawChoiceVersions.any((version) => version is! int) ||
+          selectedOptionId is! String) {
+        throw const FormatException('Invalid grammar quiz answer');
+      }
+      answers.add(GrammarQuizAttemptAnswer(
+        itemId: itemId,
+        contentVersion: contentVersion,
+        choiceIds: rawChoiceIds.cast<String>(),
+        choiceVersions: rawChoiceVersions.cast<int>(),
+        selectedOptionId: selectedOptionId,
+      ));
+    }
+    final attempt = GrammarQuizAttempt(
+      eventId: eventId,
+      level: level,
+      completedAt: completedAt,
+      answers: answers,
+    );
+    _validateGrammarAttempt(attempt);
+    return attempt;
+  }
+
+  factory GrammarQuizAttempt.fromSession({
+    required String eventId,
+    required DateTime completedAt,
+    required GrammarQuizSession session,
+  }) {
+    if (!session.isComplete ||
+        session.answers.length != session.round.questions.length) {
+      throw const FormatException('Incomplete grammar quiz attempt');
+    }
+    final answers = <GrammarQuizAttemptAnswer>[];
+    for (final question in session.round.questions) {
+      final answer = session.answers[question.questionId];
+      if (answer == null ||
+          answer.questionId != question.questionId ||
+          !question.options.any((option) => option.id == answer.optionId)) {
+        throw const FormatException('Incomplete grammar quiz attempt');
+      }
+      answers.add(GrammarQuizAttemptAnswer(
+        itemId: question.sourceId,
+        contentVersion: question.contentVersion,
+        choiceIds: question.options.map((option) => option.id).toList(),
+        choiceVersions: question.options.map((option) => option.contentVersion).toList(),
+        selectedOptionId: answer.optionId,
+      ));
+    }
+    final attempt = GrammarQuizAttempt(
+      eventId: eventId,
+      level: session.round.level,
+      completedAt: completedAt,
+      answers: answers,
+    );
+    _validateGrammarAttempt(attempt);
+    return attempt;
+  }
+}
+
+final RegExp _grammarAttemptUuid = RegExp(
+  r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+);
+
+void _validateGrammarAttempt(GrammarQuizAttempt attempt) {
+  if (!_grammarAttemptUuid.hasMatch(attempt.eventId) ||
+      (attempt.level != 'N5' && attempt.level != 'N4') ||
+      !attempt.completedAt.isUtc ||
+      attempt.completedAt.year < 2000 ||
+      attempt.completedAt.year > 2100 ||
+      attempt.answers.isEmpty ||
+      attempt.answers.length > GrammarQuizBuilder.maxQuestionsPerRound) {
+    throw const FormatException('Invalid grammar quiz attempt');
+  }
+  final seenItems = <String>{};
+  for (final answer in attempt.answers) {
+    if (!_grammarAttemptUuid.hasMatch(answer.itemId) ||
+        answer.contentVersion < 1 ||
+        !seenItems.add(answer.itemId) ||
+        answer.choiceIds.length != GrammarQuizBuilder.optionCount ||
+        answer.choiceVersions.length != GrammarQuizBuilder.optionCount ||
+        answer.choiceIds.any((id) => !_grammarAttemptUuid.hasMatch(id)) ||
+        answer.choiceIds.toSet().length != answer.choiceIds.length ||
+        answer.choiceVersions.any((version) => version < 1) ||
+        !answer.choiceIds.contains(answer.selectedOptionId)) {
+      throw const FormatException('Invalid grammar quiz answer');
+    }
+    final targetIndex = answer.choiceIds.indexOf(answer.itemId);
+    if (targetIndex < 0 ||
+        answer.choiceVersions[targetIndex] != answer.contentVersion) {
+      throw const FormatException('Invalid grammar quiz target snapshot');
+    }
+  }
+}
+
+Map<String, Object?> _grammarAttemptObject(Object? value, Set<String> fields) {
+  if (value is! Map) throw const FormatException('Invalid grammar quiz fields');
+  final result = <String, Object?>{};
+  for (final entry in value.entries) {
+    if (entry.key is! String) throw const FormatException('Invalid grammar quiz fields');
+    result[entry.key as String] = entry.value;
+  }
+  if (result.length != fields.length || !fields.every(result.containsKey)) {
+    throw const FormatException('Invalid grammar quiz fields');
+  }
+  return result;
+}
+
+DateTime _grammarAttemptUtc(Object? value) {
+  if (value is! String) throw const FormatException('Invalid grammar quiz completion time');
+  try {
+    final parsed = DateTime.parse(value);
+    if (!parsed.isUtc || parsed.toIso8601String() != value) {
+      throw const FormatException('Invalid grammar quiz completion time');
+    }
+    return parsed;
+  } on FormatException {
+    throw const FormatException('Invalid grammar quiz completion time');
   }
 }

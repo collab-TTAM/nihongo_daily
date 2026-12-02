@@ -1,7 +1,7 @@
 # QA/security regression matrix — Issue #8
 
 Personal Alpha is **IN_PROGRESS**. `qa/matrix.json` is the maintained source for
-38 assurance cases, their exact test-file anchors, reproduction steps, issue owners,
+39 assurance cases, their exact test-file anchors, reproduction steps, issue owners,
 scope limits and ranked findings. `automated-baseline` means an executable test
 exists; it does **not** mean it passed on the current head or proves live integration.
 `pending-integration` means the specified scenario has not been observed. No
@@ -55,6 +55,7 @@ runner. Build artifacts do not prove an interactive app launch or live learner f
 | `quiz-progress-projection` | flutter | Pure owner-bound attempt projection, exact replay/conflict, current-content matching and recall evidence. Projection fixtures do not authenticate the RPC or prove hosted JWT/RLS; recall is not mastery. |
 | `quiz-progress-empty-state` | flutter | App-default no-session Progress screen hides personal history and quiz CTA; verifies narrow/large-text layout. This is not hosted Auth, RLS or learner acceptance. |
 | `quiz-targeted-review` | flutter | Exact current-item weak-point navigation, one-question original-reading round, captured owner/generation rejection, durable one-answer receipt path and no alternate save behavior. Widget/domain fixtures are not hosted learner or multi-device proof. |
+| `grammar-quiz-submit-rpc` | database | Owner-derived grammar quiz receipts, exact target/distractor versions, A/B RLS, immutable replay/conflict and native advisory-lock race. SQL fixtures are not hosted JWT/PostgREST or app UI acceptance. |
 | `ai-sql-receipts` | database | Private token ownership, scoped claim/completion, privileges and rollback. Helpers do not persist conversation messages/session in a real adapter transaction. |
 | `ai-claim-race` | database | Two native sessions grant exactly one dispatch owner. SQL claims do not prove upstream delivery, recovery or two distinct session events. |
 | `srs-policy` | flutter | Versioned 26 policy pairs, offsets, stale events and actual Dart wire output. Pure scheduler; no authenticated persistence, queue or integrated review UI. |

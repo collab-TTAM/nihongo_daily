@@ -353,4 +353,96 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('GrammarQuizAttempt', () {
+    GrammarQuizSession completedSession() {
+      final round = const GrammarQuizBuilder().build(level: 'N5', entries: _entries());
+      var session = GrammarQuizSession(round);
+      for (final question in round.questions) {
+        session = session.answer(
+          questionId: question.questionId,
+          optionId: question.correctOptionId,
+        );
+        session = session.next(question.questionId);
+      }
+      return session;
+    }
+
+    test('captures a complete immutable owner-free snapshot', () {
+      final attempt = GrammarQuizAttempt.fromSession(
+        eventId: '123e4567-e89b-42d3-a456-426614174000',
+        completedAt: DateTime.utc(2026, 12, 2, 3, 0, 0, 123, 456),
+        session: completedSession(),
+      );
+      final payload = attempt.toJson();
+      expect(payload['format_version'], 'nd-grammar-quiz-attempt-1');
+      expect(payload.containsKey('owner_id'), isFalse);
+      expect(payload.containsKey('score'), isFalse);
+      expect(payload.containsKey('is_correct'), isFalse);
+      expect(attempt.answers, hasLength(5));
+      expect(attempt.answers.first.choiceVersions, [1, 1, 1, 1]);
+      expect(GrammarQuizAttempt.fromJson(payload).toJson(), payload);
+      expect(() => attempt.answers.add(attempt.answers.first), throwsUnsupportedError);
+      expect(() => attempt.answers.first.choiceIds.add(_ids.first), throwsUnsupportedError);
+      expect(() => attempt.answers.first.choiceVersions.add(2), throwsUnsupportedError);
+    });
+
+    test('rejects incomplete rounds and altered snapshot fields', () {
+      final round = const GrammarQuizBuilder().build(level: 'N5', entries: _entries());
+      var incomplete = GrammarQuizSession(round);
+      final first = round.questions.first;
+      incomplete = incomplete.answer(questionId: first.questionId, optionId: first.correctOptionId);
+      expect(
+        () => GrammarQuizAttempt.fromSession(
+          eventId: '123e4567-e89b-42d3-a456-426614174000',
+          completedAt: DateTime.utc(2026, 12, 2),
+          session: incomplete,
+        ),
+        throwsFormatException,
+      );
+
+      final attempt = GrammarQuizAttempt.fromSession(
+        eventId: '123e4567-e89b-42d3-a456-426614174000',
+        completedAt: DateTime.utc(2026, 12, 2),
+        session: completedSession(),
+      );
+      final extra = Map<String, Object>.of(attempt.toJson())..['score'] = 100;
+      expect(() => GrammarQuizAttempt.fromJson(extra), throwsFormatException);
+
+      final duplicateChoice = jsonDecode(jsonEncode(attempt.toJson())) as Map<String, dynamic>;
+      final firstAnswer = (duplicateChoice['answers'] as List<dynamic>).first as Map<String, dynamic>;
+      final choices = firstAnswer['choice_ids'] as List<dynamic>;
+      choices[3] = choices[0];
+      expect(() => GrammarQuizAttempt.fromJson(duplicateChoice), throwsFormatException);
+
+      final staleVersion = jsonDecode(jsonEncode(attempt.toJson())) as Map<String, dynamic>;
+      final staleAnswer = (staleVersion['answers'] as List<dynamic>).first as Map<String, dynamic>;
+      (staleAnswer['choice_versions'] as List<dynamic>)[0] = 2;
+      expect(() => GrammarQuizAttempt.fromJson(staleVersion), throwsFormatException);
+    });
+
+    test('requires canonical UTC and a selected original option', () {
+      final payload = jsonDecode(jsonEncode(
+        GrammarQuizAttempt.fromSession(
+          eventId: '123e4567-e89b-42d3-a456-426614174000',
+          completedAt: DateTime.utc(2026, 12, 2),
+          session: completedSession(),
+        ).toJson(),
+      )) as Map<String, dynamic>;
+      payload['completed_at'] = '2026-12-02T03:00:00+00:00';
+      expect(() => GrammarQuizAttempt.fromJson(payload), throwsFormatException);
+
+      final invalidSelection = jsonDecode(jsonEncode(
+        GrammarQuizAttempt.fromSession(
+          eventId: '123e4567-e89b-42d3-a456-426614174000',
+          completedAt: DateTime.utc(2026, 12, 2),
+          session: completedSession(),
+        ).toJson(),
+      )) as Map<String, dynamic>;
+      final answer = (invalidSelection['answers'] as List<dynamic>).first as Map<String, dynamic>;
+      answer['selected_option_id'] = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+      expect(() => GrammarQuizAttempt.fromJson(invalidSelection), throwsFormatException);
+    });
+  });
+
 }

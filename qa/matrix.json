@@ -689,6 +689,27 @@
       "limitation": "N5-only and local-only. No saved grammar attempts, mastery, SRS or study-minute credit; N4 remains unavailable and linguistic review is still required."
     },
     {
+      "id": "grammar-quiz-submit-rpc",
+      "status": "automated-baseline",
+      "scope": "Owner-derived grammar quiz receipts, exact target/distractor versions, active same-level patterns, replay/conflict, A/B RLS and native advisory-lock concurrency.",
+      "ci_job": "database",
+      "anchors": [
+        {
+          "path": "supabase/tests/grammar_quiz_attempts.sql",
+          "contains": "A first grammar attempt returns a server receipt"
+        },
+        {
+          "path": "scripts/test_grammar_quiz_attempt_concurrency.py",
+          "contains": "pg_stat_activity"
+        }
+      ],
+      "issues": [
+        13
+      ],
+      "reproduce": "On an empty disposable PostgreSQL 17 database: bash scripts/test_database.sh (see supabase/README.md)",
+      "limitation": "Native SQL role and advisory-lock fixtures are not hosted JWT/PostgREST or learner UI persistence; the N5 grammar screen remains local until its captured-session adapter is wired."
+    },
+    {
       "id": "quiz-targeted-review",
       "status": "automated-baseline",
       "scope": "Current-content weak-point cards open exactly one matching quiz item; owner/generation change, stale target and unavailable content fail closed; one-answer completion uses the existing durable journal and captured receipt.",
