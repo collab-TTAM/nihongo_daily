@@ -318,6 +318,22 @@
         {
           "path": "apps/flutter_app/test/features/daily_plan/study_session_recorder_test.dart",
           "contains": "manual retry reuses the exact immutable event after network failure"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/profile_local_plan_date_test.dart",
+          "contains": "profile date follows Vietnam timezone across exact local midnight"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/profile_local_plan_date_test.dart",
+          "contains": "IANA DST gap and fold do not shift the profile calendar day"
+        },
+        {
+          "path": "apps/flutter_app/test/features/daily_plan/daily_plan_session_feature_test.dart",
+          "contains": "ready profile timezone is read only after owner readiness"
+        },
+        {
+          "path": "apps/flutter_app/lib/features/daily_plan/application/daily_plan_session_feature.dart",
+          "contains": "fromReadyProfile"
         }
       ],
       "issues": [

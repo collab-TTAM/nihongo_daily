@@ -97,6 +97,15 @@ void main() {
         now: () => now,
       );
 
+  DailyPlanSessionFeature createProfileFeature({
+    String Function()? profileTimezone,
+  }) => DailyPlanSessionFeature.fromReadyProfile(
+    createReadySessionAdapter: createReadySessionAdapter,
+    profileTimezone: profileTimezone ?? () => 'Asia/Ho_Chi_Minh',
+    httpClient: network,
+    now: () => now,
+  );
+
   setUp(() {
     now = DateTime.utc(2026, 12, 1);
     authUser = _userA;
@@ -181,6 +190,57 @@ void main() {
       feature.dispose();
       // Disposing the feature must not sign out or close its borrowed SDK owner.
       expect(sdk.auth.currentSession, isNotNull);
+    },
+  );
+
+  test(
+    'ready profile timezone is read only after owner readiness',
+    () async {
+      now = DateTime.utc(2026, 12, 1, 17);
+      await login();
+      var timezoneReads = 0;
+      DailyPlanSessionFeature create() => createProfileFeature(
+        profileTimezone: () {
+          timezoneReads++;
+          return 'Asia/Ho_Chi_Minh';
+        },
+      );
+
+      expect(
+        create,
+        throwsA(
+          isA<DailyPlanFailure>().having(
+            (failure) => failure.code,
+            'code',
+            DailyPlanErrorCode.unauthorized,
+          ),
+        ),
+      );
+      expect(timezoneReads, 0);
+      expect(builderCalls, 0);
+
+      profileReady = true;
+      final feature = create();
+      expect(timezoneReads, 1);
+      expect(feature.profileDate.value, '2026-12-02');
+      expect(builderCalls, 1);
+      feature.dispose();
+    },
+  );
+
+  test(
+    'unknown ready profile timezone fails closed before any RPC',
+    () async {
+      now = DateTime.utc(2026, 12, 1, 17);
+      await login();
+      profileReady = true;
+
+      expect(
+        () => createProfileFeature(profileTimezone: () => 'Mars/Olympus'),
+        throwsFormatException,
+      );
+      expect(requests, isEmpty);
+      expect(builderCalls, 1);
     },
   );
 

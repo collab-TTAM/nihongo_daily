@@ -6,6 +6,7 @@ import 'package:supabase/supabase.dart';
 import '../data/daily_plan_repository.dart';
 import '../data/supabase_daily_plan_session_gateway.dart';
 import '../domain/daily_plan.dart';
+import '../domain/profile_local_plan_date.dart';
 import 'daily_plan_provider.dart';
 
 /// A builder accepted by the caller-owned Auth runtime's ready-session gate.
@@ -36,23 +37,70 @@ final class DailyPlanSessionFeature {
     required SupabaseDailyPlanSessionGateway gateway,
   }) : _gateway = gateway;
 
+  /// Compose with a date already resolved from the verified own profile.
+  ///
+  /// The owner factory still rejects construction before vault/profile
+  /// readiness; the default preview providers remain null.
   static DailyPlanSessionFeature fromReadySession({
     required DailyPlanReadySessionAdapterFactory createReadySessionAdapter,
     required DailyPlanDate profileDate,
     http.Client? httpClient,
     DateTime Function()? now,
     Duration requestTimeout = const Duration(seconds: 15),
+  }) => _create(
+    createReadySessionAdapter: createReadySessionAdapter,
+    resolveProfileDate: () => profileDate,
+    httpClient: httpClient,
+    now: now,
+    requestTimeout: requestTimeout,
+  );
+
+  /// Resolve the date from the ready profile's IANA timezone and current instant.
+  ///
+  /// [profileTimezone] is evaluated only inside the owner factory's builder,
+  /// after its vault and own-profile readiness checks. It must return the
+  /// verified profile timezone, never a learner-editable timezone.
+  static DailyPlanSessionFeature fromReadyProfile({
+    required DailyPlanReadySessionAdapterFactory createReadySessionAdapter,
+    required String Function() profileTimezone,
+    http.Client? httpClient,
+    DateTime Function()? now,
+    Duration requestTimeout = const Duration(seconds: 15),
   }) {
+    final clock = now ?? DateTime.now;
+    return _create(
+      createReadySessionAdapter: createReadySessionAdapter,
+      resolveProfileDate: () => ProfileLocalPlanDate.resolve(
+        profileTimezone: profileTimezone(),
+        instant: clock(),
+      ),
+      httpClient: httpClient,
+      now: clock,
+      requestTimeout: requestTimeout,
+    );
+  }
+
+  static DailyPlanSessionFeature _create({
+    required DailyPlanReadySessionAdapterFactory createReadySessionAdapter,
+    required DailyPlanDate Function() resolveProfileDate,
+    http.Client? httpClient,
+    DateTime Function()? now,
+    required Duration requestTimeout,
+  }) {
+    late final DailyPlanDate profileDate;
+    final clock = now ?? DateTime.now;
     final gateway = createReadySessionAdapter<SupabaseDailyPlanSessionGateway>(
-      (client, capturedGeneration, currentGeneration) =>
-          SupabaseDailyPlanSessionGateway(
-            client: client,
-            capturedGeneration: capturedGeneration,
-            currentGeneration: currentGeneration,
-            httpClient: httpClient,
-            now: now,
-            requestTimeout: requestTimeout,
-          ),
+      (client, capturedGeneration, currentGeneration) {
+        profileDate = resolveProfileDate();
+        return SupabaseDailyPlanSessionGateway(
+          client: client,
+          capturedGeneration: capturedGeneration,
+          currentGeneration: currentGeneration,
+          httpClient: httpClient,
+          now: clock,
+          requestTimeout: requestTimeout,
+        );
+      },
     );
     return DailyPlanSessionFeature._(
       repository: DailyPlanRepository(gateway),
