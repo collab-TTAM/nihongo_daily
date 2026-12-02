@@ -60,7 +60,7 @@ select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000001'
 select grammar_quiz_test.assert_true(auth.uid()='a1000000-0000-4000-8000-000000000001'::uuid,'authenticated fixture resolves owner A before first RPC');
 insert into grammar_quiz_test.responses select 'first',public.submit_grammar_quiz_attempt(request_json) from grammar_quiz_test.requests where label='valid';
 insert into grammar_quiz_test.responses select 'replay',public.submit_grammar_quiz_attempt(request_json) from grammar_quiz_test.requests where label='valid';
-insert into grammar_quiz_test.responses select label,public.submit_grammar_quiz_attempt(request_json) from grammar_quiz_test.requests where label not in ('valid','changed-replay');
+insert into grammar_quiz_test.responses select label,public.submit_grammar_quiz_attempt(request_json) from grammar_quiz_test.requests where label not in ('valid','changed-replay','second-a','second-b');
 insert into grammar_quiz_test.responses select 'changed-replay',public.submit_grammar_quiz_attempt(request_json) from grammar_quiz_test.requests where label='changed-replay';
 insert into grammar_quiz_test.responses select 'second-a',public.submit_grammar_quiz_attempt(request_json) from grammar_quiz_test.requests where label='second-a';
 insert into grammar_quiz_test.responses select 'history-a-page1',public.get_grammar_quiz_attempt_history('N5',null,null,1);

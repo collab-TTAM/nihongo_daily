@@ -58,9 +58,7 @@ class _PendingGrammarQuizAttemptsForSessionState
       skipLoadingOnRefresh: false,
       skipLoadingOnReload: false,
       loading: () => _panel([
-        const LinearProgressIndicator(
-          key: Key('pending-grammar-quiz-loading'),
-        ),
+        const LinearProgressIndicator(key: Key('pending-grammar-quiz-loading')),
         const SizedBox(height: 8),
         const Text('Đang kiểm tra lượt ngữ pháp đang chờ…'),
       ]),
@@ -100,8 +98,7 @@ class _PendingGrammarQuizAttemptsForSessionState
             )
           else ...[
             Text(
-              attempts.length.toString() +
-                  ' lượt ngữ pháp đang chờ đồng bộ',
+              attempts.length.toString() + ' lượt ngữ pháp đang chờ đồng bộ',
               key: const Key('pending-grammar-quiz-count'),
             ),
             for (final attempt in attempts) ...[
@@ -299,3 +296,4 @@ class _PendingGrammarRetryFailure {
   final String message;
   final bool retryable;
 }
+Formatted 1 file (1 changed) in 0.32 seconds.
