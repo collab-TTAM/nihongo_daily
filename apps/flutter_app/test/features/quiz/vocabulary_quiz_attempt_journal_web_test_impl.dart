@@ -102,7 +102,7 @@ GrammarQuizAttempt _grammarAttempt({int event = 1, int selectedIndex = 0}) {
     session = session.next(question.questionId);
   }
   return GrammarQuizAttempt.fromSession(
-    eventId: '60000000-0000-4000-8000-' + event.toString().padLeft(12, '0'),
+    eventId: '60000000-0000-4000-8000-${event.toString().padLeft(12, '0')}',
     completedAt: DateTime.utc(2026, 12, 2, 5, event),
     session: session,
   );
@@ -188,7 +188,7 @@ void runWebJournalTests() {
   test(
     'IndexedDB grammar journal survives close/reopen and isolates owner partitions',
     () async {
-      final grammarDatabase = databaseName + '-grammar';
+      final grammarDatabase = '$databaseName-grammar';
       final first = TransactionalGrammarQuizAttemptJournal(
         createIndexedDbQuizJournalTransactions(databaseName: grammarDatabase),
       );
@@ -210,7 +210,7 @@ void runWebJournalTests() {
     () async {
       final journal = TransactionalGrammarQuizAttemptJournal(
         createIndexedDbQuizJournalTransactions(
-          databaseName: databaseName + '-grammar-concurrent',
+          databaseName: '$databaseName-grammar-concurrent',
         ),
       );
       final first = _grammarAttempt(event: 1);

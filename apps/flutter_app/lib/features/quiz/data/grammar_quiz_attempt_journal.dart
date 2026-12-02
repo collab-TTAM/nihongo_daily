@@ -16,7 +16,7 @@ final class GrammarQuizJournalFailure implements Exception {
   final GrammarQuizJournalError code;
 
   @override
-  String toString() => 'GrammarQuizJournalFailure(' + code.name + ')';
+  String toString() => 'GrammarQuizJournalFailure(${code.name})';
 }
 
 abstract interface class GrammarQuizAttemptJournal {
@@ -187,7 +187,7 @@ final class TransactionalGrammarQuizAttemptJournal
           throw const FormatException();
         }
         final attempt = GrammarQuizAttempt.fromJson(item['attempt']);
-        if (!seen.add(ownerId + '|' + attempt.eventId)) {
+        if (!seen.add('$ownerId|${attempt.eventId}')) {
           throw const FormatException();
         }
         records.add(

@@ -46,7 +46,7 @@ GrammarQuizAttempt _attempt({
     session = session.next(question.questionId);
   }
   return GrammarQuizAttempt.fromSession(
-    eventId: '60000000-0000-4000-8000-' + event.toString().padLeft(12, '0'),
+    eventId: '60000000-0000-4000-8000-${event.toString().padLeft(12, '0')}',
     completedAt: DateTime.utc(2026, 12, 2, 5, minute),
     session: session,
   );
@@ -148,7 +148,7 @@ void main() {
   });
 
   test('corrupt grammar state fails closed and is not deleted', () async {
-    final state = File(root.path + '/journal.json');
+    final state = File('${root.path}/journal.json');
     await state.writeAsString('not-json');
     final journal = _journal(root);
 
@@ -169,7 +169,7 @@ void main() {
   test(
     'grammar filesystem failure is mapped to a safe storage error',
     () async {
-      final blocker = File(root.path + '/not-a-directory');
+      final blocker = File('${root.path}/not-a-directory');
       await blocker.writeAsString('occupied');
       final journal = TransactionalGrammarQuizAttemptJournal(
         FileQuizJournalTransactions(root: Directory(blocker.path)),
