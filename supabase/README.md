@@ -45,7 +45,7 @@ connection is requested by the tests.
 - `service_role` is trusted and bypasses RLS. It gets explicit DML grants, not
   TRUNCATE. Keep it backend-only and verify end-user identity before every write.
 - Functions default to invoker with an empty `search_path` and qualified tables.
-  The two explicitly exposed quiz RPCs are SECURITY DEFINER with empty
+  The four explicitly exposed quiz RPCs are SECURITY DEFINER with empty
   `search_path`, fully qualified references and owner derivation from
   `auth.uid()`: the submit RPC writes only validated append-only receipts, and
   the read-only history RPC returns a bounded projection for that same owner.
@@ -111,3 +111,12 @@ normalization and actual timestamp conversion. Use the stored timezone for plans
 Issue #7 adds private AI receipt lookup/dispatch-claim/token-completion helpers and
 native claim-race/security tests. No deployed conversation/AI runtime is implied;
 see `../docs/AI_BOUNDARY.md` for required validation/transaction/recovery binding.
+
+
+## Grammar quiz history
+
+`get_grammar_quiz_attempt_history` is an additive read-only SECURITY DEFINER
+RPC. It derives the owner from `auth.uid()`, requires the caller's profile,
+validates a bounded keyset cursor, returns only server-validated answer
+snapshots, and grants EXECUTE only to `authenticated`. It does not change
+the existing table grants, RLS policy, append-only trigger or submit RPC.

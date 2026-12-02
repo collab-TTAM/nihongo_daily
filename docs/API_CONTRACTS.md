@@ -80,9 +80,21 @@ function has an empty search path, fully qualified references, an explicit
 `auth.uid()` owner predicate and EXECUTE granted only to authenticated. Direct
 table grants and RLS remain unchanged.
 
-This is a database read component only. Flutter still has no captured-session
-history repository, durable client retry queue or data-backed Progress route; the
-default /quiz save-success state remains disabled.
+The captured-session vocabulary history adapter now powers `/progress`; its default
+session provider remains null. The additive grammar history RPC below is available
+for the next captured-session Flutter adapter and Progress projection.
+
+The read-only `get_grammar_quiz_attempt_history` RPC uses the same owner-derived
+contract for immutable grammar receipts. It accepts N5/N4, a paired timestamp/event
+cursor and a page size of 1–100 (default 50). The cursor must identify a receipt
+owned by the current `auth.uid()` at the requested level. Pages are ordered by
+descending `(completed_at, client_event_id)`, including deterministic tie
+ordering. Each item exposes only event ID, level, completion time, counts and the
+server-validated answer-result snapshot. It never returns owner IDs, raw requests,
+stored responses or creation metadata. The SECURITY DEFINER function has an
+empty search path, qualified table references, an explicit owner predicate and
+EXECUTE only for authenticated. Existing table grants/RLS and append-only rules
+are unchanged. TEST ONLY SQL role fixtures are not hosted JWT/PostgREST proof.
 
 ## Kanji and AI
 

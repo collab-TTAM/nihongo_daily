@@ -686,7 +686,7 @@
         13
       ],
       "reproduce": "In apps/flutter_app with Flutter 3.35.4: flutter pub get --enforce-lockfile; flutter test test/features/quiz/grammar_quiz_test.dart",
-      "limitation": "N5-only. Captured-session submission and manual same-device pending recovery are implemented in PR #43; no grammar history projection, hosted learner proof, mastery, SRS or study-minute credit. N4 remains unavailable and independent linguistic review is outstanding."
+      "limitation": "N5-only. Captured-session submission and manual same-device recovery are implemented; an owner-derived read-only grammar history RPC is available, but the Flutter history adapter/Progress projection, hosted learner proof, mastery, SRS and study-minute credit remain pending. N4 remains unavailable and independent linguistic review is outstanding."
     },
     {
       "id": "grammar-quiz-submit-rpc",
@@ -757,7 +757,7 @@
         13
       ],
       "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/grammar_quiz_attempt_repository_test.dart",
-      "limitation": "The captured-session adapter is now wired to the N5 grammar completion UI and manual pending-recovery panel. Widget/fixture evidence does not prove hosted signed-JWT/PostgREST, multi-device sync, grammar history, mastery, SRS or study credit; the default session provider remains null."
+      "limitation": "The captured-session adapter is wired to N5 completion and manual pending recovery; the additive read-only grammar history RPC is available, but Flutter history projection, hosted signed-JWT/PostgREST, multi-device sync, mastery, SRS and study credit remain pending. Default session provider remains null."
     },
     {
       "id": "grammar-quiz-attempt-journal",
@@ -828,6 +828,28 @@
       ],
       "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/grammar_quiz_test.dart",
       "limitation": "Widget/fixture capability tests are not hosted signed-JWT/PostgREST/RLS learner proof, multi-device reconciliation, grammar history, certified mastery, SRS or study credit. The default captured-session provider remains null."
+    },
+    {
+      "id": "grammar-quiz-history-rpc",
+      "status": "automated-baseline",
+      "scope": "Authenticated owner-derived, read-only grammar quiz history with bounded keyset pagination, stable tie ordering, server-validated answer snapshots and restricted privileges",
+      "ci_job": "database",
+      "anchors": [
+        {
+          "path": "supabase/tests/grammar_quiz_attempts.sql",
+          "contains": "A grammar history page uses stable descending timestamp/event order"
+        },
+        {
+          "path": "supabase/tests/grammar_quiz_attempts.sql",
+          "contains": "grammar history rejects a cursor owned by another account"
+        }
+      ],
+      "issues": [
+        13,
+        18
+      ],
+      "reproduce": "On an empty disposable PostgreSQL 17 database: bash scripts/test_database.sh (see supabase/README.md)",
+      "limitation": "TEST ONLY SQL role fixtures verify auth.uid(), owner predicates, pagination and grants; they are not hosted signed-JWT/PostgREST evidence or captured-session Flutter integration. The default captured-session provider remains null."
     }
   ],
   "findings": [

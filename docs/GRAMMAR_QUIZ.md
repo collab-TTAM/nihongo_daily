@@ -44,7 +44,7 @@ capability. A completed round is written to the local owner partition before RPC
 dispatch and acknowledged only after a strictly validated receipt and a still
 current owner/generation. Saved success displays the server receipt separately
 from the provisional local score. The default session provider remains null.
-No grammar history projection or hosted JWT/PostgREST proof is included.
+The additive owner-derived read-only grammar history RPC is now available with bounded keyset pagination and server-validated answer snapshots. The captured-session Flutter history adapter and Progress projection remain pending; hosted JWT/PostgREST proof is not included.
 N4 remains unavailable in the current core bundle and no Pro-owned N4 content
 is changed.
 

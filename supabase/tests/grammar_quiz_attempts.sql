@@ -45,6 +45,15 @@ insert into grammar_quiz_test.requests select 'old-date',jsonb_set(jsonb_set(req
 insert into grammar_quiz_test.requests select 'empty',jsonb_set(jsonb_set(request_json,'{event_id}','"a3000000-0000-4000-8000-000000000012"'::jsonb),'{answers}','[]'::jsonb) from grammar_quiz_test.requests where label='valid';
 insert into grammar_quiz_test.requests select 'wrong-format',jsonb_set(jsonb_set(request_json,'{event_id}','"a3000000-0000-4000-8000-000000000013"'::jsonb),'{format_version}','"nd-grammar-quiz-attempt-2"'::jsonb) from grammar_quiz_test.requests where label='valid';
 insert into grammar_quiz_test.requests select 'wrong-level',jsonb_set(jsonb_set(request_json,'{event_id}','"a3000000-0000-4000-8000-000000000014"'::jsonb),'{level}','"N3"'::jsonb) from grammar_quiz_test.requests where label='valid';
+insert into grammar_quiz_test.requests select 'second-a',
+  jsonb_set(jsonb_set(request_json,'{event_id}','"a3000000-0000-4000-8000-000000000015"'::jsonb),
+    '{completed_at}','"2026-12-01T05:00:00.000Z"'::jsonb)
+  from grammar_quiz_test.requests where label='valid';
+insert into grammar_quiz_test.requests select 'second-b',
+  jsonb_set(jsonb_set(request_json,'{event_id}','"a3000000-0000-4000-8000-000000000016"'::jsonb),
+    '{completed_at}','"2026-12-01T05:00:00.000Z"'::jsonb)
+  from grammar_quiz_test.requests where label='valid';
+
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000001',true);
@@ -53,6 +62,18 @@ insert into grammar_quiz_test.responses select 'first',public.submit_grammar_qui
 insert into grammar_quiz_test.responses select 'replay',public.submit_grammar_quiz_attempt(request_json) from grammar_quiz_test.requests where label='valid';
 insert into grammar_quiz_test.responses select label,public.submit_grammar_quiz_attempt(request_json) from grammar_quiz_test.requests where label not in ('valid','changed-replay');
 insert into grammar_quiz_test.responses select 'changed-replay',public.submit_grammar_quiz_attempt(request_json) from grammar_quiz_test.requests where label='changed-replay';
+insert into grammar_quiz_test.responses select 'second-a',public.submit_grammar_quiz_attempt(request_json) from grammar_quiz_test.requests where label='second-a';
+insert into grammar_quiz_test.responses select 'history-a-page1',public.get_grammar_quiz_attempt_history('N5',null,null,1);
+insert into grammar_quiz_test.responses select 'history-a-page2',public.get_grammar_quiz_attempt_history(
+  'N5',
+  (select (response_json->'next_cursor'->>'completed_at')::timestamptz from grammar_quiz_test.responses where label='history-a-page1'),
+  (select (response_json->'next_cursor'->>'event_id')::uuid from grammar_quiz_test.responses where label='history-a-page1'),
+  1
+);
+insert into grammar_quiz_test.responses select 'history-a-invalid-level',public.get_grammar_quiz_attempt_history('N3',null,null,1);
+insert into grammar_quiz_test.responses select 'history-a-invalid-limit',public.get_grammar_quiz_attempt_history('N5',null,null,101);
+insert into grammar_quiz_test.responses select 'history-a-partial-cursor',public.get_grammar_quiz_attempt_history('N5','2026-12-01T05:00:00Z'::timestamptz,null,1);
+
 select grammar_quiz_test.assert_true((select response_json->>'format_version'='nd-grammar-quiz-attempt-result-1' from grammar_quiz_test.responses where label='first'),'A first grammar attempt returns a server receipt');
 select grammar_quiz_test.assert_true((select count(client_event_id)=1 from public.grammar_quiz_attempt_events),'A sees one own immutable grammar event after replay and invalid inputs');
 select grammar_quiz_test.expect_error('select request_json from public.grammar_quiz_attempt_events','42501','authenticated cannot read raw grammar attempt requests');
@@ -62,11 +83,25 @@ select grammar_quiz_test.expect_error('update public.grammar_quiz_attempt_events
 select grammar_quiz_test.expect_error('delete from public.grammar_quiz_attempt_events','42501','authenticated cannot delete grammar events directly');
 select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000002',true);
 insert into grammar_quiz_test.responses select 'owner-b',public.submit_grammar_quiz_attempt(request_json) from grammar_quiz_test.requests where label='valid';
+insert into grammar_quiz_test.responses select 'owner-b-second',public.submit_grammar_quiz_attempt(request_json) from grammar_quiz_test.requests where label='second-b';
+insert into grammar_quiz_test.responses select 'history-b-page1',public.get_grammar_quiz_attempt_history('N5',null,null,1);
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000001',true);
+insert into grammar_quiz_test.responses select 'history-a-foreign-cursor',public.get_grammar_quiz_attempt_history(
+  'N5',
+  (select (response_json->'next_cursor'->>'completed_at')::timestamptz from grammar_quiz_test.responses where label='history-b-page1'),
+  (select (response_json->'next_cursor'->>'event_id')::uuid from grammar_quiz_test.responses where label='history-b-page1'),
+  1
+);
+
 select grammar_quiz_test.assert_true((select count(client_event_id)=1 from public.grammar_quiz_attempt_events),'B sees only B event even when reusing A event UUID');
 select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000003',true);
 insert into grammar_quiz_test.responses select 'missing-profile',public.submit_grammar_quiz_attempt(request_json) from grammar_quiz_test.requests where label='valid';
+insert into grammar_quiz_test.responses select 'missing-profile-history',public.get_grammar_quiz_attempt_history('N5',null,null,1);
+
 select set_config('request.jwt.claim.sub','',true);
 insert into grammar_quiz_test.responses select 'missing-auth',public.submit_grammar_quiz_attempt(request_json) from grammar_quiz_test.requests where label='valid';
+insert into grammar_quiz_test.responses select 'missing-auth-history',public.get_grammar_quiz_attempt_history('N5',null,null,1);
+
 reset role;
 
 select grammar_quiz_test.assert_true((select response_json=(select response_json from grammar_quiz_test.responses where label='replay') from grammar_quiz_test.responses where label='first'),'A exact replay returns the original receipt');
@@ -83,6 +118,52 @@ select grammar_quiz_test.assert_true(
 );
 select grammar_quiz_test.assert_true((select response_json->>'code'='UNAUTHORIZED' from grammar_quiz_test.responses where label='missing-profile'),'missing profile cannot submit grammar attempts');
 select grammar_quiz_test.assert_true((select response_json->>'code'='UNAUTHORIZED' from grammar_quiz_test.responses where label='missing-auth'),'missing Auth cannot submit grammar attempts');
-select grammar_quiz_test.assert_true((select count(*)=2 from public.grammar_quiz_attempt_events),'A and B have two isolated event receipts');
+select grammar_quiz_test.assert_true((select count(*)=4 from public.grammar_quiz_attempt_events),'A and B each have two isolated event receipts');
+select grammar_quiz_test.assert_true(
+  (select response_json->>'format_version'='nd-grammar-quiz-attempt-history-1'
+      and response_json->>'level'='N5'
+      and response_json->>'has_more'='true'
+      and jsonb_array_length(response_json->'items')=1
+      and response_json->'items'->0->>'event_id'='a3000000-0000-4000-8000-000000000015'
+      and response_json->'next_cursor'->>'event_id'='a3000000-0000-4000-8000-000000000015'
+   from grammar_quiz_test.responses where label='history-a-page1'),
+  'A grammar history page uses stable descending timestamp/event order'
+);
+select grammar_quiz_test.assert_true(
+  (select response_json->>'has_more'='false'
+      and response_json->'next_cursor'='null'::jsonb
+      and response_json->'items'->0->>'event_id'='a3000000-0000-4000-8000-000000000001'
+   from grammar_quiz_test.responses where label='history-a-page2'),
+  'A grammar history cursor returns the next page exactly once'
+);
+select grammar_quiz_test.assert_true(
+  (select jsonb_array_length(response_json->'items')=1
+      and jsonb_array_length(response_json->'items'->0->'answer_results')=2
+      and response_json->'items'->0->'answer_results'->0->>'is_correct'='true'
+      and response_json->'items'->0->'answer_results'->1->>'is_correct'='false'
+      and (select count(*)=6 from jsonb_object_keys(response_json->'items'->0))
+      and not ((response_json->'items'->0) ?| array['user_id','request_json','response_json','created_at'])
+   from grammar_quiz_test.responses where label='history-a-page1'),
+  'A grammar history returns only the server-validated answer projection'
+);
+select grammar_quiz_test.assert_true(
+  (select response_json->'items'->0->>'event_id'='a3000000-0000-4000-8000-000000000016'
+      and response_json->>'has_more'='true'
+   from grammar_quiz_test.responses where label='history-b-page1'),
+  'B grammar history is owner-isolated from A'
+);
+select grammar_quiz_test.assert_true((select response_json->>'code'='VALIDATION_FAILURE' from grammar_quiz_test.responses where label='history-a-invalid-level'),'grammar history rejects unsupported levels');
+select grammar_quiz_test.assert_true((select response_json->>'code'='VALIDATION_FAILURE' from grammar_quiz_test.responses where label='history-a-invalid-limit'),'grammar history bounds page size');
+select grammar_quiz_test.assert_true((select response_json->>'code'='VALIDATION_FAILURE' from grammar_quiz_test.responses where label='history-a-partial-cursor'),'grammar history requires a complete cursor pair');
+select grammar_quiz_test.assert_true((select response_json->>'code'='VALIDATION_FAILURE' from grammar_quiz_test.responses where label='history-a-foreign-cursor'),'grammar history rejects a cursor owned by another account');
+select grammar_quiz_test.assert_true((select response_json->>'code'='UNAUTHORIZED' from grammar_quiz_test.responses where label='missing-profile-history'),'grammar history requires an owned profile');
+select grammar_quiz_test.assert_true((select response_json->>'code'='UNAUTHORIZED' from grammar_quiz_test.responses where label='missing-auth-history'),'grammar history requires Auth');
+select grammar_quiz_test.assert_true(
+  has_function_privilege('authenticated','public.get_grammar_quiz_attempt_history(text,timestamp with time zone,uuid,integer)','EXECUTE')
+  and not has_function_privilege('anon','public.get_grammar_quiz_attempt_history(text,timestamp with time zone,uuid,integer)','EXECUTE')
+  and not has_function_privilege('service_role','public.get_grammar_quiz_attempt_history(text,timestamp with time zone,uuid,integer)','EXECUTE'),
+  'grammar history RPC execute is authenticated-only'
+);
+
 select grammar_quiz_test.assert_true((select review_count=0 and correct_count=0 and incorrect_count=0 from public.user_learning_items where id='a4000000-0000-4000-8000-000000000001'),'grammar quiz receipts do not mutate SRS counters');
 rollback;
