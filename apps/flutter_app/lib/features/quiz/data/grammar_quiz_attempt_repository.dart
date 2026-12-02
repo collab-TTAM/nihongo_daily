@@ -180,7 +180,8 @@ final class CapturedGrammarQuizAttemptRepository
       case GrammarQuizJournalError.full:
         return const GrammarQuizAttemptRepositoryFailure(
           code: 'LOCAL_STORAGE_FULL',
-          messageVi: 'Hàng đợi luyện ngữ pháp trên thiết bị đã đầy. Chưa gửi lượt mới.',
+          messageVi:
+              'Hàng đợi luyện ngữ pháp trên thiết bị đã đầy. Chưa gửi lượt mới.',
           retryable: false,
         );
       case GrammarQuizJournalError.corrupt:
@@ -376,3 +377,4 @@ Map<String, Object?> _strictObject(Object? value, Set<String> fields) {
   }
   return result;
 }
+Formatted 1 file (1 changed) in 0.32 seconds.

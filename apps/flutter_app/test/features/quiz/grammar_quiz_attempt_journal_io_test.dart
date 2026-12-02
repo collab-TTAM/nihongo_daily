@@ -85,46 +85,52 @@ void main() {
     },
   );
 
-  test('isolates grammar owners and acknowledges only the matching event', () async {
-    final journal = _journal(root);
-    final attempt = _attempt();
-    await journal.enqueue(_ownerA, attempt);
+  test(
+    'isolates grammar owners and acknowledges only the matching event',
+    () async {
+      final journal = _journal(root);
+      final attempt = _attempt();
+      await journal.enqueue(_ownerA, attempt);
 
-    expect(await journal.loadPending(_ownerB), isEmpty);
-    await journal.acknowledge(_ownerB, attempt.eventId);
-    expect(await journal.loadPending(_ownerA), hasLength(1));
+      expect(await journal.loadPending(_ownerB), isEmpty);
+      await journal.acknowledge(_ownerB, attempt.eventId);
+      expect(await journal.loadPending(_ownerA), hasLength(1));
 
-    await journal.acknowledge(_ownerA, attempt.eventId);
-    expect(await journal.loadPending(_ownerA), isEmpty);
-    await journal.close();
-  });
+      await journal.acknowledge(_ownerA, attempt.eventId);
+      expect(await journal.loadPending(_ownerA), isEmpty);
+      await journal.close();
+    },
+  );
 
-  test('exact grammar replay is idempotent and changed payload conflicts', () async {
-    final journal = _journal(root);
-    final attempt = _attempt();
-    await journal.enqueue(_ownerA, attempt);
-    await journal.enqueue(_ownerA, attempt);
+  test(
+    'exact grammar replay is idempotent and changed payload conflicts',
+    () async {
+      final journal = _journal(root);
+      final attempt = _attempt();
+      await journal.enqueue(_ownerA, attempt);
+      await journal.enqueue(_ownerA, attempt);
 
-    final changed = _attempt(selectedIndex: 1);
-    final changedWithSameId = GrammarQuizAttempt(
-      eventId: attempt.eventId,
-      level: changed.level,
-      completedAt: attempt.completedAt,
-      answers: changed.answers,
-    );
-    await expectLater(
-      journal.enqueue(_ownerA, changedWithSameId),
-      throwsA(
-        isA<GrammarQuizJournalFailure>().having(
-          (error) => error.code,
-          'code',
-          GrammarQuizJournalError.conflict,
+      final changed = _attempt(selectedIndex: 1);
+      final changedWithSameId = GrammarQuizAttempt(
+        eventId: attempt.eventId,
+        level: changed.level,
+        completedAt: attempt.completedAt,
+        answers: changed.answers,
+      );
+      await expectLater(
+        journal.enqueue(_ownerA, changedWithSameId),
+        throwsA(
+          isA<GrammarQuizJournalFailure>().having(
+            (error) => error.code,
+            'code',
+            GrammarQuizJournalError.conflict,
+          ),
         ),
-      ),
-    );
-    expect(await journal.loadPending(_ownerA), hasLength(1));
-    await journal.close();
-  });
+      );
+      expect(await journal.loadPending(_ownerA), hasLength(1));
+      await journal.close();
+    },
+  );
 
   test('two grammar journal instances serialize concurrent updates', () async {
     final first = _journal(root);
@@ -160,23 +166,27 @@ void main() {
     await journal.close();
   });
 
-  test('grammar filesystem failure is mapped to a safe storage error', () async {
-    final blocker = File(root.path + '/not-a-directory');
-    await blocker.writeAsString('occupied');
-    final journal = TransactionalGrammarQuizAttemptJournal(
-      FileQuizJournalTransactions(root: Directory(blocker.path)),
-    );
+  test(
+    'grammar filesystem failure is mapped to a safe storage error',
+    () async {
+      final blocker = File(root.path + '/not-a-directory');
+      await blocker.writeAsString('occupied');
+      final journal = TransactionalGrammarQuizAttemptJournal(
+        FileQuizJournalTransactions(root: Directory(blocker.path)),
+      );
 
-    await expectLater(
-      journal.loadPending(_ownerA),
-      throwsA(
-        isA<GrammarQuizJournalFailure>().having(
-          (error) => error.code,
-          'code',
-          GrammarQuizJournalError.unavailable,
+      await expectLater(
+        journal.loadPending(_ownerA),
+        throwsA(
+          isA<GrammarQuizJournalFailure>().having(
+            (error) => error.code,
+            'code',
+            GrammarQuizJournalError.unavailable,
+          ),
         ),
-      ),
-    );
-    await journal.close();
-  });
+      );
+      await journal.close();
+    },
+  );
 }
+Formatted 1 file (1 changed) in 0.27 seconds.

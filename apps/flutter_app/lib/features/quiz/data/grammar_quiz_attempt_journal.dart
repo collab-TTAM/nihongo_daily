@@ -27,7 +27,10 @@ abstract interface class GrammarQuizAttemptJournal {
 }
 
 final class _OwnedGrammarQuizAttempt {
-  const _OwnedGrammarQuizAttempt({required this.ownerId, required this.attempt});
+  const _OwnedGrammarQuizAttempt({
+    required this.ownerId,
+    required this.attempt,
+  });
 
   final String ownerId;
   final GrammarQuizAttempt attempt;
@@ -165,10 +168,10 @@ final class TransactionalGrammarQuizAttemptJournal
       );
     }
     try {
-      final state = _strictObject(
-        jsonDecode(current),
-        {'format_version', 'records'},
-      );
+      final state = _strictObject(jsonDecode(current), {
+        'format_version',
+        'records',
+      });
       final rawRecords = state['records'];
       if (state['format_version'] != formatVersion ||
           rawRecords is! List ||
@@ -187,7 +190,9 @@ final class TransactionalGrammarQuizAttemptJournal
         if (!seen.add(ownerId + '|' + attempt.eventId)) {
           throw const FormatException();
         }
-        records.add(_OwnedGrammarQuizAttempt(ownerId: ownerId, attempt: attempt));
+        records.add(
+          _OwnedGrammarQuizAttempt(ownerId: ownerId, attempt: attempt),
+        );
       }
       final counts = <String, int>{};
       for (final record in records) {
@@ -214,9 +219,7 @@ final class TransactionalGrammarQuizAttemptJournal
       ],
     });
     if (encoded.length > maxEncodedBytes) {
-      throw const VocabularyQuizJournalFailure(
-        VocabularyQuizJournalError.full,
-      );
+      throw const VocabularyQuizJournalFailure(VocabularyQuizJournalError.full);
     }
     return encoded;
   }
@@ -255,3 +258,4 @@ final class TransactionalGrammarQuizAttemptJournal
     }
   }
 }
+Formatted 1 file (1 changed) in 0.32 seconds.

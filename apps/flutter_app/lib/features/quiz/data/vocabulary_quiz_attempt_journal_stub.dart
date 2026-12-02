@@ -16,6 +16,6 @@ final class _UnavailableQuizJournalTransactions
 QuizJournalTransactions createQuizJournalTransactions() =>
     _UnavailableQuizJournalTransactions();
 
-
 QuizJournalTransactions createGrammarQuizJournalTransactions() =>
     _UnavailableQuizJournalTransactions();
+Formatted 1 file (1 changed) in 0.21 seconds.

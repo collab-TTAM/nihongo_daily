@@ -114,7 +114,6 @@ Map<String, Object?> _receipt(GrammarQuizAttempt attempt) => {
   'correct_count': attempt.answers.length,
 };
 
-
 final class _MemoryGrammarQuizAttemptJournal
     implements GrammarQuizAttemptJournal {
   final Map<String, Map<String, GrammarQuizAttempt>> _records = {};
@@ -135,8 +134,9 @@ final class _MemoryGrammarQuizAttemptJournal
         jsonEncode(existing.toJson()) != jsonEncode(attempt.toJson())) {
       throw const GrammarQuizJournalFailure(GrammarQuizJournalError.conflict);
     }
-    ownerRecords[attempt.eventId] =
-        GrammarQuizAttempt.fromJson(attempt.toJson());
+    ownerRecords[attempt.eventId] = GrammarQuizAttempt.fromJson(
+      attempt.toJson(),
+    );
   }
 
   @override
@@ -325,26 +325,29 @@ void main() {
     expect(container.read(grammarQuizAttemptRepositoryProvider), isNull);
   });
 
-  test('journal writes the immutable attempt before RPC and acknowledges a valid receipt', () async {
-    final attempt = _attempt();
-    final journal = _MemoryGrammarQuizAttemptJournal();
-    var pendingDuringRpc = 0;
-    final repository = CapturedGrammarQuizAttemptRepository(
-      journal: journal,
-      captureSession: () => _captured(
-        rpc: (_, __) async {
-          pendingDuringRpc = (await journal.loadPending(_owner)).length;
-          return _receipt(attempt);
-        },
-      ),
-    );
+  test(
+    'journal writes the immutable attempt before RPC and acknowledges a valid receipt',
+    () async {
+      final attempt = _attempt();
+      final journal = _MemoryGrammarQuizAttemptJournal();
+      var pendingDuringRpc = 0;
+      final repository = CapturedGrammarQuizAttemptRepository(
+        journal: journal,
+        captureSession: () => _captured(
+          rpc: (_, __) async {
+            pendingDuringRpc = (await journal.loadPending(_owner)).length;
+            return _receipt(attempt);
+          },
+        ),
+      );
 
-    final saved = await repository.submit(attempt);
+      final saved = await repository.submit(attempt);
 
-    expect(pendingDuringRpc, 1);
-    expect(saved.receipt.eventId, attempt.eventId);
-    expect(await journal.loadPending(_owner), isEmpty);
-  });
+      expect(pendingDuringRpc, 1);
+      expect(saved.receipt.eventId, attempt.eventId);
+      expect(await journal.loadPending(_owner), isEmpty);
+    },
+  );
 
   test('journal write failure prevents RPC dispatch', () async {
     final journal = _MemoryGrammarQuizAttemptJournal()..failEnqueue = true;
@@ -370,104 +373,123 @@ void main() {
     expect(calls, 0);
   });
 
-  test('uncertain RPC response retains the same event ID and payload for retry', () async {
-    final attempt = _attempt();
-    final journal = _MemoryGrammarQuizAttemptJournal();
-    final requests = <Map<String, Object?>>[];
-    var unavailable = true;
-    final repository = CapturedGrammarQuizAttemptRepository(
-      journal: journal,
-      captureSession: () => _captured(
-        rpc: (_, parameters) async {
-          requests.add(
-            Map<String, Object?>.from(parameters['p_request']! as Map),
-          );
-          if (unavailable) throw StateError('refresh_token=private-value');
-          return _receipt(attempt);
-        },
-      ),
-    );
+  test(
+    'uncertain RPC response retains the same event ID and payload for retry',
+    () async {
+      final attempt = _attempt();
+      final journal = _MemoryGrammarQuizAttemptJournal();
+      final requests = <Map<String, Object?>>[];
+      var unavailable = true;
+      final repository = CapturedGrammarQuizAttemptRepository(
+        journal: journal,
+        captureSession: () => _captured(
+          rpc: (_, parameters) async {
+            requests.add(
+              Map<String, Object?>.from(parameters['p_request']! as Map),
+            );
+            if (unavailable) throw StateError('refresh_token=private-value');
+            return _receipt(attempt);
+          },
+        ),
+      );
 
-    await expectLater(
-      repository.submit(attempt),
-      throwsA(
-        isA<GrammarQuizAttemptRepositoryFailure>()
-            .having((error) => error.code, 'code', 'NETWORK_UNAVAILABLE')
-            .having((error) => error.toString().contains('private-value'), 'redacted', isFalse),
-      ),
-    );
-    expect(await journal.loadPending(_owner), hasLength(1));
-    unavailable = false;
-    final saved = await repository.submit(attempt);
+      await expectLater(
+        repository.submit(attempt),
+        throwsA(
+          isA<GrammarQuizAttemptRepositoryFailure>()
+              .having((error) => error.code, 'code', 'NETWORK_UNAVAILABLE')
+              .having(
+                (error) => error.toString().contains('private-value'),
+                'redacted',
+                isFalse,
+              ),
+        ),
+      );
+      expect(await journal.loadPending(_owner), hasLength(1));
+      unavailable = false;
+      final saved = await repository.submit(attempt);
 
-    expect(requests, hasLength(2));
-    expect(requests[0], requests[1]);
-    expect(saved.receipt.eventId, attempt.eventId);
-    expect(await journal.loadPending(_owner), isEmpty);
-  });
+      expect(requests, hasLength(2));
+      expect(requests[0], requests[1]);
+      expect(saved.receipt.eventId, attempt.eventId);
+      expect(await journal.loadPending(_owner), isEmpty);
+    },
+  );
 
-  test('local acknowledgement failure retains the pending grammar attempt for exact replay', () async {
-    final attempt = _attempt();
-    final journal = _MemoryGrammarQuizAttemptJournal()..failAcknowledge = true;
-    final requests = <Map<String, Object?>>[];
-    final repository = CapturedGrammarQuizAttemptRepository(
-      journal: journal,
-      captureSession: () => _captured(
-        rpc: (_, parameters) async {
-          requests.add(
-            Map<String, Object?>.from(parameters['p_request']! as Map),
-          );
-          return _receipt(attempt);
-        },
-      ),
-    );
+  test(
+    'local acknowledgement failure retains the pending grammar attempt for exact replay',
+    () async {
+      final attempt = _attempt();
+      final journal = _MemoryGrammarQuizAttemptJournal()
+        ..failAcknowledge = true;
+      final requests = <Map<String, Object?>>[];
+      final repository = CapturedGrammarQuizAttemptRepository(
+        journal: journal,
+        captureSession: () => _captured(
+          rpc: (_, parameters) async {
+            requests.add(
+              Map<String, Object?>.from(parameters['p_request']! as Map),
+            );
+            return _receipt(attempt);
+          },
+        ),
+      );
 
-    await expectLater(
-      repository.submit(attempt),
-      throwsA(
-        isA<GrammarQuizAttemptRepositoryFailure>()
-            .having((error) => error.code, 'code', 'LOCAL_STORAGE_UNAVAILABLE')
-            .having((error) => error.retryable, 'retryable', isTrue),
-      ),
-    );
-    expect(await journal.loadPending(_owner), hasLength(1));
+      await expectLater(
+        repository.submit(attempt),
+        throwsA(
+          isA<GrammarQuizAttemptRepositoryFailure>()
+              .having(
+                (error) => error.code,
+                'code',
+                'LOCAL_STORAGE_UNAVAILABLE',
+              )
+              .having((error) => error.retryable, 'retryable', isTrue),
+        ),
+      );
+      expect(await journal.loadPending(_owner), hasLength(1));
 
-    journal.failAcknowledge = false;
-    final replay = await repository.submit(attempt);
+      journal.failAcknowledge = false;
+      final replay = await repository.submit(attempt);
 
-    expect(requests, hasLength(2));
-    expect(requests[0], requests[1]);
-    expect(replay.receipt.eventId, attempt.eventId);
-    expect(await journal.loadPending(_owner), isEmpty);
-  });
+      expect(requests, hasLength(2));
+      expect(requests[0], requests[1]);
+      expect(replay.receipt.eventId, attempt.eventId);
+      expect(await journal.loadPending(_owner), isEmpty);
+    },
+  );
 
-  test('pending snapshots are owner-bound and capture the ready generation', () async {
-    final attempt = _attempt();
-    final journal = _MemoryGrammarQuizAttemptJournal();
-    await journal.enqueue(_owner, attempt);
-    const ownerB = '22222222-2222-4222-8222-222222222222';
-    final repositoryA = CapturedGrammarQuizAttemptRepository(
-      journal: journal,
-      captureSession: () => _captured(rpc: (_, __) async => _receipt(attempt)),
-    );
-    final repositoryB = CapturedGrammarQuizAttemptRepository(
-      journal: journal,
-      captureSession: () => _captured(
-        ownerId: ownerB,
-        generation: 8,
-        rpc: (_, __) async => _receipt(attempt),
-      ),
-    );
+  test(
+    'pending snapshots are owner-bound and capture the ready generation',
+    () async {
+      final attempt = _attempt();
+      final journal = _MemoryGrammarQuizAttemptJournal();
+      await journal.enqueue(_owner, attempt);
+      const ownerB = '22222222-2222-4222-8222-222222222222';
+      final repositoryA = CapturedGrammarQuizAttemptRepository(
+        journal: journal,
+        captureSession: () =>
+            _captured(rpc: (_, __) async => _receipt(attempt)),
+      );
+      final repositoryB = CapturedGrammarQuizAttemptRepository(
+        journal: journal,
+        captureSession: () => _captured(
+          ownerId: ownerB,
+          generation: 8,
+          rpc: (_, __) async => _receipt(attempt),
+        ),
+      );
 
-    final snapshotA = await repositoryA.loadPendingAttempts();
-    final snapshotB = await repositoryB.loadPendingAttempts();
+      final snapshotA = await repositoryA.loadPendingAttempts();
+      final snapshotB = await repositoryB.loadPendingAttempts();
 
-    expect(snapshotA.ownerId, _owner);
-    expect(snapshotA.generation, 7);
-    expect(snapshotA.attempts.single.toJson(), attempt.toJson());
-    expect(snapshotB.ownerId, ownerB);
-    expect(snapshotB.generation, 8);
-    expect(snapshotB.attempts, isEmpty);
-  });
-
+      expect(snapshotA.ownerId, _owner);
+      expect(snapshotA.generation, 7);
+      expect(snapshotA.attempts.single.toJson(), attempt.toJson());
+      expect(snapshotB.ownerId, ownerB);
+      expect(snapshotB.generation, 8);
+      expect(snapshotB.attempts, isEmpty);
+    },
+  );
 }
+Formatted 1 file (1 changed) in 0.36 seconds.

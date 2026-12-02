@@ -68,7 +68,6 @@ VocabularyQuizAttempt _attempt({int event = 1, int selectedIndex = 0}) {
   );
 }
 
-
 const _grammarIds = [
   '50000000-0000-4000-8000-000000000001',
   '50000000-0000-4000-8000-000000000002',
@@ -237,5 +236,5 @@ void runWebJournalTests() {
       await journal.close();
     },
   );
-
 }
+Formatted 1 file (1 changed) in 0.28 seconds.
