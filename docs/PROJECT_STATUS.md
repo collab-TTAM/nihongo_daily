@@ -1,5 +1,17 @@
 # PROJECT STATUS
 
+## Latest handoff — PR #43 captured-session grammar receipt adapter — 2026-12-02T06:25Z
+
+- Core run \`core-20261202T0607Z-pr43-grammar-captured-receipt-adapter\` is RELEASED. Branch \`automation/issue-13-n5-vocabulary-quiz\`; base main \`61604bc21da64a0dd94dbb97ba3c4b1d035430a6\`; source commit \`18034a679f940c62ffa7c8737299c3bb417ebd8a\`, parent \`6d0dc9775d402a8c5326e8c216f0acea1c1614c5\`.
+- Added \`CapturedGrammarQuizAttemptRepository\` for the existing owner-derived \`submit_grammar_quiz_attempt(p_request)\` RPC. It accepts only a caller-captured \`CapturedReadyQuizSession\`, sends no client owner ID, validates exact receipt format/event/level/completion/answer totals, and checks owner/generation before dispatch, after response and before receipt publication. Fixed safe Vietnamese errors do not echo raw server or transport details.
+- Added a Riverpod repository provider that remains null without a caller-injected current ready session. Added six tests for captured RPC shape, pre-dispatch stale session, late response after account replacement, receipt mismatch, redacted server/transport errors and default-null behavior.
+- Changed source/docs paths: \`apps/flutter_app/lib/features/quiz/data/grammar_quiz_attempt_repository.dart\` (new), \`apps/flutter_app/test/features/quiz/grammar_quiz_attempt_repository_test.dart\` (new), \`apps/flutter_app/lib/features/quiz/application/grammar_quiz_provider.dart\`, \`docs/GRAMMAR_QUIZ.md\`, \`qa/matrix.json\`, and this status file.
+- Recursive tree audit before source commit: 241 entries / 177 blobs. After source commit: 243 entries / 179 blobs; exactly two new Dart paths, zero removals, exactly three existing blobs changed (provider, grammar doc, QA matrix), 174 unchanged blobs preserved, and no path mode/type changes. \`create_tree\` used exact base tree \`3f3dfdd35a2a04e79690def5b02ddf85a3a0da44\`; source commit has one parent; \`update_ref(force=false, expected_sha=6d0dc9775d402a8c5326e8c216f0acea1c1614c5)\` succeeded and branch/tree readback matched.
+- Exact-head Actions [46823961023](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46823961023), attempt 1, targets source commit \`18034a679f940c62ffa7c8737299c3bb417ebd8a\`. At 06:25Z: database 8/8, AI boundary 12/12 and repo-sanity 14/14 SUCCESS; Flutter formatter was still IN_PROGRESS and Windows Flutter setup was still IN_PROGRESS. Pending steps/jobs are not passes. This cloud authoring runtime has no pinned Flutter/Dart SDK; no local format/analyze/test/build is claimed.
+- Limits are intentional: the grammar screen remains local-only and does not call the adapter or show saved success. No durable grammar retry journal, history RPC/projection, hosted signed-JWT/PostgREST proof, mastery, SRS or study-minute credit is claimed. Default Auth/save-success behavior is unchanged. N4/Pro-owned content and data paths are untouched.
+- Next: inspect all jobs/steps on the final exact status-updated HEAD; fix only observed failures. Then separately wire the grammar screen with a durable retry/recovery path. Keep PR #43 Draft and Issue #13 open until full acceptance and Personal Alpha gates are met.
+
+
 Current release target: Personal Alpha
 Overall status: IN_PROGRESS — starter baselines #1–#8 merged; real learner flows, N5/N4 expansion and live integrations remain outstanding.
 
