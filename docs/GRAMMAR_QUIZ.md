@@ -38,9 +38,10 @@ authenticated or service-role clients. Exact replay returns the original receipt
 changed payload under the same owner/event ID returns `SYNC_CONFLICT`. The RPC
 does not update SRS, `MASTERED`, study minutes or Daily Plan progress.
 
-This is a server receipt boundary only. The current `/grammar` screen remains
-local-only and must not display saved success; no captured-session adapter,
-history projection or hosted JWT/PostgREST proof is included in this increment.
+This is a server receipt boundary. A typed captured-session receipt adapter is
+now available in Draft PR #43, but the current `/grammar` screen remains local-only
+and must not display saved success until its UI integration is separately tested.
+No grammar history projection or hosted JWT/PostgREST proof is included.
 N4 remains unavailable in the current core bundle and no Pro-owned N4 content
 is changed.
 
@@ -48,8 +49,10 @@ is changed.
 
 This increment is N5-only. N4 remains explicitly unavailable and is not
 substituted with N5 data. Answers exist only in the mounted in-memory round;
-route exit/reload discards them. There is no server attempt RPC for grammar yet,
-so the screen never displays a saved-success state, awards mastery, changes SRS,
+route exit/reload discards them. The server submit RPC and a strict captured-session
+receipt adapter now exist, but the screen does not invoke them yet and must remain
+local-only. No grammar attempt history RPC or durable retry journal is included.
+The screen therefore never displays saved success, awards mastery, changes SRS,
 or grants study minutes/Daily Plan credit. Vocabulary quiz history and its
 server-backed progress projection remain separate.
 
@@ -70,3 +73,24 @@ flutter test test/features/quiz/grammar_quiz_test.dart
 CI on the exact PR head remains the authoritative Flutter verification when the
 cloud authoring runtime does not have the pinned SDK. This feature is not
 independent linguistic review or Personal Alpha acceptance.
+
+
+## Captured-session receipt adapter — Draft PR #43
+
+`CapturedGrammarQuizAttemptRepository` submits the existing
+`submit_grammar_quiz_attempt(p_request)` RPC only through a
+`CapturedReadyQuizSession` supplied by the caller-owned ready-session host.
+The request contains the immutable owner-free attempt only; the adapter sends
+no user ID and accepts no learner-entered project URL/key or token.
+
+Before dispatch, after the response and before publishing the receipt, the
+adapter checks the captured owner/generation. It validates the exact receipt
+format, event ID, level, completion instant and answer totals. RPC and transport
+errors map to fixed Vietnamese messages; raw server messages and exception
+details are never surfaced. The Riverpod repository provider remains null
+unless a caller injects a current ready-session capability.
+
+This is an adapter-only increment. The current grammar screen is still local
+practice and does not call this provider or display saved success. A durable
+grammar retry journal, history RPC/projection, hosted learner acceptance and
+mastery/SRS/study-credit integration remain separate work.

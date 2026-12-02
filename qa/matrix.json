@@ -733,6 +733,31 @@
       ],
       "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/vocabulary_quiz_test.dart test/features/quiz/vocabulary_quiz_screen_test.dart test/features/quiz/progress_screen_test.dart",
       "limitation": "N5 bundled-content and captured-session fixtures only; no N4/Pro content, hosted JWT/PostgREST learner proof, multi-device sync, certified mastery, SRS or study credit."
+    },
+    {
+      "id": "grammar-quiz-captured-receipt-adapter",
+      "status": "automated-baseline",
+      "scope": "Grammar quiz submission uses a caller-captured ready session, strict server receipt validation, owner/generation fencing and fixed safe errors; default repository remains null.",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_attempt_repository_test.dart",
+          "contains": "submit uses the captured RPC and sends no client owner ID"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_attempt_repository_test.dart",
+          "contains": "a late receipt after account replacement is discarded"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_attempt_repository_test.dart",
+          "contains": "the default grammar attempt repository remains unavailable"
+        }
+      ],
+      "issues": [
+        13
+      ],
+      "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/grammar_quiz_attempt_repository_test.dart",
+      "limitation": "Adapter component only; the grammar screen remains local-only, with no durable retry journal, history projection, hosted JWT/PostgREST proof, mastery, SRS or study credit."
     }
   ],
   "findings": [
