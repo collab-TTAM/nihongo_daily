@@ -996,3 +996,26 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
   learner proof. Next: inspect every exact-head CI job/step, fix only observed
   failures, then add the captured-session grammar submit/history adapter without
   enabling default Auth or saved-success simulation.
+
+
+## Grammar quiz exact-head CI repair — 2026-12-02 UTC
+
+- The first run on grammar receipt source/status head
+  `f4a6d8532808bf39f3f05526bd25368641c9ca8b` was
+  [Actions 46802387527](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46802387527),
+  attempt 1. Repo-sanity and AI boundary completed SUCCESS. Database failed at
+  `supabase/tests/baseline.sql:73`: the baseline expected 23 public tables,
+  while the additive RLS-protected grammar receipt table makes 24. The new
+  grammar SQL tests had not yet run. Flutter strict format failed on exactly
+  `grammar_quiz.dart` and `grammar_quiz_test.dart`; analyze, tests, Chromium,
+  wire checks and Web build were skipped after the formatter gate. Windows was
+  still in progress at the observation time.
+- Repair commit `4b543b719b9467a868d63283fa0b687e6fd438e6` changes only the
+  baseline table-count expectation/label from 23 to 24 and applies the exact
+  formatter output captured from the pinned CI job to the two reported Dart
+  files. No test was removed, weakened or skipped.
+- The recursive tree retained all 241 entries; exactly three existing blobs
+  changed in this repair commit, with no additions/removals. A fresh exact-head
+  Actions run is required; this repair is not yet marked passed. Next: inspect
+  the database SQL tests, Dart analyze/full suite, Web and Windows results on
+  the final status head.
