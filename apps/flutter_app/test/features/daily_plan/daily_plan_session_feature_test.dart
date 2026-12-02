@@ -10,7 +10,6 @@ import 'package:nihongo_daily/features/daily_plan/application/daily_plan_provide
 import 'package:nihongo_daily/features/daily_plan/application/daily_plan_session_feature.dart';
 import 'package:nihongo_daily/features/daily_plan/data/daily_plan_repository.dart';
 import 'package:nihongo_daily/features/daily_plan/domain/daily_plan.dart';
-import 'package:nihongo_daily/features/daily_plan/presentation/daily_plan_screen.dart';
 import 'package:supabase/supabase.dart';
 
 const _origin = 'https://example.supabase.invalid';
