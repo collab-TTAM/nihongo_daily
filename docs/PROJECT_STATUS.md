@@ -1205,3 +1205,11 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Latest branch run 46929860113 had five jobs: ai-boundary, repo-sanity and Windows passed; database and Flutter failed. Flutter analyze/test/IndexedDB/wire/Web build/preview steps were skipped after the formatter failure. This run is on a stale SHA and is not evidence for either current implementation or corrective commits.
 - Exact current source head before this documentation checkpoint: 518e7b3fbab915a9701dfa9d094fce30937d0e71. It has no pull_request/push workflow run and no commit statuses. The GitHub-connected cloud authoring runtime has no pinned Flutter/Dart SDK; no local format/analyze/test/build pass is claimed.
 - Next: inspect a complete latest-attempt workflow on the final exact PR head if one is created; otherwise retain the exact-head CI blocker and do not report pass. Keep PR #43 Draft and Issue #13 open pending hosted signed-JWT/PostgREST/RLS A/B, independent linguistic review, multi-device and Personal Alpha learner evidence.
+
+
+## Grammar quiz analyzer repair — 2026-12-03T05:15Z
+
+- PR #43 branch `automation/issue-13-n5-vocabulary-quiz`; parent HEAD `f3a01688346baad81e2a5c56e6a99bfd5852cced`; base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
+- Exact-head Actions [46974203453](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46974203453) completed with repo-sanity, database/RLS, AI boundary and Windows successful. Flutter format passed, then analyze failed at `test/features/quiz/grammar_quiz_test.dart:158`: `putIfAbsent(ownerId, () {})` returned void where a `Map<String, GrammarQuizAttempt>` was required; all Flutter tests and downstream Web/wire checks were skipped.
+- Corrected only the test journal initializer to return an explicitly typed empty map. No production behavior, assertion, SQL/RLS, N4/Pro content or CI gate changed. Cloud authoring has no Flutter/Dart SDK; exact-head CI must verify format/analyze/full suite/build.
+- Full recursive tree read was untruncated: 252 entries. Next inspect every job/step on the new exact HEAD; keep PR #43 Draft and Issue #13 open.
