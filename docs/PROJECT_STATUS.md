@@ -1,3 +1,19 @@
+## Latest handoff — Grammar Quiz durable attempt journal — 2026-12-02T11:36Z
+
+- PR: https://github.com/collab-TTAM/nihongo_daily/pull/43
+- Branch: automation/issue-13-n5-vocabulary-quiz
+- Source HEAD at this checkpoint: 0debacbb93abb9d0965df2f2e4044aaf65c6a9a7
+- Scope: separate owner-partitioned nd-grammar-quiz-journal-1, native atomic-file namespace and browser IndexedDB database, immutable write-before-RPC, captured-generation recheck, strict receipt-only acknowledgement, pending snapshot and exact replay.
+- Key source commits: 3a9869d68fde6949de5a03221364af2fb98aff84 (journal/repository implementation), 1f1fe2ae141e76910282526cbbbaca6d1cd9fb41 (grammar-specific storage error mapping and documentation), bf59a4238889a77eff2e8ba4bcb707aff77eb65e (native adapter reconstruction), 54e6d5bac5c680b5464cc5ee180308d0c2f229a7 (formatter cleanup), 0debacbb93abb9d0965df2f2e4044aaf65c6a9a7 (final grammar journal formatting).
+- Changed implementation paths: apps/flutter_app/lib/features/quiz/data/grammar_quiz_attempt_journal.dart; grammar_quiz_attempt_journal_factory.dart; grammar_quiz_attempt_repository.dart; vocabulary_quiz_attempt_journal_io.dart; vocabulary_quiz_attempt_journal_web.dart; vocabulary_quiz_attempt_journal_stub.dart; application/grammar_quiz_provider.dart.
+- Added/extended tests: grammar_quiz_attempt_journal_io_test.dart (reopen, owner isolation, exact replay/conflict, concurrent transactions, corrupt state and storage failure); grammar_quiz_attempt_repository_test.dart (write-before-RPC, storage failure blocks RPC, uncertain response replay, acknowledgement failure and owner/generation snapshots); vocabulary_quiz_attempt_journal_web_test_impl.dart (IndexedDB reopen/owner isolation and replay/concurrency).
+- QA inventory: grammar-quiz-attempt-journal added as an automated baseline; grammar adapter limitation updated.
+- CI history: 46869752548 exposed an unterminated native adapter string; 46870231139 exposed formatter-log text accidentally appended during an earlier extraction; 46870610098 then identified one remaining formatter-only change in grammar_quiz_attempt_journal.dart. These were repaired in subsequent commits. No success is claimed for those intermediate heads. At the time of this checkpoint, no Actions run had yet been returned for exact HEAD 0debacbb93abb9d0965df2f2e4044aaf65c6a9a7; final formatter/analyze/test/build evidence remains pending.
+- Product boundary: the /grammar screen remains local-only; the new pending snapshot is not yet wired to a recovery UI. No history projection, hosted signed-JWT/PostgREST proof, mastery, SRS, study credit or multi-device sync. Default captured-session provider remains null. No Auth/RPC/schema/RLS/production/N4/Pro-owned content changes.
+- Next action: verify the latest exact-HEAD workflow in full. If all required jobs pass, wire the grammar screen to captured-session submission and manual pending recovery while keeping receipt-only success. If a job fails, use its exact diagnostic before changing code.
+
+---
+
 # PROJECT STATUS
 
 ## Latest handoff — PR #43 captured-session grammar receipt adapter — 2026-12-02T06:25Z
