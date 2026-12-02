@@ -257,6 +257,11 @@ final class IndexedDbQuizJournalTransactions
 QuizJournalTransactions createQuizJournalTransactions() =>
     IndexedDbQuizJournalTransactions();
 
+QuizJournalTransactions createGrammarQuizJournalTransactions() =>
+    IndexedDbQuizJournalTransactions(
+      databaseName: 'nihongo-daily-grammar-quiz-journal-v1',
+    );
+
 QuizJournalTransactions createIndexedDbQuizJournalTransactions({
   String databaseName = 'nihongo-daily-quiz-journal-v1',
 }) => IndexedDbQuizJournalTransactions(databaseName: databaseName);

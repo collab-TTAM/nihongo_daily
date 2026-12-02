@@ -38,9 +38,11 @@ authenticated or service-role clients. Exact replay returns the original receipt
 changed payload under the same owner/event ID returns `SYNC_CONFLICT`. The RPC
 does not update SRS, `MASTERED`, study minutes or Daily Plan progress.
 
-This is a server receipt boundary. A typed captured-session receipt adapter is
-now available in Draft PR #43, but the current `/grammar` screen remains local-only
-and must not display saved success until its UI integration is separately tested.
+This is a server receipt boundary. A typed captured-session receipt adapter and separate durable grammar-attempt
+journal are now available in Draft PR #43. The repository writes the immutable
+attempt to the local owner partition before RPC dispatch and acknowledges it only
+after a strictly validated current-generation receipt. The current /grammar screen
+is still local-only and does not invoke the repository or display saved success.
 No grammar history projection or hosted JWT/PostgREST proof is included.
 N4 remains unavailable in the current core bundle and no Pro-owned N4 content
 is changed.
@@ -94,3 +96,27 @@ This is an adapter-only increment. The current grammar screen is still local
 practice and does not call this provider or display saved success. A durable
 grammar retry journal, history RPC/projection, hosted learner acceptance and
 mastery/SRS/study-credit integration remain separate work.
+
+
+## Durable grammar-attempt journal — Draft PR #43
+
+The nd-grammar-quiz-journal-1 queue stores immutable owner-free attempt
+snapshots under a local owner partition. The owner ID is partition metadata only;
+it is never added to the RPC request. The native implementation uses a separate
+atomic-file namespace and the browser implementation uses a separate IndexedDB
+database, so vocabulary and grammar queues cannot overwrite each other's state.
+
+The captured-session repository now follows write-before-dispatch ordering:
+enqueue the exact attempt, verify the captured generation, call the
+owner-derived RPC, validate the full receipt, then acknowledge the local record.
+An uncertain RPC response or local acknowledgement failure retains the same
+event ID and payload for idempotent replay. A storage write failure prevents RPC
+dispatch. Pending records can be read only for the captured owner/generation.
+
+The journal is bounded to 100 pending records per owner, 500 total and 2 MiB.
+Corrupt state fails closed without deleting it; exact replay is idempotent and
+changed payload under the same owner/event ID conflicts. This is same-device
+recovery infrastructure, not multi-device sync. The /grammar screen remains
+local-only until a separate UI integration adds manual pending recovery and
+receipt-only saved state. No mastery, SRS, study-minute or Daily Plan credit is
+created by this queue.

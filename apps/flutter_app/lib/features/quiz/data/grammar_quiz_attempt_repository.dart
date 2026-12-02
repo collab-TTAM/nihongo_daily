@@ -1,4 +1,5 @@
 import '../domain/grammar_quiz.dart';
+import 'grammar_quiz_attempt_journal.dart';
 import 'vocabulary_quiz_attempt_repository.dart' show CapturedReadyQuizSession;
 
 /// A safe, owner-scoped failure. Raw RPC and transport details never escape.
@@ -69,8 +70,33 @@ final class OwnedGrammarQuizAttemptReceipt {
   }
 }
 
+final class GrammarQuizPendingAttemptSnapshot {
+  GrammarQuizPendingAttemptSnapshot._({
+    required this.ownerId,
+    required this.generation,
+    required List<GrammarQuizAttempt> attempts,
+    required bool Function() isCurrent,
+  }) : attempts = List.unmodifiable(attempts),
+       _isCurrent = isCurrent;
+
+  final String ownerId;
+  final int generation;
+  final List<GrammarQuizAttempt> attempts;
+  final bool Function() _isCurrent;
+
+  bool get isCurrent {
+    try {
+      return _isCurrent();
+    } catch (_) {
+      return false;
+    }
+  }
+}
+
 abstract interface class GrammarQuizAttemptRepository {
   Future<OwnedGrammarQuizAttemptReceipt> submit(GrammarQuizAttempt attempt);
+  Future<GrammarQuizPendingAttemptSnapshot> loadPendingAttempts();
+  Future<void> close();
 }
 
 /// Typed adapter over the owner-derived submit_grammar_quiz_attempt RPC.
@@ -81,9 +107,12 @@ final class CapturedGrammarQuizAttemptRepository
     implements GrammarQuizAttemptRepository {
   CapturedGrammarQuizAttemptRepository({
     required CapturedReadyQuizSession? Function() captureSession,
-  }) : _captureSession = captureSession;
+    required GrammarQuizAttemptJournal journal,
+  }) : _captureSession = captureSession,
+       _journal = journal;
 
   final CapturedReadyQuizSession? Function() _captureSession;
+  final GrammarQuizAttemptJournal _journal;
 
   @override
   Future<OwnedGrammarQuizAttemptReceipt> submit(
@@ -91,11 +120,24 @@ final class CapturedGrammarQuizAttemptRepository
   ) async {
     final request = attempt.toJson();
     final session = _capture();
+    try {
+      await _journal.enqueue(session.ownerId, attempt);
+    } on GrammarQuizJournalFailure catch (error) {
+      throw _journalFailure(error);
+    }
+    _requireCurrent(session);
 
     final raw = await _invoke(session, {'p_request': request});
     final response = _readObject(raw);
     _throwRpcFailure(response);
     final receipt = _parseReceipt(response, attempt, request);
+    _requireCurrent(session);
+
+    try {
+      await _journal.acknowledge(session.ownerId, attempt.eventId);
+    } on GrammarQuizJournalFailure catch (error) {
+      throw _journalFailure(error, afterReceipt: true);
+    }
     _requireCurrent(session);
 
     return OwnedGrammarQuizAttemptReceipt._(
@@ -105,6 +147,63 @@ final class CapturedGrammarQuizAttemptRepository
       isCurrent: () => session.isCurrent,
     );
   }
+
+  @override
+  Future<GrammarQuizPendingAttemptSnapshot> loadPendingAttempts() async {
+    final session = _capture();
+    try {
+      final attempts = await _journal.loadPending(session.ownerId);
+      _requireCurrent(session);
+      return GrammarQuizPendingAttemptSnapshot._(
+        ownerId: session.ownerId,
+        generation: session.generation,
+        attempts: attempts,
+        isCurrent: () => session.isCurrent,
+      );
+    } on GrammarQuizJournalFailure catch (error) {
+      throw _journalFailure(error);
+    }
+  }
+
+  GrammarQuizAttemptRepositoryFailure _journalFailure(
+    GrammarQuizJournalFailure error, {
+    bool afterReceipt = false,
+  }) {
+    switch (error.code) {
+      case GrammarQuizJournalError.conflict:
+        return const GrammarQuizAttemptRepositoryFailure(
+          code: 'SYNC_CONFLICT',
+          messageVi:
+              'Mã lượt luyện ngữ pháp đã tồn tại với dữ liệu khác. Bản chờ được giữ nguyên.',
+          retryable: false,
+        );
+      case GrammarQuizJournalError.full:
+        return const GrammarQuizAttemptRepositoryFailure(
+          code: 'LOCAL_STORAGE_FULL',
+          messageVi: 'Hàng đợi luyện ngữ pháp trên thiết bị đã đầy. Chưa gửi lượt mới.',
+          retryable: false,
+        );
+      case GrammarQuizJournalError.corrupt:
+        return GrammarQuizAttemptRepositoryFailure(
+          code: 'LOCAL_STORAGE_CORRUPT',
+          messageVi: afterReceipt
+              ? 'Máy chủ đã xác nhận kết quả, nhưng dữ liệu chờ trên thiết bị bị lỗi.'
+              : 'Dữ liệu luyện ngữ pháp chờ trên thiết bị không hợp lệ; kết quả chưa được gửi.',
+          retryable: false,
+        );
+      case GrammarQuizJournalError.unavailable:
+        return GrammarQuizAttemptRepositoryFailure(
+          code: 'LOCAL_STORAGE_UNAVAILABLE',
+          messageVi: afterReceipt
+              ? 'Máy chủ đã xác nhận nhưng hàng đợi trên thiết bị chưa thể cập nhật.'
+              : 'Không thể lưu kết quả luyện ngữ pháp an toàn trên thiết bị.',
+          retryable: true,
+        );
+    }
+  }
+
+  @override
+  Future<void> close() => _journal.close();
 
   CapturedReadyQuizSession _capture() {
     try {

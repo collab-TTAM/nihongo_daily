@@ -758,6 +758,45 @@
       ],
       "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/grammar_quiz_attempt_repository_test.dart",
       "limitation": "Adapter component only; the grammar screen remains local-only, with no durable retry journal, history projection, hosted JWT/PostgREST proof, mastery, SRS or study credit."
+    },
+    {
+      "id": "grammar-quiz-attempt-journal",
+      "status": "automated-baseline",
+      "scope": "Owner-partitioned nd-grammar-quiz-journal-1 write-before-dispatch queue using native atomic-file and browser IndexedDB transactions, restart reopen, exact replay/conflict, storage failure and receipt-only acknowledgement",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_attempt_journal_io_test.dart",
+          "contains": "reopens the same pending grammar attempt after a new journal instance"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_attempt_journal_web_test_impl.dart",
+          "contains": "IndexedDB grammar journal survives close/reopen and isolates owner partitions"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_attempt_repository_test.dart",
+          "contains": "journal writes the immutable attempt before RPC and acknowledges a valid receipt"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_attempt_repository_test.dart",
+          "contains": "journal write failure prevents RPC dispatch"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_attempt_repository_test.dart",
+          "contains": "uncertain RPC response retains the same event ID and payload for retry"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_attempt_repository_test.dart",
+          "contains": "local acknowledgement failure retains the pending grammar attempt for exact replay"
+        }
+      ],
+      "issues": [
+        13,
+        15,
+        18
+      ],
+      "reproduce": "In apps/flutter_app with Flutter 3.35.4: flutter test test/features/quiz/grammar_quiz_attempt_journal_io_test.dart test/features/quiz/grammar_quiz_attempt_repository_test.dart; flutter test --platform chrome test/features/quiz/vocabulary_quiz_attempt_journal_web_test.dart. On Windows 2022 run flutter test test/features/quiz/grammar_quiz_attempt_journal_io_test.dart.",
+      "limitation": "Same-device owner-scoped queue and captured-session repository only. The /grammar screen still does not invoke the repository or expose manual pending recovery; no grammar history projection, hosted signed-JWT/PostgREST proof, multi-device reconciliation, mastery, SRS or study credit. The default captured-session provider remains null."
     }
   ],
   "findings": [

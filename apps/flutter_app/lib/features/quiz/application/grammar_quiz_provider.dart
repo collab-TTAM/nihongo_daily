@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/grammar_quiz_attempt_journal_factory.dart';
 import '../data/grammar_quiz_attempt_repository.dart';
 import '../data/grammar_quiz_repository.dart';
 import 'vocabulary_quiz_provider.dart';
@@ -14,9 +17,30 @@ final grammarQuizAttemptRepositoryProvider =
     Provider<GrammarQuizAttemptRepository?>((ref) {
       final session = ref.watch(capturedReadyQuizSessionProvider);
       if (session == null || !session.isCurrent) return null;
-      return CapturedGrammarQuizAttemptRepository(
+      final repository = CapturedGrammarQuizAttemptRepository(
         captureSession: () => session,
+        journal: createGrammarQuizAttemptJournal(),
       );
+      ref.onDispose(() {
+        unawaited(repository.close().catchError((_) {}));
+      });
+      return repository;
+    });
+
+final grammarQuizPendingAttemptsProvider =
+    FutureProvider.autoDispose<GrammarQuizPendingAttemptSnapshot?>((ref) async {
+      final session = ref.watch(capturedReadyQuizSessionProvider);
+      if (session == null || !session.isCurrent) return null;
+      final repository = ref.watch(grammarQuizAttemptRepositoryProvider);
+      if (repository == null) return null;
+      final snapshot = await repository.loadPendingAttempts();
+      if (!session.isCurrent ||
+          !snapshot.isCurrent ||
+          snapshot.ownerId != session.ownerId ||
+          snapshot.generation != session.generation) {
+        return null;
+      }
+      return snapshot;
     });
 
 final grammarQuizRoundProvider = FutureProvider.autoDispose

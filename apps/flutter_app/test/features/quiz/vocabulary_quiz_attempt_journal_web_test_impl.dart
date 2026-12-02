@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nihongo_daily/features/quiz/data/grammar_quiz_attempt_journal.dart';
 import 'package:nihongo_daily/features/quiz/data/vocabulary_quiz_attempt_journal.dart';
 import 'package:nihongo_daily/features/quiz/data/vocabulary_quiz_attempt_journal_web.dart';
 import 'package:nihongo_daily/features/quiz/domain/vocabulary_quiz.dart';
 import 'package:nihongo_daily/features/quiz/domain/vocabulary_quiz_progress.dart';
+import 'package:nihongo_daily/features/quiz/domain/grammar_quiz.dart';
 
 const _ownerA = '11111111-1111-4111-8111-111111111111';
 const _ownerB = '22222222-2222-4222-8222-222222222222';
@@ -63,6 +65,47 @@ VocabularyQuizAttempt _attempt({int event = 1, int selectedIndex = 0}) {
         selectedOptionId: question.options[selectedIndex].id,
       ),
     ],
+  );
+}
+
+
+const _grammarIds = [
+  '50000000-0000-4000-8000-000000000001',
+  '50000000-0000-4000-8000-000000000002',
+  '50000000-0000-4000-8000-000000000003',
+  '50000000-0000-4000-8000-000000000004',
+];
+
+GrammarQuizAttempt _grammarAttempt({int event = 1, int selectedIndex = 0}) {
+  final entries = [
+    for (var index = 0; index < 4; index++)
+      GrammarQuizEntry(
+        id: _grammarIds[index],
+        jlptLevel: 'N5',
+        contentVersion: 1,
+        title: 'Mẫu câu $index',
+        pattern: 'Mẫu câu số $index',
+        meaningVi: 'Ý nghĩa $index',
+        explanationVi: 'Giải thích $index',
+        usageNotesVi: const [],
+        commonMistakes: const [],
+        examples: const [],
+        isActive: true,
+      ),
+  ];
+  final round = const GrammarQuizBuilder().build(level: 'N5', entries: entries);
+  var session = GrammarQuizSession(round);
+  for (final question in round.questions) {
+    session = session.answer(
+      questionId: question.questionId,
+      optionId: question.options[selectedIndex % question.options.length].id,
+    );
+    session = session.next(question.questionId);
+  }
+  return GrammarQuizAttempt.fromSession(
+    eventId: '60000000-0000-4000-8000-' + event.toString().padLeft(12, '0'),
+    completedAt: DateTime.utc(2026, 12, 2, 5, event),
+    session: session,
   );
 }
 
@@ -142,4 +185,57 @@ void runWebJournalTests() {
       await journal.close();
     },
   );
+
+  test(
+    'IndexedDB grammar journal survives close/reopen and isolates owner partitions',
+    () async {
+      final grammarDatabase = databaseName + '-grammar';
+      final first = TransactionalGrammarQuizAttemptJournal(
+        createIndexedDbQuizJournalTransactions(databaseName: grammarDatabase),
+      );
+      final attempt = _grammarAttempt();
+      await first.enqueue(_ownerA, attempt);
+      await first.close();
+
+      final reopened = TransactionalGrammarQuizAttemptJournal(
+        createIndexedDbQuizJournalTransactions(databaseName: grammarDatabase),
+      );
+      expect(await reopened.loadPending(_ownerA), hasLength(1));
+      expect(await reopened.loadPending(_ownerB), isEmpty);
+      await reopened.close();
+    },
+  );
+
+  test(
+    'IndexedDB grammar readwrite transactions preserve replay and concurrent attempts',
+    () async {
+      final journal = TransactionalGrammarQuizAttemptJournal(
+        createIndexedDbQuizJournalTransactions(
+          databaseName: databaseName + '-grammar-concurrent',
+        ),
+      );
+      final first = _grammarAttempt(event: 1);
+      final second = _grammarAttempt(event: 2);
+      await Future.wait([
+        journal.enqueue(_ownerA, first),
+        journal.enqueue(_ownerA, second),
+      ]);
+      await journal.enqueue(_ownerA, first);
+
+      final changed = _grammarAttempt(event: 1, selectedIndex: 1);
+      await expectLater(
+        journal.enqueue(_ownerA, changed),
+        throwsA(
+          isA<GrammarQuizJournalFailure>().having(
+            (error) => error.code,
+            'code',
+            GrammarQuizJournalError.conflict,
+          ),
+        ),
+      );
+      expect(await journal.loadPending(_ownerA), hasLength(2));
+      await journal.close();
+    },
+  );
+
 }

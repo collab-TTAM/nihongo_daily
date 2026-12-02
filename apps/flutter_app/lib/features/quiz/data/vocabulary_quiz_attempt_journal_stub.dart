@@ -15,3 +15,7 @@ final class _UnavailableQuizJournalTransactions
 
 QuizJournalTransactions createQuizJournalTransactions() =>
     _UnavailableQuizJournalTransactions();
+
+
+QuizJournalTransactions createGrammarQuizJournalTransactions() =>
+    _UnavailableQuizJournalTransactions();
