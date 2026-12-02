@@ -1213,3 +1213,12 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Exact-head Actions [46974203453](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46974203453) completed with repo-sanity, database/RLS, AI boundary and Windows successful. Flutter format passed, then analyze failed at `test/features/quiz/grammar_quiz_test.dart:158`: `putIfAbsent(ownerId, () {})` returned void where a `Map<String, GrammarQuizAttempt>` was required; all Flutter tests and downstream Web/wire checks were skipped.
 - Corrected only the test journal initializer to return an explicitly typed empty map. No production behavior, assertion, SQL/RLS, N4/Pro content or CI gate changed. Cloud authoring has no Flutter/Dart SDK; exact-head CI must verify format/analyze/full suite/build.
 - Full recursive tree read was untruncated: 252 entries. Next inspect every job/step on the new exact HEAD; keep PR #43 Draft and Issue #13 open.
+
+
+## Grammar quiz fixture initializer follow-up — 2026-12-02T23:13Z
+
+- PR #43 branch `automation/issue-13-n5-vocabulary-quiz`; parent HEAD `66d0d6d02bf739a30aa3dc714f9be6f73b2f766f`; base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
+- Exact-head Actions [46981686139](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46981686139) completed with repo-sanity, database/RLS, AI boundary and Windows all successful. Flutter strict format succeeded; analyzer failed in the test-only in-memory journal initializer at `grammar_quiz_test.dart:158`, so Flutter tests, IndexedDB, wire checks, Web build and smoke were skipped.
+- Replaced the ambiguous nested `putIfAbsent` callback with explicit map lookup, initialization, owner-map assignment and event insertion in `apps/flutter_app/test/features/quiz/grammar_quiz_test.dart`. This preserves the same per-owner in-memory fixture behavior; no assertion, production code, SQL/RLS, Auth, N4/Pro content or CI gate changed.
+- Full recursive tree at parent was read untruncated: 252 entries / 188 blobs, tree `cfc68b4f44e18eb68359ce76a7071dbfb5cae9b0`. New commit must preserve every unchanged path/mode/type/blob. Cloud authoring has no Flutter/Dart SDK; no local format/analyze/test/build pass is claimed.
+- Next: inspect every job/step on the new exact-head Actions attempt; keep PR #43 Draft and Issue #13 open until full CI plus hosted learner acceptance are evidenced.

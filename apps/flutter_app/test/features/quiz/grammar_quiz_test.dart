@@ -155,7 +155,9 @@ final class _MemoryGrammarQuizAttemptJournal
   bool closed = false;
 
   void seed(String ownerId, GrammarQuizAttempt attempt) {
-    _records.putIfAbsent(ownerId, () => <String, GrammarQuizAttempt>{})[attempt.eventId] =
+    final ownerRecords = _records[ownerId] ?? <String, GrammarQuizAttempt>{};
+    _records[ownerId] = ownerRecords;
+    ownerRecords[attempt.eventId] =
         GrammarQuizAttempt.fromJson(attempt.toJson());
   }
 
