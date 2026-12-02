@@ -193,56 +193,50 @@ void main() {
     },
   );
 
-  test(
-    'ready profile timezone is read only after owner readiness',
-    () async {
-      now = DateTime.utc(2026, 12, 1, 17);
-      await login();
-      var timezoneReads = 0;
-      DailyPlanSessionFeature create() => createProfileFeature(
-        profileTimezone: () {
-          timezoneReads++;
-          return 'Asia/Ho_Chi_Minh';
-        },
-      );
+  test('ready profile timezone is read only after owner readiness', () async {
+    now = DateTime.utc(2026, 12, 1, 17);
+    await login();
+    var timezoneReads = 0;
+    DailyPlanSessionFeature create() => createProfileFeature(
+      profileTimezone: () {
+        timezoneReads++;
+        return 'Asia/Ho_Chi_Minh';
+      },
+    );
 
-      expect(
-        create,
-        throwsA(
-          isA<DailyPlanFailure>().having(
-            (failure) => failure.code,
-            'code',
-            DailyPlanErrorCode.unauthorized,
-          ),
+    expect(
+      create,
+      throwsA(
+        isA<DailyPlanFailure>().having(
+          (failure) => failure.code,
+          'code',
+          DailyPlanErrorCode.unauthorized,
         ),
-      );
-      expect(timezoneReads, 0);
-      expect(builderCalls, 0);
+      ),
+    );
+    expect(timezoneReads, 0);
+    expect(builderCalls, 0);
 
-      profileReady = true;
-      final feature = create();
-      expect(timezoneReads, 1);
-      expect(feature.profileDate.value, '2026-12-02');
-      expect(builderCalls, 1);
-      feature.dispose();
-    },
-  );
+    profileReady = true;
+    final feature = create();
+    expect(timezoneReads, 1);
+    expect(feature.profileDate.value, '2026-12-02');
+    expect(builderCalls, 1);
+    feature.dispose();
+  });
 
-  test(
-    'unknown ready profile timezone fails closed before any RPC',
-    () async {
-      now = DateTime.utc(2026, 12, 1, 17);
-      await login();
-      profileReady = true;
+  test('unknown ready profile timezone fails closed before any RPC', () async {
+    now = DateTime.utc(2026, 12, 1, 17);
+    await login();
+    profileReady = true;
 
-      expect(
-        () => createProfileFeature(profileTimezone: () => 'Mars/Olympus'),
-        throwsFormatException,
-      );
-      expect(requests, isEmpty);
-      expect(builderCalls, 1);
-    },
-  );
+    expect(
+      () => createProfileFeature(profileTimezone: () => 'Mars/Olympus'),
+      throwsFormatException,
+    );
+    expect(requests, isEmpty);
+    expect(builderCalls, 1);
+  });
 
   testWidgets(
     'ready owner installs repository and profile date into its subtree',

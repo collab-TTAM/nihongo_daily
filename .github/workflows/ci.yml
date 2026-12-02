@@ -92,20 +92,6 @@ jobs:
       - name: Check Dart formatting
         id: dart_format
         run: dart format --output=none --set-exit-if-changed .
-      - name: Show canonical Dart formatter diff (failure only)
-        if: ${{ failure() && steps.dart_format.outcome == 'failure' }}
-        run: |
-          set +e
-          for file in \
-            lib/features/daily_plan/application/daily_plan_session_feature.dart \
-            lib/features/daily_plan/domain/profile_local_plan_date.dart \
-            test/features/daily_plan/daily_plan_session_feature_test.dart \
-            test/features/daily_plan/profile_local_plan_date_test.dart
-          do
-            echo "::group::$file"
-            dart format --output=show "$file" | diff -u "$file" - || true
-            echo "::endgroup::"
-          done
       - run: flutter analyze
       - run: flutter test
       - name: Verify pure SRS golden cases and emit actual wire payloads

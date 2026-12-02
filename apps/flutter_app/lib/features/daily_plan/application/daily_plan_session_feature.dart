@@ -89,19 +89,21 @@ final class DailyPlanSessionFeature {
   }) {
     late final DailyPlanDate profileDate;
     final clock = now ?? DateTime.now;
-    final gateway = createReadySessionAdapter<SupabaseDailyPlanSessionGateway>(
-      (client, capturedGeneration, currentGeneration) {
-        profileDate = resolveProfileDate();
-        return SupabaseDailyPlanSessionGateway(
-          client: client,
-          capturedGeneration: capturedGeneration,
-          currentGeneration: currentGeneration,
-          httpClient: httpClient,
-          now: clock,
-          requestTimeout: requestTimeout,
-        );
-      },
-    );
+    final gateway = createReadySessionAdapter<SupabaseDailyPlanSessionGateway>((
+      client,
+      capturedGeneration,
+      currentGeneration,
+    ) {
+      profileDate = resolveProfileDate();
+      return SupabaseDailyPlanSessionGateway(
+        client: client,
+        capturedGeneration: capturedGeneration,
+        currentGeneration: currentGeneration,
+        httpClient: httpClient,
+        now: clock,
+        requestTimeout: requestTimeout,
+      );
+    });
     return DailyPlanSessionFeature._(
       repository: DailyPlanRepository(gateway),
       profileDate: profileDate,

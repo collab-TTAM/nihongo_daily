@@ -11,9 +11,7 @@ final class ProfileLocalPlanDate {
   ProfileLocalPlanDate._();
 
   static bool _databaseInitialized = false;
-  static final _zoneName = RegExp(
-    r'^[A-Za-z0-9_+-]+(?:/[A-Za-z0-9_+-]+)*$',
-  );
+  static final _zoneName = RegExp(r'^[A-Za-z0-9_+-]+(?:/[A-Za-z0-9_+-]+)*$');
 
   static DailyPlanDate resolve({
     required String profileTimezone,

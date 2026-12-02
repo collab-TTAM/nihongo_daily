@@ -2,25 +2,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nihongo_daily/features/daily_plan/domain/profile_local_plan_date.dart';
 
 void main() {
-  test(
-    'profile date follows Vietnam timezone across exact local midnight',
-    () {
-      expect(
-        ProfileLocalPlanDate.resolve(
-          profileTimezone: 'Asia/Ho_Chi_Minh',
-          instant: DateTime.utc(2026, 12, 1, 16, 59),
-        ).value,
-        '2026-12-01',
-      );
-      expect(
-        ProfileLocalPlanDate.resolve(
-          profileTimezone: 'Asia/Ho_Chi_Minh',
-          instant: DateTime.utc(2026, 12, 1, 17),
-        ).value,
-        '2026-12-02',
-      );
-    },
-  );
+  test('profile date follows Vietnam timezone across exact local midnight', () {
+    expect(
+      ProfileLocalPlanDate.resolve(
+        profileTimezone: 'Asia/Ho_Chi_Minh',
+        instant: DateTime.utc(2026, 12, 1, 16, 59),
+      ).value,
+      '2026-12-01',
+    );
+    expect(
+      ProfileLocalPlanDate.resolve(
+        profileTimezone: 'Asia/Ho_Chi_Minh',
+        instant: DateTime.utc(2026, 12, 1, 17),
+      ).value,
+      '2026-12-02',
+    );
+  });
 
   test('the same instant follows the profile zone, not the device zone', () {
     final instant = DateTime.utc(2026, 12, 1, 15);
