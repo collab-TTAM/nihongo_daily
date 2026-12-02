@@ -15,6 +15,14 @@ Overall status: IN_PROGRESS — starter baselines #1–#8 merged; real learner f
 | QA/security baseline | MERGED via PR #35; #8 inventory completed | #18 integrated release still pending |
 | Daily Plan / study sessions | Draft PR #40; typed `/plan` screen and captured-session Supabase SDK gateway; owner factory/default provider still pending | #11 / #20 / #15 / #18 pending |
 
+## Formatter diagnostic condition repair — 2026-12-02T05:11Z
+
+- PR #40 / branch `automation/issue-11-daily-plan`; parent exact head `00ae620fa73bba2ebe45abe0514fb7466e32012d`; main base `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
+- Exact-head Actions [46809958830](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46809958830) completed FAILURE only at strict Dart formatting. The formatter reported exactly four files: `lib/features/daily_plan/application/daily_plan_session_feature.dart`, `lib/features/daily_plan/domain/profile_local_plan_date.dart`, `test/features/daily_plan/daily_plan_session_feature_test.dart`, and `test/features/daily_plan/profile_local_plan_date_test.dart`. `flutter pub get --enforce-lockfile`, repo-sanity, database/RLS, AI boundary and Windows release succeeded; analyzer, Flutter tests, wire checks and Web build were skipped after the formatter failure.
+- The intended failure-only diagnostic was also skipped: its `if` expression lacked `failure()`, so GitHub's implicit success condition suppressed it. This increment changes only the step id/condition to `failure() && steps.dart_format.outcome == 'failure'`; the strict formatter gate is unchanged.
+- Next: use the diagnostic's canonical Dart 3.35.4 diff to format only those four files, remove the temporary diagnostic step in the same source commit, then require complete exact-head CI. Cloud authoring has no Flutter/Dart SDK; no local format/analyze/test/build is claimed.
+- No Auth/provider, API/schema/RLS, default runtime, content/N4/Pro-owned path, merge, hosted dispatch, deployment or release changed. PR #40 remains Draft; #11 remains open and Personal Alpha gates remain pending.
+
 ## Latest handoff — 2026-12-01 — PR #40 captured-session gateway
 
 - Branch `automation/issue-11-daily-plan`; implementation commit `d3f9b12dac820d7b980d3e5ba731d56ec570cb2c`; test-correction commit `dce35ab8d9667cb2e06a2da136596c74796d26a0`; parent for this increment `4a8d62ccdd374b199da3a7143ddecfa4e383ee67`; base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
