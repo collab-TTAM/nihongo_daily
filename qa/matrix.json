@@ -757,7 +757,7 @@
         13
       ],
       "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/grammar_quiz_attempt_repository_test.dart",
-      "limitation": "Adapter component only; the grammar screen remains local-only, with no durable retry journal, history projection, hosted JWT/PostgREST proof, mastery, SRS or study credit."
+      "limitation": "The captured-session adapter now writes to the separate durable grammar journal before RPC and acknowledges only a validated receipt. The grammar screen remains local-only; manual recovery UI, history projection, hosted JWT/PostgREST proof, mastery, SRS and study credit are not included."
     },
     {
       "id": "grammar-quiz-attempt-journal",

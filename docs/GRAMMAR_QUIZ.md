@@ -51,9 +51,9 @@ is changed.
 
 This increment is N5-only. N4 remains explicitly unavailable and is not
 substituted with N5 data. Answers exist only in the mounted in-memory round;
-route exit/reload discards them. The server submit RPC and a strict captured-session
-receipt adapter now exist, but the screen does not invoke them yet and must remain
-local-only. No grammar attempt history RPC or durable retry journal is included.
+route exit/reload discards them. The server submit RPC, strict captured-session adapter and same-device durable
+retry journal now exist, but the screen does not invoke them yet and must remain
+local-only. No grammar history RPC or manual pending-recovery UI is included.
 The screen therefore never displays saved success, awards mastery, changes SRS,
 or grants study minutes/Daily Plan credit. Vocabulary quiz history and its
 server-backed progress projection remain separate.
@@ -92,10 +92,10 @@ errors map to fixed Vietnamese messages; raw server messages and exception
 details are never surfaced. The Riverpod repository provider remains null
 unless a caller injects a current ready-session capability.
 
-This is an adapter-only increment. The current grammar screen is still local
-practice and does not call this provider or display saved success. A durable
-grammar retry journal, history RPC/projection, hosted learner acceptance and
-mastery/SRS/study-credit integration remain separate work.
+The adapter is now paired with a separate durable queue. The current grammar
+screen is still local practice and does not call this provider or display saved
+success. History RPC/projection, manual pending-recovery UI, hosted learner
+acceptance and mastery/SRS/study-credit integration remain separate work.
 
 
 ## Durable grammar-attempt journal — Draft PR #43

@@ -15,7 +15,13 @@ final class FileQuizJournalTransactions implements QuizJournalTransactions {
   }) : _root = root,
        _namespace = namespace,
        _onDiagnostic = onDiagnostic {
-    if (!RegExp(r'^[a-z0-9-]{1,80}
+    if (!_isValidQuizJournalNamespace(namespace)) {
+      throw const VocabularyQuizJournalFailure(
+        VocabularyQuizJournalError.unavailable,
+      );
+    }
+  }
+
 
   final Directory? _root;
   final String _namespace;
@@ -251,6 +257,19 @@ QuizJournalTransactions createQuizJournalTransactions() =>
 
 QuizJournalTransactions createGrammarQuizJournalTransactions() =>
     FileQuizJournalTransactions(namespace: 'grammar-quiz-attempts-v1');
+
+bool _isValidQuizJournalNamespace(String value) {
+  if (value.isEmpty || value.length > 80) return false;
+  for (final code in value.codeUnits) {
+    final lower = code >= 97 && code <= 122;
+    final digit = code >= 48 && code <= 57;
+    if (!lower && !digit && code != 45) return false;
+  }
+  return true;
+}
+
+QuizJournalTransactions createGrammarQuizJournalTransactions() =>
+    FileQuizJournalTransactions(namespace: 'grammar-quiz-attempts-v1');
 ).hasMatch(namespace)) {
       throw const VocabularyQuizJournalFailure(
         VocabularyQuizJournalError.unavailable,
@@ -328,7 +347,7 @@ QuizJournalTransactions createGrammarQuizJournalTransactions() =>
         VocabularyQuizJournalError.unavailable,
       );
     }
-    return Directory(_join([base, 'NihongoDaily', 'quiz-attempts-v1']));
+    return Directory(_join([base, 'NihongoDaily', _namespace]));
   }
 
   String _join(List<String> parts) => parts.join(Platform.pathSeparator);
