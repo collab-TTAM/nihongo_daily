@@ -138,6 +138,21 @@ void main() {
     },
   );
 
+  testWidgets('zero-minute server plan shows honest empty progress', (
+    tester,
+  ) async {
+    final gateway = Gateway()
+      ..response = () async => planJson()..['completed_minutes'] = 0;
+    await mountScreen(
+      tester,
+      repository: DailyPlanRepository(gateway),
+      date: date,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('0 / 120 phút đã hoàn thành'), findsOneWidget);
+    expect(gateway.calls, 1);
+  });
+
   testWidgets('not-found is an empty state, not a fake zero-minute plan', (
     tester,
   ) async {

@@ -186,7 +186,7 @@ void main() {
   );
 
   testWidgets(
-    'ready owner installs the profile date and captured gateway into its subtree',
+    'ready owner installs repository and profile date into its subtree',
     (tester) async {
       await login();
       profileReady = true;
@@ -198,34 +198,55 @@ void main() {
           Builder(
             builder: (context) {
               container = ProviderScope.containerOf(context);
-              return const MaterialApp(home: Scaffold(body: DailyPlanScreen()));
+              return const SizedBox.shrink();
             },
           ),
         ),
       );
-      // Drive the fake-async widget clock. The provider starts during
-      // pumpWidget, so awaiting its future through runAsync can strand work
-      // scheduled in the test zone. Bounded pumps let MockClient streams and
-      // Riverpod notifications finish without waiting on a real-time timeout.
-      var planState = container.read(dailyPlanProvider);
-      for (var attempt = 0; planState.isLoading && attempt < 50; attempt++) {
-        await tester.pump(const Duration(milliseconds: 10));
-        planState = container.read(dailyPlanProvider);
-      }
-      expect(planState.hasValue, isTrue);
-      await tester.pump();
 
-      expect(find.text('0 / 120 phút đã hoàn thành'), findsOneWidget);
-      expect(requests, hasLength(1));
-      expect(requests.single.url.path, '/rest/v1/rpc/get_daily_plan');
       expect(
-        requests.single.headers['authorization'],
-        'Bearer ${_token(_userA, _sessionA, now)}',
+        container.read(dailyPlanRepositoryProvider),
+        same(feature.repository),
       );
-      expect(jsonDecode(requests.single.body), {
-        'p_request': {'date': _date.value},
-      });
+      expect(container.read(profileDailyPlanDateProvider), _date);
+      expect(requests, isEmpty);
       feature.dispose();
+      expect(sdk.auth.currentSession, isNotNull);
+    },
+  );
+
+  test(
+    'ready owner loads a plan through the captured session gateway',
+    () async {
+      await login();
+      profileReady = true;
+      final feature = createFeature();
+      final container = ProviderContainer(
+        overrides: [
+          dailyPlanRepositoryProvider.overrideWithValue(feature.repository),
+          profileDailyPlanDateProvider.overrideWithValue(feature.profileDate),
+        ],
+      );
+
+      try {
+        final plan = await container
+            .read(dailyPlanProvider.future)
+            .timeout(const Duration(seconds: 5));
+        expect(plan.date.value, _date.value);
+        expect(plan.completedMinutes, 0);
+        expect(requests, hasLength(1));
+        expect(requests.single.url.path, '/rest/v1/rpc/get_daily_plan');
+        expect(
+          requests.single.headers['authorization'],
+          'Bearer ${_token(_userA, _sessionA, now)}',
+        );
+        expect(jsonDecode(requests.single.body), {
+          'p_request': {'date': _date.value},
+        });
+      } finally {
+        container.dispose();
+        feature.dispose();
+      }
       expect(sdk.auth.currentSession, isNotNull);
     },
   );
