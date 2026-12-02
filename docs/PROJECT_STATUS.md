@@ -1049,3 +1049,13 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - A new exact-head run is required on the fix/status head. No successful database,
   analyze, full Flutter test, Web build or Windows build is claimed from run
   46802740221.
+
+
+## Grammar quiz captured-session adapter formatter correction — 2026-12-02T10:07Z
+
+- PR #43 branch `automation/issue-13-n5-vocabulary-quiz`; starting HEAD `7af829387e168b36670f33739173612af1bf3954`; core run `core-20261202T1007Z-pr43-fix-grammar-adapter-format`.
+- Exact-head Actions [46824177705](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46824177705), attempt 1, completed FAILURE only at strict Dart format. The pinned Flutter/Dart 3.35.4 formatter identified exactly `apps/flutter_app/lib/features/quiz/data/grammar_quiz_attempt_repository.dart` and `apps/flutter_app/test/features/quiz/grammar_quiz_attempt_repository_test.dart`. Database 8/8, AI boundary 12/12, repo-sanity 14/14 and Windows 9/9 succeeded. Flutter analyze, tests, Chromium, wire validators and Web build were skipped after the format gate; they are not passes.
+- Applied only the exact formatter output from that CI job to the two reported files. Separate source comparison confirmed identical string-literal sequences and identical normalized code tokens after formatter-only whitespace/trailing-comma normalization; no assertions, behavior, receipt contract, session guard or security rule changed.
+- Paths changed in this increment: the two formatter-reported Dart files and this status file. The branch's full recursive parent tree is 243 entries (179 blobs, 64 trees), untruncated; no Pro-owned N4/content path is in scope.
+- Cloud authoring has no pinned Flutter/Dart SDK; no local format/analyze/test/build is claimed. A new exact-head Actions run is required for format, analyze, full tests, Chrome IndexedDB, wire checks and Web/Windows builds.
+- Next: inspect every latest-attempt job and required step on the new exact HEAD. If all pass, continue the separately scoped grammar-screen captured-session submission with durable retry/recovery. Keep PR #43 Draft and Issue #13 open; no default Auth/save-success activation, N4/Pro content changes, hosted dispatch, migration deployment or release.

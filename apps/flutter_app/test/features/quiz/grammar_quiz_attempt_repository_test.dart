@@ -198,35 +198,38 @@ void main() {
     );
   });
 
-  test('server errors map to fixed messages without echoing raw details', () async {
-    final repository = CapturedGrammarQuizAttemptRepository(
-      captureSession: () => _captured(
-        rpc: (_, __) async => {
-          'code': 'SYNC_CONFLICT',
-          'message_vi': 'refresh_token=must-not-escape',
-          'retryable': false,
-        },
-      ),
-    );
+  test(
+    'server errors map to fixed messages without echoing raw details',
+    () async {
+      final repository = CapturedGrammarQuizAttemptRepository(
+        captureSession: () => _captured(
+          rpc: (_, __) async => {
+            'code': 'SYNC_CONFLICT',
+            'message_vi': 'refresh_token=must-not-escape',
+            'retryable': false,
+          },
+        ),
+      );
 
-    await expectLater(
-      repository.submit(_attempt()),
-      throwsA(
-        isA<GrammarQuizAttemptRepositoryFailure>()
-            .having((error) => error.code, 'code', 'SYNC_CONFLICT')
-            .having(
-              (error) => error.messageVi,
-              'messageVi',
-              'Lượt luyện ngữ pháp đã được gửi với dữ liệu khác.',
-            )
-            .having(
-              (error) => error.toString().contains('refresh_token'),
-              'redacted',
-              isFalse,
-            ),
-      ),
-    );
-  });
+      await expectLater(
+        repository.submit(_attempt()),
+        throwsA(
+          isA<GrammarQuizAttemptRepositoryFailure>()
+              .having((error) => error.code, 'code', 'SYNC_CONFLICT')
+              .having(
+                (error) => error.messageVi,
+                'messageVi',
+                'Lượt luyện ngữ pháp đã được gửi với dữ liệu khác.',
+              )
+              .having(
+                (error) => error.toString().contains('refresh_token'),
+                'redacted',
+                isFalse,
+              ),
+        ),
+      );
+    },
+  );
 
   test('transport exceptions are redacted and retryable', () async {
     final repository = CapturedGrammarQuizAttemptRepository(

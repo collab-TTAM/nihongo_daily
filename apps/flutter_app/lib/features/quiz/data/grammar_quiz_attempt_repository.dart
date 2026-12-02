@@ -1,6 +1,5 @@
 import '../domain/grammar_quiz.dart';
-import 'vocabulary_quiz_attempt_repository.dart'
-    show CapturedReadyQuizSession;
+import 'vocabulary_quiz_attempt_repository.dart' show CapturedReadyQuizSession;
 
 /// A safe, owner-scoped failure. Raw RPC and transport details never escape.
 final class GrammarQuizAttemptRepositoryFailure implements Exception {
@@ -93,9 +92,7 @@ final class CapturedGrammarQuizAttemptRepository
     final request = attempt.toJson();
     final session = _capture();
 
-    final raw = await _invoke(session, {
-      'p_request': request,
-    });
+    final raw = await _invoke(session, {'p_request': request});
     final response = _readObject(raw);
     _throwRpcFailure(response);
     final receipt = _parseReceipt(response, attempt, request);
@@ -244,7 +241,8 @@ void _throwRpcFailure(Map<String, Object?> response) {
       break;
   }
 
-  final retryable = rawRetryable &&
+  final retryable =
+      rawRetryable &&
       const {
         'NETWORK_UNAVAILABLE',
         'RATE_LIMITED',
