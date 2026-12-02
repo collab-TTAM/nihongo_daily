@@ -236,7 +236,7 @@ void main() {
     gateway.current = false;
     pending.complete(planJson());
     await tester.pumpAndSettle();
-    expect(find.text('Vui lòng đăng nhập lại.'), findsOneWidget);
+    expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
     expect(find.textContaining('145 / 120'), findsNothing);
   });
 
@@ -257,7 +257,7 @@ void main() {
               body: StatefulBuilder(
                 builder: (context, setState) {
                   rebuild = setState;
-                  return const DailyPlanScreen();
+                  return DailyPlanScreen();
                 },
               ),
             ),
