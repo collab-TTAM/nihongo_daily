@@ -240,6 +240,45 @@ void main() {
     expect(find.textContaining('145 / 120'), findsNothing);
   });
 
+  testWidgets(
+    'revoked repository hides previously loaded progress on rebuild',
+    (tester) async {
+      final gateway = Gateway();
+      final repository = DailyPlanRepository(gateway);
+      late StateSetter rebuild;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            dailyPlanRepositoryProvider.overrideWithValue(repository),
+            profileDailyPlanDateProvider.overrideWithValue(date),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: StatefulBuilder(
+                builder: (context, setState) {
+                  rebuild = setState;
+                  return const DailyPlanScreen();
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('145 / 120 phút đã hoàn thành'), findsOneWidget);
+      expect(gateway.calls, 1);
+
+      gateway.current = false;
+      rebuild(() {});
+      await tester.pumpAndSettle();
+
+      expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+      expect(find.textContaining('145 / 120'), findsNothing);
+      expect(gateway.calls, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('320px and 200% text remain usable', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

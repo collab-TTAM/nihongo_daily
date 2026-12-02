@@ -22,6 +22,14 @@ class DailyPlanScreen extends ConsumerWidget {
                 'Kế hoạch cá nhân chỉ xuất hiện sau khi kết nối phiên đăng nhập '
                 'được xác minh. Bản xem trước không tạo dữ liệu học.',
           )
+        : !repository.isCurrent
+        ? const _DailyPlanState(
+            icon: Icons.lock_outline,
+            title: 'Phiên đăng nhập đã thay đổi',
+            message:
+                'Dữ liệu kế hoạch của phiên cũ không còn được hiển thị. '
+                'Hãy kết nối lại phiên đã xác minh.',
+          )
         : date == null
         ? const _DailyPlanState(
             icon: Icons.calendar_today_outlined,
