@@ -377,4 +377,3 @@ Map<String, Object?> _strictObject(Object? value, Set<String> fields) {
   }
   return result;
 }
-Formatted 1 file (1 changed) in 0.32 seconds.
