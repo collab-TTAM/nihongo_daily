@@ -12,6 +12,10 @@ Every endpoint authenticates using Supabase Auth and derives the user from verif
 | --- | --- | --- |
 | get_daily_plan | Supabase RPC | get_daily_plan_request / get_daily_plan_response |
 | submit_review | Supabase RPC | submit_review_request / submit_review_response |
+| submit_vocabulary_quiz_attempt | Supabase RPC | nd-quiz-attempt-1 / nd-quiz-attempt-result-1 |
+| get_vocabulary_quiz_attempt_history | Supabase RPC | nd-quiz-attempt-history-1 |
+| submit_grammar_quiz_attempt | Supabase RPC | nd-grammar-quiz-attempt-1 / nd-grammar-quiz-attempt-result-1 |
+| get_grammar_quiz_attempt_history | Supabase RPC | nd-grammar-quiz-attempt-history-1 |
 | evaluate_kanji | Edge Function | evaluate_kanji_request / evaluate_kanji_response |
 | tutor_explain | Edge Function | tutor_explain_request / tutor_explain_response |
 | correct_sentence | Edge Function | correct_sentence_request / correct_sentence_response |
@@ -41,6 +45,62 @@ Reject inconsistent rating/is_correct. response_ms is an integer 0–3,600,000. 
 `(user_id, client_event_id)` identifies a review. Verify item_type/item_id in the selected active curriculum table, bind/create the user's unique learning item, then atomically append the event and update scheduling state. Replay identical fields returns the stored original response without incrementing counters; changed fields under the same ID return SYNC_CONFLICT. Retain the event instant on retry. New events older than last_review_at return SYNC_CONFLICT; future events beyond five minutes from server time return VALIDATION_FAILURE. Check duplicates before stale-time rejection. These remain backend acceptance criteria for #22; storage/RLS is delivered by #3 and the pure scheduler by #4. They are not implemented transactions yet.
 
 SRS states remain NEW, LEARNING, REVIEW, MASTERED, RELEARNING. MASTERED is reserved and not emitted by the initial scheduler; mastery is derived separately for progress. Reviewed responses have next_review_at and review_count >= 1. NEW items may have null database review dates.
+
+## Vocabulary quiz attempts
+
+The additive submit_vocabulary_quiz_attempt RPC accepts the exact owner-free
+nd-quiz-attempt-1 snapshot produced by the vocabulary quiz domain: event UUID,
+N5/N4 level, canonical UTC completion instant and one to ten answers. Each answer
+contains the original vocabulary UUID/content version, four ordered canonical
+reading strings and the selected reading. Unknown fields and client-supplied
+scores/correctness are not accepted.
+
+The server derives the caller from verified auth.uid(), requires the owned
+profile, validates active same-level/current-version Kanji-containing vocabulary
+and confirms that all four reading choices exist in that published level. It
+derives per-answer correctness from the current database reading and returns an
+integer correct_count/answer_count receipt. No percentage, mastery, SRS state,
+study credit or Daily Plan mutation is inferred.
+
+The event UUID is scoped to the authenticated owner. An identical replay returns
+the immutable original receipt before rechecking retired content; changed input
+returns SYNC_CONFLICT. Older offline completion times are accepted within the
+reviewed 2000–2100 range; future times beyond five minutes are rejected. The table
+is append-only, has owner RLS, exposes only summary columns to authenticated
+readers, and denies direct client writes.
+
+The read-only `get_vocabulary_quiz_attempt_history` RPC derives the caller from
+`auth.uid()` and requires the owned profile. It accepts N5/N4, an optional paired
+(`p_before_completed_at`, `p_before_event_id`) cursor and a page size of 1–100
+(default 50). A cursor must identify an existing receipt belonging to the caller
+and level. Pages use descending `(completed_at, client_event_id)` keyset order;
+the response includes `items`, `has_more` and a next cursor only when another
+page exists. Each item contains the event UUID, level, completion time, counts
+and the server-derived per-answer result snapshot. It never returns owner IDs,
+raw request JSON, stored response JSON or creation metadata. The SECURITY DEFINER
+function has an empty search path, fully qualified references, an explicit
+`auth.uid()` owner predicate and EXECUTE granted only to authenticated. Direct
+table grants and RLS remain unchanged.
+
+The captured-session vocabulary history adapter now powers `/progress`; its default
+session provider remains null. CapturedGrammarQuizHistoryRepository now binds
+the additive grammar history RPC below through one caller-captured ready-session
+capability, preserves the exact microsecond keyset cursor and rejects malformed
+answer snapshots or generation changes. The grammar `/progress` projection
+remains pending.
+
+The read-only `get_grammar_quiz_attempt_history` RPC uses the same owner-derived
+contract for immutable grammar receipts and returns
+`nd-grammar-quiz-attempt-history-1`. It accepts N5/N4, a paired timestamp/event
+cursor and a page size of 1–100 (default 50). The cursor must identify a receipt
+owned by the current `auth.uid()` at the requested level. Pages are ordered by
+descending `(completed_at, client_event_id)`, including deterministic tie
+ordering. Each item exposes only event ID, level, completion time, counts and the
+server-validated answer-result snapshot. It never returns owner IDs, raw requests,
+stored responses or creation metadata. The SECURITY DEFINER function has an
+empty search path, qualified table references, an explicit owner predicate and
+EXECUTE only for authenticated. Existing table grants/RLS and append-only rules
+are unchanged. TEST ONLY SQL role fixtures are not hosted JWT/PostgREST proof.
 
 ## Kanji and AI
 

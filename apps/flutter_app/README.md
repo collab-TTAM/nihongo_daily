@@ -1,10 +1,15 @@
 # Nihongo Daily Flutter shell
 
-This is an explicitly labeled UI preview, not Personal Alpha. No login, real
-curriculum study flow, integrated SRS review, real grading, progress persistence, network adapter or live
-AI/voice is implemented. N5/N4 selections and theme preferences last only for the
-current process. The seven-block allocation previews the frozen 120-minute
-default; every block is shown as unavailable and cannot record study completion.
+This is an explicitly labeled UI preview, not Personal Alpha. There is no
+app-wide login, integrated SRS review, study-session progress dashboard or live
+AI/voice. The N5 vocabulary quiz can submit a completed attempt only when a
+caller injects a current CapturedReadyQuizSession; the app default provider is
+null and never simulates Auth or save success. The `/progress` route reads only
+server-confirmed N5 quiz history for that same current captured session. The
+N5 `/grammar` route is a local-only pattern quiz: it does not persist grammar
+attempts or award mastery, SRS or study-minute credit. N5/N4 selections and theme preferences last only for the current
+process. The seven-block allocation previews the frozen 120-minute default;
+every block is shown as unavailable and cannot record study completion.
 
 ## Run and verify
 
@@ -67,3 +72,13 @@ multi-device sync, AI availability or curriculum coverage.
 
 Kanji capture prototype: `/kanji` supports local square drawing/undo/clear. It is
 explicitly not real grading or persisted study; see `../../docs/KANJI_CAPTURE.md`.
+
+
+## N5 grammar quiz
+
+The `/grammar` route loads the original N5 grammar export as a bundled asset.
+It asks the learner to choose a Japanese pattern for a Vietnamese meaning and
+shows the source explanation, usage notes, common mistakes and examples after
+answering. Four distinct active patterns are required; no distractors are
+fabricated. N4 remains explicitly unavailable. This is local practice only,
+not a saved attempt or mastery signal.

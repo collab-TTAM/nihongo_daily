@@ -3,6 +3,10 @@ import 'package:go_router/go_router.dart';
 
 import '../features/home/presentation/home_screen.dart';
 import '../features/kanji/presentation/kanji_capture_screen.dart';
+import '../features/quiz/application/vocabulary_quiz_provider.dart';
+import '../features/quiz/presentation/grammar_quiz_screen.dart';
+import '../features/quiz/presentation/progress_screen.dart';
+import '../features/quiz/presentation/vocabulary_quiz_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/study/presentation/study_screen.dart';
 import '../shared/widgets/feature_preview_screen.dart';
@@ -13,17 +17,9 @@ const previewRoutes = <String, ({String title, String description})>{
     title: 'Từ vựng',
     description: 'Hán tự, cách đọc và nghĩa tiếng Việt.',
   ),
-  '/grammar': (
-    title: 'Ngữ pháp',
-    description: 'Mẫu câu, cách dùng và ví dụ tiếng Nhật.',
-  ),
   '/srs': (
     title: 'Ôn tập SRS',
     description: 'Ôn đúng thời điểm để ghi nhớ lâu hơn.',
-  ),
-  '/quiz': (
-    title: 'Kiểm tra nhanh',
-    description: 'Củng cố kiến thức qua các câu hỏi ngắn.',
   ),
   '/listening': (
     title: 'Nghe và đọc',
@@ -36,10 +32,6 @@ const previewRoutes = <String, ({String title, String description})>{
   '/conversation': (
     title: 'Hội thoại AI',
     description: 'Luyện hội thoại theo tình huống.',
-  ),
-  '/progress': (
-    title: 'Tiến độ học tập',
-    description: 'Theo dõi thói quen và điểm cần ôn lại.',
   ),
   '/auth': (
     title: 'Tài khoản',
@@ -59,6 +51,25 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/study',
             builder: (context, state) => const StudyScreen(),
+          ),
+          GoRoute(
+            path: '/grammar',
+            builder: (context, state) => const GrammarQuizScreen(),
+          ),
+          GoRoute(
+            path: '/progress',
+            builder: (context, state) => const ProgressScreen(),
+          ),
+          GoRoute(
+            path: '/quiz',
+            builder: (context, state) {
+              final extra = state.extra;
+              return VocabularyQuizScreen(
+                target: extra is CapturedVocabularyQuizTarget ? extra : null,
+                invalidTarget:
+                    extra != null && extra is! CapturedVocabularyQuizTarget,
+              );
+            },
           ),
           GoRoute(
             path: '/settings',

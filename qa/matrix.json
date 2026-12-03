@@ -7,6 +7,8 @@
       "Validate project manifest and content JSON",
       "Validate authored curriculum exports",
       "Validate frozen contracts and regression cases",
+      "Verify bundled Flutter curriculum matches canonical N5 export",
+      "Verify Web release smoke runner behavior",
       "Validate QA inventory and evidence regressions"
     ],
     "database": [
@@ -22,6 +24,7 @@
       "Verify actual Kanji capture wire payloads",
       "Validate actual Dart Kanji output against frozen contracts",
       "Run flutter build web --release",
+      "Launch the built Web preview in headless Chromium",
       "Run actions/upload-artifact@v4"
     ],
     "windows": [
@@ -403,13 +406,47 @@
     {
       "id": "quiz-progress",
       "status": "pending-integration",
-      "scope": "Validated quiz scoring, mastery and weak points",
+      "scope": "Captured-session vocabulary and grammar server history, exact current-content progress, recall evidence and weak-point review",
       "issues": [
         13,
         18
       ],
-      "reproduce": "Submit correct/wrong/repeated/duplicate attempts; verify owner history/counters, empty state and recommendations referencing curriculum; inspect dashboard.",
-      "limitation": "No quiz/mastery/progress service; reserved MASTERED cannot substitute for mastery evidence."
+      "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/progress_screen_test.dart test/features/quiz/vocabulary_quiz_progress_test.dart test/features/quiz/grammar_quiz_progress_test.dart test/features/quiz/grammar_quiz_history_repository_test.dart",
+      "limitation": "The app-default captured session remains null; core N4 vocabulary/grammar content is unavailable. N4 grammar progress shows server aggregates only. CI/widget fixtures do not prove hosted A/B, deployed RLS, physical multi-device sync or mastery/SRS credit.",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/progress_screen_test.dart",
+          "contains": "captured N5 history projects current questions across every batch"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/progress_screen_test.dart",
+          "contains": "a late response after account change never renders captured history"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/progress_screen_test.dart",
+          "contains": "captured N5 grammar history projects current items and weak points"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/progress_screen_test.dart",
+          "contains": "N4 grammar history totals remain visible without bundled N4 content"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/progress_screen_test.dart",
+          "contains": "grammar history errors are redacted and retry reloads the captured read"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/progress_screen_test.dart",
+          "contains": "late grammar history response after account change is never rendered"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_progress_test.dart",
+          "contains": "current grammar answers produce transparent recall evidence"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_progress_test.dart",
+          "contains": "changed content version or option order is not current practice"
+        }
+      ]
     },
     {
       "id": "browser-windows-smoke",
@@ -430,6 +467,439 @@
       ],
       "reproduce": "Exact tested commit: login -> plan -> study -> review -> quiz -> Kanji -> conversation/voice -> progress; restart/two-device sync, no critical defects; preserve rollback/recovery and evidence.",
       "limitation": "Eight starter issues closing is not a release. Production/App Store gates remain separate."
+    },
+    {
+      "id": "quiz-domain",
+      "status": "automated-baseline",
+      "scope": "Deterministic local vocabulary-reading quiz selection, bounded batches and first-answer session state; no attempt persistence or mastery/progress credit",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_test.dart",
+          "contains": "builds four distinct original reading choices deterministically"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_test.dart",
+          "contains": "accepts only the first valid answer for the current question"
+        }
+      ],
+      "issues": [
+        13,
+        18
+      ],
+      "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/vocabulary_quiz_test.dart",
+      "limitation": "Pure domain only; no quiz UI, saved attempts, user-owned history, mastery, weak-point recommendations or progress writes. N5 seed remains subject to independent linguistic review; N4 is not substituted and remains in the separate Pro content lane."
+    },
+    {
+      "id": "quiz-ui",
+      "status": "automated-baseline",
+      "scope": "N5 vocabulary reading route, explicit N4 unavailability, Vietnamese feedback, provisional score and narrow-layout recovery",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_screen_test.dart",
+          "contains": "answers the first question and keeps the default no-session result local"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_repository_test.dart",
+          "contains": "loads the original N5 export and builds a deterministic round"
+        }
+      ],
+      "issues": [
+        13,
+        18
+      ],
+      "reproduce": "In apps/flutter_app: flutter test test/features/quiz/vocabulary_quiz_repository_test.dart; flutter test test/features/quiz/vocabulary_quiz_screen_test.dart",
+      "limitation": "N4 remains unavailable until the Pro-owned content is reviewed and integrated; the app default has no session provider, /progress remains no-history, and this case does not prove durable attempts, mastery or study credit."
+    },
+    {
+      "id": "quiz-submit-ui",
+      "status": "automated-baseline",
+      "scope": "Captured-session N5 quiz submission, strict server receipt, same-payload idempotent retry, no-session default and late-generation rejection",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_screen_test.dart",
+          "contains": "submits one complete attempt and shows only the server receipt"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_screen_test.dart",
+          "contains": "explicit retry reuses the exact event ID and request payload"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_screen_test.dart",
+          "contains": "late receipt after account generation change is discarded"
+        }
+      ],
+      "issues": [
+        13,
+        18
+      ],
+      "reproduce": "In apps/flutter_app: flutter test test/features/quiz/vocabulary_quiz_screen_test.dart",
+      "limitation": "Widget tests inject a CapturedReadyQuizSession/RPC fixture; they do not prove hosted JWT/PostgREST/RLS, a default Auth provider, durable process-restart retry or the /progress dashboard."
+    },
+    {
+      "id": "quiz-progress-projection",
+      "status": "automated-baseline",
+      "scope": "Pure owner-bound vocabulary attempt projection with exact replay/conflict, current-content provenance, deterministic spaced-recall milestone and needs-review; no mastery or SRS writes",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_progress_test.dart",
+          "contains": "deduplicates exact owner-bound event replay and rejects conflicting reuse"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_progress_test.dart",
+          "contains": "requires spaced correct observations and resets on a wrong answer"
+        }
+      ],
+      "issues": [
+        13,
+        18
+      ],
+      "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/vocabulary_quiz_progress_test.dart",
+      "limitation": "Projection fixtures verify deterministic derivation only; they do not authenticate RPC results or prove hosted JWT/RLS. The /progress screen uses captured-session owner history, but hosted A/B and multi-device sync remain pending; recall evidence is not mastery."
+    },
+    {
+      "id": "quiz-history-rpc",
+      "status": "automated-baseline",
+      "scope": "Authenticated owner-derived, read-only quiz history with bounded keyset pagination, stable tie ordering, retirement-safe answer snapshots and restricted privileges",
+      "ci_job": "database",
+      "anchors": [
+        {
+          "path": "supabase/tests/vocabulary_quiz_attempts.sql",
+          "contains": "A history pages in stable descending timestamp/event order"
+        }
+      ],
+      "issues": [
+        13,
+        18
+      ],
+      "reproduce": "On an empty disposable PostgreSQL 17 database: bash scripts/test_database.sh (see supabase/README.md)",
+      "limitation": "TEST ONLY SQL roles verify auth.uid(), owner predicates and grants; they are not hosted signed-JWT/PostgREST evidence or captured-session Flutter integration."
+    },
+    {
+      "id": "quiz-progress-empty-state",
+      "status": "automated-baseline",
+      "scope": "Honest no-session Progress route: no personal history or quiz CTA until a caller-owned ready session exists; narrow large-text layout",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/app_test.dart",
+          "contains": "progress keeps personal history unavailable without a ready session"
+        },
+        {
+          "path": "apps/flutter_app/test/app_test.dart",
+          "contains": "progress no-session state remains usable at 320px and 200 percent text"
+        }
+      ],
+      "issues": [
+        13,
+        18
+      ],
+      "reproduce": "cd apps/flutter_app && flutter test test/app_test.dart --plain-name progress",
+      "limitation": "The app-default captured session remains null; widget tests prove only the no-session UI and responsive layout, not hosted login, owner-history or RLS."
+    },
+    {
+      "id": "quiz-attempt-journal",
+      "status": "automated-baseline",
+      "scope": "Owner-partitioned nd-quiz-journal-1 write-before-dispatch queue, native atomic-file and browser IndexedDB transactions, restart reopen, exact replay/conflict and receipt-only acknowledgement",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_attempt_journal_io_test.dart",
+          "contains": "reopens the same pending attempt after a new journal instance"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_attempt_journal_web_test_impl.dart",
+          "contains": "IndexedDB survives close/reopen and isolates account partitions"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_attempt_repository_test.dart",
+          "contains": "retains the exact immutable attempt when the RPC response is uncertain"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_attempt_repository_test.dart",
+          "contains": "journal write failure prevents the RPC from being dispatched"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_attempt_journal_io_test.dart",
+          "contains": "restores the previous committed state after an interrupted replacement"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_attempt_journal_web_test_impl.dart",
+          "contains": "IndexedDB readwrite transactions preserve concurrent attempts"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_attempt_repository_test.dart",
+          "contains": "local acknowledgement failure retains the same event for safe replay"
+        }
+      ],
+      "issues": [
+        13,
+        15,
+        18
+      ],
+      "reproduce": "In apps/flutter_app with Flutter 3.35.4: flutter test test/features/quiz/vocabulary_quiz_attempt_journal_io_test.dart test/features/quiz/vocabulary_quiz_attempt_repository_test.dart; flutter test --platform chrome test/features/quiz/vocabulary_quiz_attempt_journal_web_test.dart. On Windows 2022 run flutter test test/features/quiz/vocabulary_quiz_attempt_journal_io_test.dart.",
+      "limitation": "Local owner-scoped retry persistence; the manual pending-recovery UI has a separate automated case. Hosted signed-JWT/PostgREST acceptance, multi-device reconciliation and the real learner journey remain incomplete; the default captured-session provider remains null."
+    },
+    {
+      "id": "quiz-pending-recovery-ui",
+      "status": "automated-baseline",
+      "scope": "Manual owner-bound recovery of durable quiz attempts from the native/browser journal using the same immutable event ID and payload, captured-session generation checks and receipt-only acknowledgement",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_screen_test.dart",
+          "contains": "shows only the captured owner pending attempts and acknowledges a validated retry"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_screen_test.dart",
+          "contains": "late pending response after session change is not acknowledged"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_screen_test.dart",
+          "contains": "pending journal read failure is redacted and can be retried"
+        }
+      ],
+      "issues": [
+        13,
+        15,
+        18
+      ],
+      "reproduce": "In apps/flutter_app with Flutter 3.35.4: flutter test test/features/quiz/vocabulary_quiz_screen_test.dart",
+      "limitation": "Manual same-device recovery only; no background sync, hosted signed-JWT/PostgREST/RLS learner proof, multi-device reconciliation or default Auth provider. The /progress dashboard remains pending."
+    },
+    {
+      "id": "web-preview-launch",
+      "status": "automated-baseline",
+      "scope": "Serve the exact Flutter Web preview build on loopback and launch headless Chromium; verify the app title, Flutter host, bootstrap and compiled entrypoint are loaded.",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "scripts/test_web_release_smoke.py",
+          "contains": "test_requires_rendered_flutter_view_and_compiled_entrypoint"
+        },
+        {
+          "path": "scripts/test_web_release_smoke.py",
+          "contains": "test_static_symlink_cannot_escape_build_root"
+        },
+        {
+          "path": "scripts/smoke_flutter_web.py",
+          "contains": "def smoke_release"
+        }
+      ],
+      "issues": [
+        18
+      ],
+      "reproduce": "python3 scripts/test_web_release_smoke.py; cd apps/flutter_app && flutter build web --release && python3 ../../scripts/smoke_flutter_web.py build/web",
+      "limitation": "Headless CI preview launch only. It does not inspect interactive navigation, responsive/device matrix, browser console, Windows executable launch, signed-in learner state or the full learner journey; browser-windows-smoke remains pending."
+    },
+    {
+      "id": "grammar-quiz",
+      "status": "automated-baseline",
+      "scope": "N5 grammar recognition uses original Japanese patterns, Vietnamese meanings, explanations and examples; distractors come only from active same-level export rows.",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_test.dart",
+          "contains": "grammar quiz rejects duplicate active patterns and meanings"
+        }
+      ],
+      "issues": [
+        13
+      ],
+      "reproduce": "In apps/flutter_app with Flutter 3.35.4: flutter pub get --enforce-lockfile; flutter test test/features/quiz/grammar_quiz_test.dart",
+      "limitation": "N5-only. Captured-session submission and manual same-device recovery are implemented; an owner-derived read-only grammar history RPC is available, but the Flutter history adapter/Progress projection, hosted learner proof, mastery, SRS and study-minute credit remain pending. N4 remains unavailable and independent linguistic review is outstanding."
+    },
+    {
+      "id": "grammar-quiz-submit-rpc",
+      "status": "automated-baseline",
+      "scope": "Owner-derived grammar quiz receipts, exact target/distractor versions, active same-level patterns, replay/conflict, A/B RLS and native advisory-lock concurrency.",
+      "ci_job": "database",
+      "anchors": [
+        {
+          "path": "supabase/tests/grammar_quiz_attempts.sql",
+          "contains": "A first grammar attempt returns a server receipt"
+        },
+        {
+          "path": "scripts/test_grammar_quiz_attempt_concurrency.py",
+          "contains": "pg_stat_activity"
+        }
+      ],
+      "issues": [
+        13
+      ],
+      "reproduce": "On an empty disposable PostgreSQL 17 database: bash scripts/test_database.sh (see supabase/README.md)",
+      "limitation": "Native SQL role and advisory-lock fixtures are not hosted JWT/PostgREST or learner UI persistence; the N5 grammar screen remains local until its captured-session adapter is wired."
+    },
+    {
+      "id": "quiz-targeted-review",
+      "status": "automated-baseline",
+      "scope": "Current-content weak-point cards open exactly one matching quiz item; owner/generation change, stale target and unavailable content fail closed; one-answer completion uses the existing durable journal and captured receipt.",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_test.dart",
+          "contains": "builds exactly one deterministic question for an eligible target"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_screen_test.dart",
+          "contains": "targeted review submits one answer through the captured receipt"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/progress_screen_test.dart",
+          "contains": "weak-point recommendation opens a targeted quiz under the captured session"
+        }
+      ],
+      "issues": [
+        13
+      ],
+      "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/vocabulary_quiz_test.dart test/features/quiz/vocabulary_quiz_screen_test.dart test/features/quiz/progress_screen_test.dart",
+      "limitation": "N5 bundled-content and captured-session fixtures only; no N4/Pro content, hosted JWT/PostgREST learner proof, multi-device sync, certified mastery, SRS or study credit."
+    },
+    {
+      "id": "grammar-quiz-captured-receipt-adapter",
+      "status": "automated-baseline",
+      "scope": "Grammar quiz submission uses a caller-captured ready session, strict server receipt validation, owner/generation fencing and fixed safe errors; default repository remains null.",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_attempt_repository_test.dart",
+          "contains": "submit uses the captured RPC and sends no client owner ID"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_attempt_repository_test.dart",
+          "contains": "a late receipt after account replacement is discarded"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_attempt_repository_test.dart",
+          "contains": "the default grammar attempt repository remains unavailable"
+        }
+      ],
+      "issues": [
+        13
+      ],
+      "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/grammar_quiz_attempt_repository_test.dart",
+      "limitation": "The captured-session adapter is wired to N5 completion and manual pending recovery; the additive read-only grammar history RPC is available, but Flutter history projection, hosted signed-JWT/PostgREST, multi-device sync, mastery, SRS and study credit remain pending. Default session provider remains null."
+    },
+    {
+      "id": "grammar-quiz-attempt-journal",
+      "status": "automated-baseline",
+      "scope": "Owner-partitioned nd-grammar-quiz-journal-1 write-before-dispatch queue using native atomic-file and browser IndexedDB transactions, restart reopen, exact replay/conflict, storage failure and receipt-only acknowledgement",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_attempt_journal_io_test.dart",
+          "contains": "reopens the same pending grammar attempt after a new journal instance"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/vocabulary_quiz_attempt_journal_web_test_impl.dart",
+          "contains": "IndexedDB grammar journal survives close/reopen and isolates owner partitions"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_attempt_repository_test.dart",
+          "contains": "journal writes the immutable attempt before RPC and acknowledges a valid receipt"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_attempt_repository_test.dart",
+          "contains": "journal write failure prevents RPC dispatch"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_attempt_repository_test.dart",
+          "contains": "uncertain RPC response retains the same event ID and payload for retry"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_attempt_repository_test.dart",
+          "contains": "local acknowledgement failure retains the pending grammar attempt for exact replay"
+        }
+      ],
+      "issues": [
+        13,
+        15,
+        18
+      ],
+      "reproduce": "In apps/flutter_app with Flutter 3.35.4: flutter test test/features/quiz/grammar_quiz_attempt_journal_io_test.dart test/features/quiz/grammar_quiz_attempt_repository_test.dart; flutter test --platform chrome test/features/quiz/vocabulary_quiz_attempt_journal_web_test.dart. On Windows 2022 run flutter test test/features/quiz/grammar_quiz_attempt_journal_io_test.dart.",
+      "limitation": "Same-device owner-scoped queue, captured-session completion UI and manual recovery only. No grammar history projection, hosted signed-JWT/PostgREST proof, multi-device reconciliation, mastery, SRS or study credit; the default captured-session provider remains null."
+    },
+    {
+      "id": "grammar-quiz-submit-ui",
+      "status": "automated-baseline",
+      "scope": "Completed N5 grammar round submits only through a caller-captured ready session; provisional score is separate from receipt, retry preserves immutable event ID/payload, manual pending recovery is owner/generation-bound, and late responses cannot publish saved success.",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_test.dart",
+          "contains": "completed grammar round submits only with a captured session"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_test.dart",
+          "contains": "retry preserves the exact immutable grammar attempt"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_test.dart",
+          "contains": "pending grammar attempts survive remount and retry the original event"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_test.dart",
+          "contains": "late grammar receipt after session change is not shown as saved"
+        }
+      ],
+      "issues": [
+        13,
+        15,
+        18
+      ],
+      "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/grammar_quiz_test.dart",
+      "limitation": "Widget/fixture capability tests are not hosted signed-JWT/PostgREST/RLS learner proof, multi-device reconciliation, grammar history, certified mastery, SRS or study credit. The default captured-session provider remains null."
+    },
+    {
+      "id": "grammar-quiz-history-rpc",
+      "status": "automated-baseline",
+      "scope": "Authenticated owner-derived, read-only grammar quiz history with bounded keyset pagination, stable tie ordering, server-validated answer snapshots and restricted privileges",
+      "ci_job": "database",
+      "anchors": [
+        {
+          "path": "supabase/tests/grammar_quiz_attempts.sql",
+          "contains": "A grammar history page uses stable descending timestamp/event order"
+        },
+        {
+          "path": "supabase/tests/grammar_quiz_attempts.sql",
+          "contains": "grammar history rejects a cursor owned by another account"
+        }
+      ],
+      "issues": [
+        13,
+        18
+      ],
+      "reproduce": "On an empty disposable PostgreSQL 17 database: bash scripts/test_database.sh (see supabase/README.md)",
+      "limitation": "TEST ONLY SQL role fixtures verify auth.uid(), owner predicates, pagination and grants; they are not hosted signed-JWT/PostgREST evidence or captured-session Flutter integration. The default captured-session provider remains null."
+    },
+    {
+      "id": "grammar-quiz-history-adapter",
+      "status": "automated-baseline",
+      "scope": "Captured-session read-only grammar history adapter validates exact answer snapshots, server totals, stable microsecond keyset pagination, owner/generation fencing, duplicate events and bounded reads.",
+      "ci_job": "flutter",
+      "anchors": [
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_history_repository_test.dart",
+          "contains": "captured grammar history follows exact microsecond keyset cursor and owner scope"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_history_repository_test.dart",
+          "contains": "late grammar history response is discarded after session generation changes"
+        },
+        {
+          "path": "apps/flutter_app/test/features/quiz/grammar_quiz_history_repository_test.dart",
+          "contains": "malformed grammar answer snapshots fail closed"
+        }
+      ],
+      "issues": [
+        13,
+        18
+      ],
+      "reproduce": "cd apps/flutter_app && flutter test test/features/quiz/grammar_quiz_history_repository_test.dart",
+      "limitation": "Captured-session RPC fixtures only; /progress rendering, hosted signed-JWT/PostgREST/RLS, multi-device sync, mastery, SRS and study-credit evidence remain pending. The default session provider remains null."
     }
   ],
   "findings": [
