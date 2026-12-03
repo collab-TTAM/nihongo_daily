@@ -1222,3 +1222,13 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Replaced the ambiguous nested `putIfAbsent` callback with explicit map lookup, initialization, owner-map assignment and event insertion in `apps/flutter_app/test/features/quiz/grammar_quiz_test.dart`. This preserves the same per-owner in-memory fixture behavior; no assertion, production code, SQL/RLS, Auth, N4/Pro content or CI gate changed.
 - Full recursive tree at parent was read untruncated: 252 entries / 188 blobs, tree `cfc68b4f44e18eb68359ce76a7071dbfb5cae9b0`. New commit must preserve every unchanged path/mode/type/blob. Cloud authoring has no Flutter/Dart SDK; no local format/analyze/test/build pass is claimed.
 - Next: inspect every job/step on the new exact-head Actions attempt; keep PR #43 Draft and Issue #13 open until full CI plus hosted learner acceptance are evidenced.
+
+
+## Core worker checkpoint — RELEASED / exact-head CI queued — 2026-12-03T02:10Z
+
+- Run `core-20261203T0208Z-pr43-dart-format-repair` is RELEASED. Branch `automation/issue-13-n5-vocabulary-quiz`; source commit and current head `27385b9b149496927fd04e8c0d8455da15bddb58`; parent `ea6438f1fb43fcfd3fd6dfc9828be37b5db6cc01`; base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
+- Applied the exact Dart 3.35.4 formatter output from failed exact-head Actions [46992715351](https://github.com/collab-TTAM/nihongo_daily/actions/runs/46992715351) to `apps/flutter_app/test/features/quiz/grammar_quiz_test.dart`. No assertions or behavior changed.
+- Full recursive parent tree was read untruncated (252 entries / 188 blobs); exact parent tree SHA `2a8f39a999f1516e26aa46dccf5ce285cbd30a06`. Tree creation used this exact base tree and replaced only the existing test blob; all other 251 entries, paths, modes, types and blob SHAs were retained. One-parent commit; update_ref(expected_sha=ea6438f1fb43fcfd3fd6dfc9828be37b5db6cc01, force=false) succeeded. Separate diff review: one file changed, no added/deleted paths.
+- No local Flutter/Dart SDK; no local format/analyze/test/build pass claimed. New exact-head Actions required. Previous run remains FAILURE because strict formatter failed; downstream Flutter analyze/tests/IndexedDB/wire/Web build/Chromium were skipped.
+- No Auth/provider, SQL/RLS, N4/Pro content, hosted secrets, production, merge or release changed. PR #43 remains Draft; Issue #13 remains open.
+- Next: inspect every latest-attempt job/step for exact head `27385b9b149496927fd04e8c0d8455da15bddb58`; if green, continue the next unblocked Personal Alpha module after a separate review.
