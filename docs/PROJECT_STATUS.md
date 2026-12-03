@@ -1232,3 +1232,12 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - No local Flutter/Dart SDK; no local format/analyze/test/build pass claimed. New exact-head Actions required. Previous run remains FAILURE because strict formatter failed; downstream Flutter analyze/tests/IndexedDB/wire/Web build/Chromium were skipped.
 - No Auth/provider, SQL/RLS, N4/Pro content, hosted secrets, production, merge or release changed. PR #43 remains Draft; Issue #13 remains open.
 - Next: inspect every latest-attempt job/step for exact head `27385b9b149496927fd04e8c0d8455da15bddb58`; if green, continue the next unblocked Personal Alpha module after a separate review.
+
+
+## Core worker checkpoint — ACTIVE — 2026-12-03T11:13Z — PR #43
+
+- Run `core-20261203T1113Z-pr43-formatter-followup`; branch `automation/issue-13-n5-vocabulary-quiz`; expected HEAD `5e3e83278f32c7226f1546b4e293f0f64125ed84`; base main `61604bc21da64a0dd94dbb97ba3c4b1d035430a6`.
+- Exact-head Actions [47017527290](https://github.com/collab-TTAM/nihongo_daily/actions/runs/47017527290), attempt 2: repo-sanity, AI boundary, database/RLS and Windows SUCCESS. Flutter strict Dart 3.35.4 format FAILED in `apps/flutter_app/test/features/quiz/grammar_quiz_test.dart`; analyze, tests, IndexedDB, SRS/Kanji wire, Web build and Chromium smoke SKIPPED.
+- Applying only the exact formatter output emitted by the failed job. Assertions, product behavior, SQL/RLS, Auth, N4/Pro scope and CI gates unchanged. No local Flutter/Dart SDK; local format/analyze/test/build not claimed.
+- GitHub recursive tree was untruncated: 252 entries. Parent tree `647a8dfae2b0150a6eddbf19edf1126f497ec1ad`. Full tree will be preserved; only formatter test file and this status document are intended to change.
+- Next: run full CI on final PR head, inspect every latest-attempt job/step. PR remains Draft; Issue #13 remains open.
