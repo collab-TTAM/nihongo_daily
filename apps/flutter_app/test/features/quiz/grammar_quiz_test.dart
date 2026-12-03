@@ -157,8 +157,9 @@ final class _MemoryGrammarQuizAttemptJournal
   void seed(String ownerId, GrammarQuizAttempt attempt) {
     final ownerRecords = _records[ownerId] ?? <String, GrammarQuizAttempt>{};
     _records[ownerId] = ownerRecords;
-    ownerRecords[attempt.eventId] =
-        GrammarQuizAttempt.fromJson(attempt.toJson());
+    ownerRecords[attempt.eventId] = GrammarQuizAttempt.fromJson(
+      attempt.toJson(),
+    );
   }
 
   List<GrammarQuizAttempt> pendingFor(String ownerId) {
@@ -815,3 +816,4 @@ void main() {
     });
   });
 }
+
