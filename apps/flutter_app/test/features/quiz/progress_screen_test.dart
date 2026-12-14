@@ -58,13 +58,13 @@ class _TestGrammarRepository implements GrammarQuizRepository {
 List<GrammarQuizEntry> _grammarEntries([int count = 4]) => List.generate(
   count,
   (index) => GrammarQuizEntry(
-    id: '40000000-0000-4000-8000-' + (index + 1).toString().padLeft(12, '0'),
+    id: '40000000-0000-4000-8000-${(index + 1).toString().padLeft(12, '0')}',
     jlptLevel: 'N5',
     contentVersion: 1,
-    title: 'Mẫu ngữ pháp ' + index.toString(),
-    pattern: '～です' + index.toString(),
-    meaningVi: 'Nghĩa ' + index.toString(),
-    explanationVi: 'Giải thích mẫu ' + index.toString(),
+    title: 'Mẫu ngữ pháp $index',
+    pattern: '～です$index',
+    meaningVi: 'Nghĩa $index',
+    explanationVi: 'Giải thích mẫu $index',
     usageNotesVi: const [],
     commonMistakes: const [],
     examples: const [],

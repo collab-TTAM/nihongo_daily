@@ -23,7 +23,7 @@ class PendingGrammarQuizAttemptsPanel extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     return _PendingGrammarQuizAttemptsForSession(
-      key: ValueKey(session.ownerId + ':' + session.generation.toString()),
+      key: ValueKey('${session.ownerId}:${session.generation}'),
       session: session,
     );
   }
@@ -98,7 +98,7 @@ class _PendingGrammarQuizAttemptsForSessionState
             )
           else ...[
             Text(
-              attempts.length.toString() + ' lượt ngữ pháp đang chờ đồng bộ',
+              '${attempts.length} lượt ngữ pháp đang chờ đồng bộ',
               key: const Key('pending-grammar-quiz-count'),
             ),
             for (final attempt in attempts) ...[
@@ -142,16 +142,16 @@ class _PendingGrammarQuizAttemptsForSessionState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          attempt.level + ' · ' + attempt.answers.length.toString() + ' câu',
+          '${attempt.level} · ${attempt.answers.length} câu',
           style: Theme.of(context).textTheme.titleSmall,
         ),
         const SizedBox(height: 4),
-        Text('Hoàn thành: ' + _formatCompletedAt(attempt.completedAt)),
+        Text('Hoàn thành: ${_formatCompletedAt(attempt.completedAt)}'),
         if (failure != null) ...[
           const SizedBox(height: 8),
           Text(
             failure.message,
-            key: Key('pending-grammar-quiz-error-' + eventId),
+            key: Key('pending-grammar-quiz-error-$eventId'),
           ),
         ],
         const SizedBox(height: 8),
@@ -161,7 +161,7 @@ class _PendingGrammarQuizAttemptsForSessionState
           )
         else if (failure?.retryable != false)
           OutlinedButton.icon(
-            key: Key('pending-grammar-quiz-retry-' + eventId),
+            key: Key('pending-grammar-quiz-retry-$eventId'),
             onPressed: () => unawaited(_retry(snapshot, attempt)),
             icon: const Icon(Icons.sync),
             label: const Text('Đồng bộ lại'),
@@ -216,13 +216,8 @@ class _PendingGrammarQuizAttemptsForSessionState
 
       setState(() {
         _successMessage =
-            'Đã đồng bộ ' +
-            result.receipt.level +
-            ': ' +
-            result.receipt.correctCount.toString() +
-            '/' +
-            result.receipt.answerCount.toString() +
-            ' câu đúng.';
+            'Đã đồng bộ ${result.receipt.level}: '
+            '${result.receipt.correctCount}/${result.receipt.answerCount} câu đúng.';
         _failures.remove(eventId);
       });
       ref.invalidate(grammarQuizPendingAttemptsProvider);
@@ -274,16 +269,8 @@ class _PendingGrammarQuizAttemptsForSessionState
   String _formatCompletedAt(DateTime value) {
     String twoDigits(int number) => number.toString().padLeft(2, '0');
     final utc = value.toUtc();
-    return twoDigits(utc.day) +
-        '/' +
-        twoDigits(utc.month) +
-        '/' +
-        utc.year.toString() +
-        ' ' +
-        twoDigits(utc.hour) +
-        ':' +
-        twoDigits(utc.minute) +
-        ' UTC';
+    return '${twoDigits(utc.day)}/${twoDigits(utc.month)}/${utc.year} '
+        '${twoDigits(utc.hour)}:${twoDigits(utc.minute)} UTC';
   }
 }
 

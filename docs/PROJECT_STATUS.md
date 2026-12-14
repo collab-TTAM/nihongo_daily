@@ -1241,3 +1241,9 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Applying only the exact formatter output emitted by the failed job. Assertions, product behavior, SQL/RLS, Auth, N4/Pro scope and CI gates unchanged. No local Flutter/Dart SDK; local format/analyze/test/build not claimed.
 - GitHub recursive tree was untruncated: 252 entries. Parent tree `647a8dfae2b0150a6eddbf19edf1126f497ec1ad`. Full tree will be preserved; only formatter test file and this status document are intended to change.
 - Next: run full CI on final PR head, inspect every latest-attempt job/step. PR remains Draft; Issue #13 remains open.
+
+## 2026-12-14 · #13 / PR #43 · Tiếp tục sau rà soát M1
+
+- Trên nhánh automation/issue-13-n5-vocabulary-quiz, [CI 47033903912](https://github.com/collab-TTAM/nihongo_daily/actions/runs/47033903912) tại d269c35 báo 33 mục info cùng quy tắc prefer_interpolation_to_compose_strings. Đã thay phép nối chuỗi bằng nội suy trong ba tệp triển khai và bốn tệp kiểm thử. Giữ nguyên khóa phân trang, khóa widget, nội dung hiển thị, dữ liệu mẫu và điều kiện kiểm thử.
+- Dart 3.9.2 kiểm tra định dạng 68 tệp, không cần sửa thêm. scripts/verify_qa.py xác nhận danh mục 44 trường hợp. Chưa chạy Flutter cục bộ.
+- Tiếp theo kiểm tra CI của commit mới, xử lý các lỗi còn lại trước khi đánh giá #13. PR vẫn ở trạng thái nháp. Chưa xác nhận luồng học trên Supabase thật hoặc đồng bộ đa thiết bị.

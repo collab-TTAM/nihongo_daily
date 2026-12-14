@@ -4,7 +4,7 @@ import 'package:nihongo_daily/features/quiz/domain/grammar_quiz.dart';
 import 'package:nihongo_daily/features/quiz/domain/grammar_quiz_progress.dart';
 
 String _uuid(String prefix, int value) =>
-    '$prefix-0000-4000-8000-' + value.toString().padLeft(12, '0');
+    '$prefix-0000-4000-8000-${value.toString().padLeft(12, '0')}';
 
 GrammarQuizQuestion _question({int version = 1}) {
   final itemId = _uuid('20000000', 1);

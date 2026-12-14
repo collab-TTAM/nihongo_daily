@@ -8,11 +8,11 @@ import 'package:nihongo_daily/features/quiz/data/vocabulary_quiz_attempt_reposit
 const _owner = '11111111-1111-4111-8111-111111111111';
 
 String _eventId(int value) =>
-    '10000000-0000-4000-8000-' + value.toString().padLeft(12, '0');
+    '10000000-0000-4000-8000-${value.toString().padLeft(12, '0')}';
 String _itemId(int value) =>
-    '20000000-0000-4000-8000-' + value.toString().padLeft(12, '0');
+    '20000000-0000-4000-8000-${value.toString().padLeft(12, '0')}';
 String _choiceId(int value) =>
-    '30000000-0000-4000-8000-' + value.toString().padLeft(12, '0');
+    '30000000-0000-4000-8000-${value.toString().padLeft(12, '0')}';
 
 Map<String, Object?> _record({
   required int event,

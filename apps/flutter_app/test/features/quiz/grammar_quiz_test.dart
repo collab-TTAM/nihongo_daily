@@ -280,7 +280,7 @@ Future<void> _completeRound(
     final question = round.questions[index];
     await _tapVisible(
       tester,
-      find.byKey(Key('grammar-option-' + question.correctOptionId)),
+      find.byKey(Key('grammar-option-${question.correctOptionId}')),
     );
     final next = find.byKey(const Key('grammar-next'));
     await tester.ensureVisible(next);
@@ -627,7 +627,7 @@ void main() {
         );
         await _tapVisible(
           tester,
-          find.byKey(Key('pending-grammar-quiz-retry-' + attempt.eventId)),
+          find.byKey(Key('pending-grammar-quiz-retry-${attempt.eventId}')),
         );
 
         expect(

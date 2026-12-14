@@ -26,7 +26,7 @@ class GrammarQuizScreen extends ConsumerWidget {
     final level = ref.watch(previewLevelProvider);
     final capturedSession = ref.watch(capturedReadyQuizSessionProvider);
     final sessionKey = capturedSession != null && capturedSession.isCurrent
-        ? capturedSession.ownerId + ':' + capturedSession.generation.toString()
+        ? '${capturedSession.ownerId}:${capturedSession.generation}'
         : 'signed-out';
     return PageBody(
       children: [
@@ -60,7 +60,7 @@ class GrammarQuizScreen extends ConsumerWidget {
         const PendingGrammarQuizAttemptsPanel(),
         const SizedBox(height: 12),
         _GrammarQuizRound(
-          key: ValueKey(level.name + ':' + sessionKey),
+          key: ValueKey('${level.name}:$sessionKey'),
           level: level.name.toUpperCase(),
         ),
       ],
@@ -178,10 +178,7 @@ class _GrammarQuizRoundState extends ConsumerState<_GrammarQuizRound> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Điểm tạm thời: ' +
-                        session.correctCount.toString() +
-                        ' / ' +
-                        round.questions.length.toString(),
+                    'Điểm tạm thời: ${session.correctCount} / ${round.questions.length}',
                     key: const Key('grammar-quiz-score'),
                   ),
                 ],
@@ -467,11 +464,7 @@ class _GrammarQuizRoundState extends ConsumerState<_GrammarQuizRound> {
     final receipt = _savedReceipt;
     if (receipt != null) {
       return Text(
-        'Đã lưu vào tài khoản: ' +
-            receipt.correctCount.toString() +
-            '/' +
-            receipt.answerCount.toString() +
-            ' câu đúng.',
+        'Đã lưu vào tài khoản: ${receipt.correctCount}/${receipt.answerCount} câu đúng.',
         key: const Key('grammar-saved-receipt'),
       );
     }
