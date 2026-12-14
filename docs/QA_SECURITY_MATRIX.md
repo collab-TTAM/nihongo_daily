@@ -1,7 +1,7 @@
 # QA/security regression matrix — Issue #8
 
 Personal Alpha is **IN_PROGRESS**. `qa/matrix.json` is the maintained source for
-27 assurance cases, their exact test-file anchors, reproduction steps, issue owners,
+44 assurance cases, their exact test-file anchors, reproduction steps, issue owners,
 scope limits and ranked findings. `automated-baseline` means an executable test
 exists; it does **not** mean it passed on the current head or proves live integration.
 `pending-integration` means the specified scenario has not been observed. No
@@ -37,7 +37,7 @@ Auth, limiter, context and memory-store ports in these tests are fixtures.
 
 In `apps/flutter_app`: enforce the lock with `flutter pub get --enforce-lockfile`,
 run `dart format --output=none --set-exit-if-changed .`, `flutter analyze`,
-`flutter test`, both `tool/verify_srs.dart` and `tool/verify_kanji.dart`; validate
+`flutter test`, `flutter test --platform chrome test/features/quiz/vocabulary_quiz_attempt_journal_web_test.dart`, both `tool/verify_srs.dart` and `tool/verify_kanji.dart`; validate
 actual output using `contracts.validate_srs_wire` / `contracts.validate_kanji_wire`
 from root. Build web release; build Windows release on VS 2022/Windows-compatible
 runner. Build artifacts do not prove an interactive app launch or live learner flow.
@@ -48,6 +48,16 @@ runner. Build artifacts do not prove an interactive app launch or live learner f
 | `content-integrity` | repo-sanity | Counts, unique IDs/text, references, Japanese readings and absent assets. Small original N5 seed only; no N4/audio/reference stroke corpus or independent teacher review. |
 | `rls-isolation` | database | Actual SQL roles A/B, parent message reads, forbidden writes, private functions. Native SQL fixture auth.uid() is not verified GoTrue/JWT/PostgREST integration. |
 | `review-storage` | database | Immutable original result replay, changed-input conflict and native two-session uniqueness. Storage helper race is not an atomic submit_review endpoint or updated scheduler counters. |
+| `quiz-history-rpc` | database | Owner-derived read-only quiz history, bounded stable keyset pagination, foreign-cursor rejection, retirement-safe answer results and restricted function/table privileges. SQL role fixtures are not hosted JWT/PostgREST proof. |
+| `quiz-submit-ui` | flutter | Captured-session N5 submit, validated receipt, exact-payload retry, no-session default and late-generation rejection. Injected RPC fixtures are not hosted Auth/JWT/RLS or durable restart recovery. |
+| `quiz-attempt-journal` | flutter | Owner-partitioned durable write-before-dispatch journal; native atomic-file and real browser IndexedDB close/reopen, exact replay/conflict, owner isolation and receipt-only acknowledgement. Local persistence is covered by a separate pending-recovery UI case; hosted Auth, multi-device sync or learner acceptance. |
+| `quiz-pending-recovery-ui` | flutter | Manual owner-bound recovery from the durable journal, exact-event retry, receipt-only acknowledgement, A/B isolation, stale-generation rejection and narrow/large-text layout. This is same-device fixture evidence, not hosted or multi-device acceptance. |
+| `quiz-progress-projection` | flutter | Pure owner-bound attempt projection, exact replay/conflict, current-content matching and recall evidence. Projection fixtures do not authenticate the RPC or prove hosted JWT/RLS; recall is not mastery. |
+| `quiz-progress-empty-state` | flutter | App-default no-session Progress screen hides personal history and quiz CTA; verifies narrow/large-text layout. This is not hosted Auth, RLS or learner acceptance. |
+| `quiz-targeted-review` | flutter | Exact current-item weak-point navigation, one-question original-reading round, captured owner/generation rejection, durable one-answer receipt path and no alternate save behavior. Widget/domain fixtures are not hosted learner or multi-device proof. |
+| `grammar-quiz-submit-rpc` | database | Owner-derived grammar quiz receipts, exact target/distractor versions, A/B RLS, immutable replay/conflict and native advisory-lock race. SQL fixtures are not hosted JWT/PostgREST or app UI acceptance. |
+| `grammar-quiz-history-rpc` | database | Owner-derived read-only grammar history with bounded stable keyset pagination, server-validated answer snapshots and restricted privileges. | SQL role fixtures are not hosted JWT/PostgREST proof. |
+| `grammar-quiz-history-adapter` | flutter | Captured-session read-only grammar history adapter with strict answer snapshots, exact microsecond keyset pagination, duplicate/cursor rejection and generation fencing. | Adapter fixtures are not hosted JWT/PostgREST proof; the /progress UI projection remains pending. |
 | `ai-sql-receipts` | database | Private token ownership, scoped claim/completion, privileges and rollback. Helpers do not persist conversation messages/session in a real adapter transaction. |
 | `ai-claim-race` | database | Two native sessions grant exactly one dispatch owner. SQL claims do not prove upstream delivery, recovery or two distinct session events. |
 | `srs-policy` | flutter | Versioned 26 policy pairs, offsets, stale events and actual Dart wire output. Pure scheduler; no authenticated persistence, queue or integrated review UI. |
@@ -139,7 +149,7 @@ status label. #18 owns that integrated release decision; #8 closes only inventor
 | [ ] `ai-live` | [#17](https://github.com/collab-TTAM/nihongo_daily/issues/17), [#31](https://github.com/collab-TTAM/nihongo_daily/issues/31), [#18](https://github.com/collab-TTAM/nihongo_daily/issues/18) | Call approved backend provider through verified user session; validate outputs, rate/size/deadline failures, original retry result and provider correlation without duplicate billing. |
 | [ ] `voice-live` | [#17](https://github.com/collab-TTAM/nihongo_daily/issues/17), [#18](https://github.com/collab-TTAM/nihongo_daily/issues/18) | Review audio contract/retention/permissions; record/upload or stream and play a real conversation on supported devices; test denial/disconnect and approved retention. |
 | [ ] `offline-sync` | [#15](https://github.com/collab-TTAM/nihongo_daily/issues/15), [#20](https://github.com/collab-TTAM/nihongo_daily/issues/20), [#22](https://github.com/collab-TTAM/nihongo_daily/issues/22), [#18](https://github.com/collab-TTAM/nihongo_daily/issues/18) | Run two clients A/B, go offline, queue immutable event IDs/times, restart, reconnect/resend, provoke stale/two-device conflict and account switch; inspect retained authoritative state. |
-| [ ] `quiz-progress` | [#13](https://github.com/collab-TTAM/nihongo_daily/issues/13), [#18](https://github.com/collab-TTAM/nihongo_daily/issues/18) | Submit correct/wrong/repeated/duplicate attempts; verify owner history/counters, empty state and recommendations referencing curriculum; inspect dashboard. |
+| [ ] `quiz-progress` | [#13](https://github.com/collab-TTAM/nihongo_daily/issues/13), [#18](https://github.com/collab-TTAM/nihongo_daily/issues/18) | Verify captured-owner vocabulary/grammar history, exact current-content matching, recall/weak-point projection, N4 grammar aggregate-only behavior, independent empty/error/retry and late account-switch suppression; complete hosted A/B and learner smoke before marking complete. |
 | [ ] `browser-windows-smoke` | [#18](https://github.com/collab-TTAM/nihongo_daily/issues/18) | Serve exact web artifact; launch exe with DLL/data directory on Windows 2022-compatible toolchain; inspect 320/375/desktop/200% text, navigation, refresh/deep-link and console; record OS/browser/build SHA. |
 | [ ] `learner-journey` | [#18](https://github.com/collab-TTAM/nihongo_daily/issues/18) | Exact tested commit: login -> plan -> study -> review -> quiz -> Kanji -> conversation/voice -> progress; restart/two-device sync, no critical defects; preserve rollback/recovery and evidence. |
 
@@ -153,5 +163,60 @@ its audio availability/valid-session acceptance. No secrets are requested in cha
 Human gates in AUTOMATION.md remain unchanged: destructive migrations, production
 or App Store release, auth strategy, expanded collection, material AI spend,
 production deletion and security reduction. No deployment/release is performed.
-Next sequential implementation priority: #22 atomic authoritative review path;
-#31 runtime binding and #11 plan/session integration remain queued independently.
+Code baselines for #20/#22/#11 are present in open Draft PRs, but they are not accepted release evidence. Next: protected hosted A/B and Windows restore for #37, then complete the #18 browser/Windows learner journey and physical two-device sync when the protected environment and devices are available.
+
+
+## Headless Web preview launch baseline — `web-preview-launch`
+
+The Flutter job now serves the exact `build/web` artifact only on `127.0.0.1`, launches headless Chromium with an isolated temporary profile, and verifies the `Nihongo Daily` title, a mounted Flutter host element, the bootstrap script and a compiled Dart entrypoint response. Standard-library tests reject incomplete artifacts, failed browser results, missing host/entrypoint responses, non-loopback URLs and symlinks escaping the build root. The test runner imports the sibling module directly and serves no path outside the generated artifact. This is a CI artifact-launch baseline, not the pending `browser-windows-smoke` release gate: it does not cover interactive navigation, the responsive/manual browser matrix, Windows executable launch, authenticated learner state or a complete journey.
+
+
+## N5 grammar quiz baseline — `grammar-quiz`
+
+The Flutter `/grammar` route now provides a local N5 recognition exercise. The
+bundled asset is byte-for-byte equal to the canonical `data/n5/grammar.json`
+export. Questions preserve original order; four distinct active patterns and
+Vietnamese meanings are required, and every distractor is another original
+same-level pattern. Feedback displays the source explanation, usage notes,
+common mistakes and examples. Duplicate/ambiguous active patterns or meanings
+fail closed; insufficient source rows do not create fabricated choices.
+
+The widget/domain suite covers deterministic choices, duplicate rejection,
+inactive rows, one-answer/one-advance semantics, N4 unavailability, strict
+decoding, manual retry and a narrow viewport. This is an automated local-only
+baseline: it does not persist grammar attempts, derive mastery, update SRS or
+grant study minutes. N4 remains separately owned and unavailable in this route.
+
+
+## Grammar quiz completion and pending recovery — Draft PR #43
+
+The `grammar-quiz-submit-ui` case covers the completed-round captured-session
+boundary, provisional-vs-server score, exact immutable retry, same-device
+pending recovery, and late-response fencing. It is an automated Flutter widget
+baseline only. Hosted signed-JWT/PostgREST/RLS, multi-device reconciliation,
+grammar history, mastery/SRS/study credit, independent linguistic review and
+the full learner journey remain pending.
+
+
+## Captured-session grammar progress — Draft PR #43
+
+The /progress screen now renders vocabulary and grammar history in independent
+sections. Grammar history is read only through the caller-supplied captured
+ready-session capability; the default provider remains null. The N5 projection
+builds every current deterministic grammar batch and matches only exact item,
+content-version, ordered option-ID/version and server answer-key snapshots.
+Latest matching wrong answers reference existing original grammar patterns,
+and the nd-quiz-recall-1 milestone is shown as recall evidence, never mastery.
+
+For N4, the current core bundle still has no grammar source. The screen may show
+server-confirmed aggregate attempt/answer/correct totals from the independent
+N4 history RPC, but does not project item-level progress or recall and does not
+read or modify Pro-owned N4 content. Vocabulary N4 remains independently
+unavailable. Tests cover current-content matching, recall reset, changed
+versions/order, duplicate-event rejection, N4 aggregate-only behavior,
+independent loading/error/empty states and late account-generation responses.
+
+These are exact-source CI/widget fixtures only. Hosted signed-JWT/PostgREST/RLS
+A/B, Windows fresh-process restore, multi-device sync, linguistic review,
+mastery/SRS/study credit and the full Personal Alpha learner journey remain
+pending.

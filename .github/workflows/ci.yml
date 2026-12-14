@@ -61,11 +61,23 @@ jobs:
         run: python3 -m pip install -r contracts/requirements.txt
       - name: Validate authored curriculum exports
         run: python3 -m contracts.validate_content
+      - name: Verify bundled Flutter curriculum matches canonical N5 export
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          canonical = Path('data/n5/vocabulary.json').read_bytes()
+          bundled = Path('apps/flutter_app/assets/curriculum/n5/vocabulary.json').read_bytes()
+          if canonical != bundled:
+              raise SystemExit('Bundled N5 vocabulary asset differs from canonical export')
+          print('Bundled N5 vocabulary asset matches canonical export byte-for-byte')
+          PY
       - name: Validate frozen contracts and regression cases
         run: |
           python3 contracts/validate.py
           python3 -m unittest discover -s contracts -p 'test_*.py' -v
 
+      - name: Verify Web release smoke runner behavior
+        run: python3 scripts/test_web_release_smoke.py
       - name: Validate QA inventory and evidence regressions
         run: |
           python3 scripts/verify_qa.py
@@ -89,9 +101,24 @@ jobs:
           flutter-version: '3.35.4'
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - run: dart format --output=none --set-exit-if-changed .
+      - id: strict-dart-format
+        run: dart format --output=none --set-exit-if-changed .
+      - name: Show exact Dart formatter output when the strict gate fails
+        if: always() && steps.strict-dart-format.outcome == 'failure'
+        shell: bash
+        run: |
+          output="$(dart format --output=none --set-exit-if-changed . 2>&1 || true)"
+          printf '%s\n' "$output"
+          mapfile -t files < <(printf '%s\n' "$output" | sed -n 's/^Changed //p')
+          for file in "${files[@]}"; do
+            echo "===== BEGIN FORMATTED: $file ====="
+            dart format --output=show "$file"
+            echo "===== END FORMATTED: $file ====="
+          done
       - run: flutter analyze
       - run: flutter test
+      - name: Verify durable quiz journal in Chromium IndexedDB
+        run: flutter test --platform chrome test/features/quiz/vocabulary_quiz_attempt_journal_web_test.dart
       - name: Verify pure SRS golden cases and emit actual wire payloads
         run: |
           mkdir -p build
@@ -107,6 +134,8 @@ jobs:
         working-directory: .
         run: python3 -m contracts.validate_kanji_wire apps/flutter_app/build/kanji-wire-output.json
       - run: flutter build web --release
+      - name: Launch the built Web preview in headless Chromium
+        run: python3 ../../scripts/smoke_flutter_web.py build/web
       - uses: actions/upload-artifact@v4
         with:
           name: flutter-web-preview
@@ -130,6 +159,8 @@ jobs:
           flutter-version: '3.35.4'
           cache: true
       - run: flutter pub get --enforce-lockfile
+      - name: Verify durable quiz journal on Windows filesystem
+        run: flutter test test/features/quiz/vocabulary_quiz_attempt_journal_io_test.dart
       - run: flutter build windows --release
       - uses: actions/upload-artifact@v4
         with:

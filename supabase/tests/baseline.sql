@@ -58,7 +58,19 @@ insert into public.conversation_messages(conversation_session_id,role,text_ja,se
 insert into public.learning_errors(user_id,source_type,source_id,error_type,original_text,corrected_text,explanation_vi,severity) values ('10000000-0000-4000-8000-000000000002','quiz','60000000-0000-4000-8000-000000000002','grammar','x','y','test','LOW');
 insert into public.user_progress_snapshots(user_id,snapshot_date,jlpt_level,vocabulary_mastery,kanji_mastery,grammar_mastery,study_minutes) values ('10000000-0000-4000-8000-000000000002','2026-10-13','N5',0,0,0,0);
 insert into public.operation_receipts(user_id,operation,client_event_id,request_json) values ('10000000-0000-4000-8000-000000000002','start_conversation','80000000-0000-4000-8000-000000000001','{}');
-select test_support.assert_true((select count(*) = 22 from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and c.relrowsecurity),'every public baseline table enables RLS');
+select test_support.assert_true(
+  (select count(*) = 24
+   from pg_class c
+   join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind = 'r')
+  and not exists (
+    select 1
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity
+  ),
+  'all 24 public baseline tables enable RLS'
+);
 set local role authenticated; select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 select test_support.assert_true((select count(*) = 1 from public.profiles),'only own profile');
 select test_support.assert_true((select count(*) = 1 and bool_and(user_id = '10000000-0000-4000-8000-000000000001') from public.devices),'User 1 isolation: devices');
