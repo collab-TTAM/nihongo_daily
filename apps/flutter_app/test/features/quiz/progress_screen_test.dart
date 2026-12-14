@@ -576,7 +576,10 @@ void main() {
         '1',
       );
       expect(find.text(question.pattern), findsOneWidget);
-      expect(find.textContaining('mastery'), findsOneWidget);
+      expect(
+        find.textContaining(RegExp('Mốc nhớ lại ngữ pháp.*không phải mastery')),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const Key('progress-grammar-content-unavailable')),
         findsNothing,
@@ -691,7 +694,10 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('private-grammar-secret'), findsNothing);
-      await tester.tap(find.byKey(const Key('progress-grammar-retry')));
+      final retry = find.byKey(const Key('progress-grammar-retry'));
+      await tester.ensureVisible(retry);
+      await tester.pumpAndSettle();
+      await tester.tap(retry);
       await tester.pump();
       await tester.pumpAndSettle();
 

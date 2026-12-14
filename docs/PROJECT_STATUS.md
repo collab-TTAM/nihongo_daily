@@ -1247,3 +1247,7 @@ Personal Alpha gaps are queued as #11–#18; see CONTRACT_BASELINE for the map. 
 - Trên nhánh automation/issue-13-n5-vocabulary-quiz, [CI 47033903912](https://github.com/collab-TTAM/nihongo_daily/actions/runs/47033903912) tại d269c35 báo 33 mục info cùng quy tắc prefer_interpolation_to_compose_strings. Đã thay phép nối chuỗi bằng nội suy trong ba tệp triển khai và bốn tệp kiểm thử. Giữ nguyên khóa phân trang, khóa widget, nội dung hiển thị, dữ liệu mẫu và điều kiện kiểm thử.
 - Dart 3.9.2 kiểm tra định dạng 68 tệp, không cần sửa thêm. scripts/verify_qa.py xác nhận danh mục 44 trường hợp. Chưa chạy Flutter cục bộ.
 - Tiếp theo kiểm tra CI của commit mới, xử lý các lỗi còn lại trước khi đánh giá #13. PR vẫn ở trạng thái nháp. Chưa xác nhận luồng học trên Supabase thật hoặc đồng bộ đa thiết bị.
+
+### Kiểm thử màn hình Tiến độ · #13
+
+[CI 49320771474](https://github.com/collab-TTAM/nihongo_daily/actions/runs/49320771474) tại 80ee4dc7 đã qua định dạng và flutter analyze. Hai kiểm thử widget thất bại. Truy vấn chung "mastery" khớp cả từ vựng lẫn ngữ pháp, còn nút thử lại nằm dưới khung nhìn 800 × 600. Đã giới hạn truy vấn vào thông báo ngữ pháp và cuộn tới nút trước khi nhấn. Vẫn yêu cầu đúng hai lần đọc và trạng thái trống sau thử lại. Tiếp tục kiểm tra toàn bộ CI trên commit mới.
